@@ -32,7 +32,7 @@ export interface EdicionDeCompra {
   /** El potrero que recibe a todos los de la compra; `null` si no se eligió. */
   parcelaId: string | null;
   proveedorId: string | null;
-  /** Solo si el vendedor no está en Terceros. */
+  /** Solo si el vendedor no está en Proveedores. */
   proveedor: string;
   pesoTotal: string;
   precioTotal: string;

@@ -5,6 +5,7 @@ import {
   algunaPideLaRecepcion,
   cambiosDeCompletar,
   edicionDeCompletarVacia,
+  fechaDelGuardadoDeLaTanda,
   hayAlgoQueCompletar,
   notaPorCompletar,
   peticionDeCompletar,
@@ -67,5 +68,19 @@ describe('el pago en «Completar»', () => {
     const edicion = { ...edicionDeCompletarVacia(), pago };
     expect(cambiosDeCompletar(edicion).pago).toEqual({ situacion: 'pendiente' });
     expect(cambiosDeCompletar({ ...edicion, destino: 'caja-chica' }).pago).toBeUndefined();
+  });
+});
+
+describe('el día con que se pregunta por el dinero guardado', () => {
+  const filas = [
+    filaDte({ id: 'a', fechaEmision: '2027-01-03' }),
+    filaDte({ id: 'b', fechaEmision: '2027-01-09' }),
+    filaDte({ id: 'c', fechaEmision: '2027-01-20', tipoDte: 'NCRE' }),
+  ];
+
+  it('es el escrito o, sin él, el de la factura más nueva (una nota no genera pago)', () => {
+    expect(fechaDelGuardadoDeLaTanda('2027-01-05', filas)).toBe('2027-01-05');
+    expect(fechaDelGuardadoDeLaTanda('', filas)).toBe('2027-01-09');
+    expect(fechaDelGuardadoDeLaTanda('', [])).toBe('');
   });
 });

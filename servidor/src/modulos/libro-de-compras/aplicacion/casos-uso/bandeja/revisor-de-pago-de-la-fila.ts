@@ -1,3 +1,4 @@
+import type { DatosDelPago } from '../../../dominio/solicitud-de-pago.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DocumentoPagable } from '../../../dominio/calculo-de-pago.js';
@@ -7,8 +8,11 @@ import type { SolicitudSinResolver } from '../../dto/solicitud-de-documento.js';
 import type { RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { AnotadorDePagos } from '../pagos/anotador-de-pagos.js';
 
-/** Lo que las filas ya revisadas tomaron de cada movimiento de Bancos, en centavos. */
+/** Lo que las filas ya revisadas tomaron de cada movimiento de Bancos y del dinero guardado, en centavos. */
 export type ApartadosDeMovimientos = Map<string, number>;
+
+/** La llave de lo tomado del dinero guardado; no choca con el id de un movimiento. */
+const DEL_GUARDADO = 'dinero-guardado';
 
 export interface FilaPorRevisar {
   solicitud: SolicitudSinResolver;
@@ -36,11 +40,20 @@ export class RevisorDePagoDeLaFila {
     if (fila.documento.tipo === 'nota_de_credito') return this.revisarNota(fila);
     if (!pago) throw new FaltaContestarSiSePago();
     if (pago.situacion === 'pendiente') return [];
-    const apartadoDelMovimiento = fila.apartados.get(pago.movimientoBancarioId ?? '') ?? 0;
+    return this.ensayarElPago(operador, fila, pago);
+  }
+
+  /** Cada fila cuenta con lo que las anteriores ya tomaron del movimiento y del dinero guardado. */
+  private async ensayarElPago(operador: Operador, fila: FilaPorRevisar, datos: DatosDelPago): Promise<string[]> {
     const documento = pagableDe(fila.documento);
-    const peticion = { documentoId: documento.id, datos: pago, apartadoDelMovimiento };
-    const { avisos, movimiento, nuevo } = await this.dependencias.anotador.ensayar(operador, peticion, documento);
-    if (movimiento) fila.apartados.set(movimiento.movimientoId, apartadoDelMovimiento + nuevo.monto);
+    const deEste = fila.apartados.get(datos.movimientoBancarioId ?? '') ?? 0;
+    const delGuardado = fila.apartados.get(DEL_GUARDADO) ?? 0;
+    const apartados = { apartadoDelMovimiento: deEste, apartadoDelGuardado: delGuardado, movimientoYaElegido: true };
+    const peticion = { documentoId: documento.id, datos, ...apartados };
+    const ensayo = await this.dependencias.anotador.ensayar(operador, peticion, documento);
+    const { movimiento, nuevo, guardado, avisos } = ensayo;
+    if (movimiento) fila.apartados.set(movimiento.movimientoId, deEste + nuevo.monto);
+    if (guardado.mueve) fila.apartados.set(DEL_GUARDADO, delGuardado + nuevo.monto);
     return avisos;
   }
 

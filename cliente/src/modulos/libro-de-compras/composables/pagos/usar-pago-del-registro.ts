@@ -4,13 +4,12 @@ import type { RespuestaDeDocumento } from '../../servicios/registro-de-documento
 import type { EdicionDeDocumento } from '../documentos/edicion-de-documento';
 import { familiaDelCodigo } from '../documentos/tipos-de-documento-sat';
 import { pendientesDelDinero, pendientesDelPago } from './edicion-de-pago';
-import { numeroDeFactura, retencionesPorImpuesto, type DatosDeLaFactura } from './datos-de-la-factura';
-import { usarModulosDelPago, usarOpcionesDePago } from './usar-opciones-de-pago';
+import { retencionesPorImpuesto, type DatosDeLaFactura } from './datos-de-la-factura';
+import { usarModulosDelPago, usarOpcionesDePago, type OpcionesDelPago } from './usar-opciones-de-pago';
 
 interface Datos {
   edicion: EdicionDeDocumento;
   previa: Ref<RespuestaDeDocumento | null>;
-  proveedor: () => string;
 }
 
 /** El día del pago propone el de la factura mientras el usuario no escriba otro. */
@@ -40,7 +39,7 @@ function usarPagosDeLaFactura(edicion: EdicionDeDocumento, esNota: () => boolean
   return pagos;
 }
 
-function datosDeLaFactura({ edicion, previa, proveedor }: Datos): DatosDeLaFactura | undefined {
+function datosDeLaFactura({ edicion, previa }: Datos): DatosDeLaFactura | undefined {
   const documento = previa.value?.documento;
   if (!documento) return undefined;
   return {
@@ -48,9 +47,19 @@ function datosDeLaFactura({ edicion, previa, proveedor }: Datos): DatosDeLaFactu
     retenciones: retencionesPorImpuesto(documento.retenciones),
     moneda: documento.moneda,
     fechaEmision: edicion.fechaEmision,
-    numero: numeroDeFactura(edicion.serie.trim(), edicion.numero.trim()),
-    proveedor: proveedor(),
   };
+}
+
+function pendientesDeLaCompra(
+  { pago }: EdicionDeDocumento,
+  {
+    conBancos,
+    factura,
+    opciones,
+  }: { conBancos: boolean; factura?: DatosDeLaFactura | undefined; opciones: OpcionesDelPago },
+): string[] {
+  const retenidos = factura?.retenciones.map(({ impuesto }) => impuesto);
+  return pendientesDelPago(pago, { conBancos, retenidos, guardado: opciones.dineroGuardado });
 }
 
 /** «¿Ya se pagó?» y «¿Qué pasó con ese dinero?» dentro del registro: cuándo se preguntan y qué falta. */
@@ -68,17 +77,16 @@ export function usarPagoDelRegistro(datos: Datos) {
   const factura = computed(() => datosDeLaFactura(datos));
   proponerElDiaDelPago(edicion);
 
+  const opciones = usarOpcionesDePago(conPagos, {
+    sentido: () => (esNota.value ? 'devolucion' : 'pago'),
+    fecha: () => (esNota.value ? edicion.dinero.devolucion.fecha : edicion.pago.fecha),
+  });
   const pendientes = computed(() => {
     if (!conPagos.value) return [];
     if (esNota.value) return preguntaElDinero.value ? pendientesDelDinero(edicion.dinero, conBancos) : [];
-    const retenidos = factura.value?.retenciones.map(({ impuesto }) => impuesto);
-    return pendientesDelPago(edicion.pago, { conBancos, retenidos });
+    return pendientesDeLaCompra(edicion, { conBancos, factura: factura.value, opciones: opciones.value });
   });
-
-  const opciones = usarOpcionesDePago(conPagos, () => (esNota.value ? 'devolucion' : 'pago'));
-  return {
-    ...{ conPagos, esNota, preguntaElDinero, factura, opciones, pendientes },
-  };
+  return { conPagos, esNota, preguntaElDinero, factura, opciones, pendientes };
 }
 
 export type PagoDelRegistro = ReturnType<typeof usarPagoDelRegistro>;

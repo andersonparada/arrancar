@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { Inbox } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import VentanaDeTercero from '../componentes/movimientos/VentanaDeTercero.vue';
 import { usarAsignacionDeTercero } from '../composables/movimientos/usar-asignacion-de-tercero';
 import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
@@ -10,6 +8,7 @@ import TarjetaDeNota from '../componentes/notas/TarjetaDeNota.vue';
 import VentanaDeDesmarcar from '../componentes/notas/VentanaDeDesmarcar.vue';
 import VentanaDeNota from '../componentes/notas/VentanaDeNota.vue';
 import FiltrosDeMovimientos from '../componentes/movimientos/FiltrosDeMovimientos.vue';
+import SinMovimientos from '../componentes/movimientos/SinMovimientos.vue';
 import { usarReferenciasDeCuenta } from '../composables/cuentas-bancarias/referencias-de-cuenta';
 import { usarBajasDeNota } from '../composables/notas/usar-bajas-de-nota';
 import { usarFormularioDeNota } from '../composables/notas/usar-formulario-de-nota';
@@ -38,7 +37,7 @@ const asignacion = usarAsignacionDeTercero(cargar);
     <FiltrosDeMovimientos v-model="filtros" :opciones-de-cuenta="opcionesDeCuenta" />
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
-    <EstadoVacio v-else-if="!registros.length" :icono="Inbox" titulo="Todavía no hay notas" />
+    <SinMovimientos v-else-if="!registros.length" v-model="filtros" que="notas" />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="registro in registros" :key="registro.id" :class="registro.revertidoEn ? 'opacity-60' : ''">
         <TarjetaDeNota

@@ -27,6 +27,8 @@ const MENSAJES = {
     'En el régimen general, la pérdida sin soporte puede causar IVA por faltante (Ley del IVA, art. 3 num. 7).',
   extravio_gravado:
     'El extravío no es caso fortuito ni delito: puede estar gravado con IVA por faltante. Soporte: acta notarial de lo ocurrido (aun así es dudoso).',
+  muerte_sin_respaldo:
+    'La baja quedó anotada. Guarde lo que tenga de respaldo (fotos, nota del veterinario, acta notarial) y avise a su contador: sin respaldo, esta pérdida puede pagar impuesto.',
   consumo_gravado: 'Retiro para uso del dueño, socios o empleados: gravado con IVA (Ley del IVA, art. 3 num. 6).',
   donacion_gravada:
     'La donación puede estar gravada con IVA (Ley del IVA, art. 3 num. 9); hay una exención entre parientes cercanos (Decreto 6-2026, por confirmar).',
@@ -35,7 +37,17 @@ const MENSAJES = {
 
 const aviso = (codigo: AvisoFiscalDeBaja['codigo']): AvisoFiscalDeBaja => ({ codigo, mensaje: MENSAJES[codigo] });
 
-/** Muerte o robo sin el soporte suficiente: el de deducibilidad siempre; el del IVA, solo en el régimen general. */
+/**
+ * La muerte se dice en palabras de la finca y en un solo aviso, sin citar la ley (eso va en el reporte del contador). El
+ * código sigue diciendo si hay posible IVA por faltante, que es con lo que el reporte marca la baja.
+ */
+function avisosDeMuerte({ soporte, regimenGeneral }: DatosDelAviso): AvisoFiscalDeBaja[] {
+  if (soporte === 'suficiente') return [];
+  const codigo = regimenGeneral ? 'iva_por_faltante' : 'perdida_sin_soporte';
+  return [{ codigo, mensaje: MENSAJES.muerte_sin_respaldo }];
+}
+
+/** Robo sin el soporte suficiente: el de deducibilidad siempre; el del IVA, solo en el régimen general. */
 function avisosDePerdida({ soporte, regimenGeneral }: DatosDelAviso): AvisoFiscalDeBaja[] {
   if (soporte === 'suficiente') return [];
   return regimenGeneral ? [aviso('perdida_sin_soporte'), aviso('iva_por_faltante')] : [aviso('perdida_sin_soporte')];
@@ -43,7 +55,7 @@ function avisosDePerdida({ soporte, regimenGeneral }: DatosDelAviso): AvisoFisca
 
 /** Lo que avisa cada tipo de baja; los que no están (venta, devolución) no avisan. */
 const AVISOS_POR_TIPO: Partial<Record<TipoDeBaja, (datos: DatosDelAviso) => AvisoFiscalDeBaja[]>> = {
-  muerte: avisosDePerdida,
+  muerte: avisosDeMuerte,
   robo: avisosDePerdida,
   extravio: ({ regimenGeneral }) => (regimenGeneral ? [aviso('extravio_gravado')] : []),
   consumo_interno: ({ regimenGeneral }) => (regimenGeneral ? [aviso('consumo_gravado')] : []),

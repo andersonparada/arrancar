@@ -75,7 +75,10 @@ const AYUDA_DE_LA_FECHA =
       <CampoTexto v-model="motivo" etiqueta="Motivo" multilinea requerido :error="errores.motivo" />
       <label class="flex items-start gap-2 text-sm text-tierra-800 dark:text-tierra-100">
         <input v-model="confirmado" type="checkbox" class="mt-0.5 size-4 rounded" />
-        <span>Entiendo que se anularán {{ cantidad }} cheques y que esto no se puede deshacer.</span>
+        <span
+          >Entiendo que se {{ cantidad === 1 ? 'anulará 1 cheque' : `anularán ${cantidad} cheques` }} y que esto no se
+          puede deshacer.</span
+        >
       </label>
       <div
         v-if="problemas.length"

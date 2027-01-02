@@ -98,3 +98,26 @@ describe('la reproducción de otras especies', () => {
     expect(anotado.parto).toMatchObject({ tipo, criasVivas: 0 });
   });
 });
+
+describe('la categoría de la madre tras un aborto o un nacido muerto', () => {
+  const anotar = async (arete: string, datos: Cambios, tipo: 'aborto' | 'nacido_muerto') => {
+    const f = await finca(['bovino', 'equino']);
+    const madre = await f.registrar(arete, datos);
+    const criasMuertas = tipo === 'nacido_muerto' ? 1 : 0;
+    const solicitud = parto(madre, { fecha: '2027-11-01', tipo, criasMuertas, crias: [] });
+    return (await f.parto.ejecutar(operador, solicitud)).categoriaPropuestaDeLaMadre;
+  };
+
+  it.each([
+    ['la de destete de 16 meses', { categoria: 'destete_hembra', fechaDeNacimiento: '2026-07-01' }],
+    ['la potranca de 40 meses', { especie: 'equino', categoria: 'potranca', fechaDeNacimiento: '2024-07-01' }],
+  ] as [string, Cambios][])('al abortar %s no se le propone nada por la edad', async (_quien, datos) => {
+    expect(await anotar('H-1', datos, 'aborto')).toBeNull();
+  });
+
+  it('el nacido muerto sí es parto: la novilla sin fecha de nacimiento pasa a vaca', async () => {
+    const novilla: Cambios = { categoria: 'novilla', fechaDeNacimiento: null };
+
+    expect(await anotar('N-1', novilla, 'nacido_muerto')).toBe('vaca');
+  });
+});

@@ -53,7 +53,10 @@ export const cierreVacio = (participantes: string | null = null): EdicionDeCierr
 export function faltaConfirmarPendientes(edicion: EdicionDeCierre, resumen: ResumenDeConteo): Record<string, string> {
   if (resumen.pendientes === 0 || edicion.confirmarNoContados) return {};
   return {
-    confirmarNoContados: `Marque la casilla para confirmar que los ${resumen.pendientes} artículos sin contar valen 0, o vuelva y cuéntelos.`,
+    confirmarNoContados:
+      resumen.pendientes === 1
+        ? 'Marque la casilla para confirmar que el artículo sin contar vale 0, o vuelva y cuéntelo.'
+        : `Marque la casilla para confirmar que los ${resumen.pendientes} artículos sin contar valen 0, o vuelva y cuéntelos.`,
   };
 }
 

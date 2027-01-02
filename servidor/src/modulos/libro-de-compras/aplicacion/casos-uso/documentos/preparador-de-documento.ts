@@ -17,6 +17,7 @@ import type {
 } from '../../puertos/puertos-de-documentos.js';
 import type { RepositorioDeFacturasAnteriores } from '../../puertos/puertos-de-facturas-anteriores.js';
 import { armarDocumento, retencionesDelDocumento, type DocumentoResuelto } from './armado-del-documento.js';
+import { conElMesCerrado, type ContabilidadDelMes } from './aviso-de-mes-cerrado.js';
 import { avisosDelDocumento } from './avisos-del-documento.js';
 import {
   CargadorDeContextoFiscal,
@@ -44,7 +45,8 @@ import {
   type DependenciasDelResolutorDeMoneda,
 } from './resolutor-de-moneda.js';
 
-export interface DependenciasDelPreparador extends DependenciasDelCargador, DependenciasDelResolutorDeMoneda {
+export interface DependenciasDelPreparador
+  extends DependenciasDelCargador, DependenciasDelResolutorDeMoneda, ContabilidadDelMes {
   catalogos: CatalogosParaDocumentos;
   consultas: ConsultasDeDocumentos;
   destinos: DestinosDeDocumentos;
@@ -67,6 +69,7 @@ interface EntornoDeResolucion {
   contexto: ContextoFiscal;
   opciones: OpcionesDePreparacion;
   conversion: ConversionDelDocumento;
+  operador: Operador;
 }
 
 /** El documento calculado, listo para guardar, con sus avisos y lo que falta hacerle al proveedor. */
@@ -129,10 +132,10 @@ export class PreparadorDeDocumento {
     });
     const periodo = await this.periodos.revisar(operador, { solicitud, ...contexto }, opciones.bloquearPeriodo);
     const conversion = await this.moneda.resolver(operador, solicitud);
-    const resuelto = await this.resolver(solicitud, { contexto, opciones, conversion });
+    const resuelto = await this.resolver(solicitud, { contexto, opciones, conversion, operador });
     const documento = armarDocumento(operador, solicitud, { contexto, ...resuelto });
-    const avisosDelCalculo = avisosDelDocumento(solicitud, contexto, resuelto);
-    const avisos = periodo.declarado ? sinElAvisoGenerico(avisosDelCalculo) : avisosDelCalculo;
+    const calculo = { solicitud, contexto, resuelto, declarado: periodo.declarado };
+    const avisos = await this.avisosDelCalculo(operador, calculo);
     return {
       ...datosPorCompletar(contexto, resuelto),
       documento,
@@ -140,10 +143,26 @@ export class PreparadorDeDocumento {
     };
   }
 
+  /** Los del documento: sin el genérico del período si se sabe que se declaró, y con el mes cerrado si lo está. */
+  private avisosDelCalculo(
+    operador: Operador,
+    datos: {
+      solicitud: SolicitudDeDocumento;
+      contexto: ContextoFiscal;
+      resuelto: DocumentoResuelto;
+      declarado: boolean;
+    },
+  ): Promise<string[]> {
+    const { solicitud, contexto, resuelto, declarado } = datos;
+    const propios = avisosDelDocumento(solicitud, contexto, resuelto);
+    const avisos = declarado ? sinElAvisoGenerico(propios) : propios;
+    return conElMesCerrado(this.dependencias, operador, { solicitud, avisos });
+  }
+
   /** Encabezado, líneas, factura de la nota, cálculo y retenciones, en ese orden. */
   private async resolver(
     solicitud: SolicitudDeDocumento,
-    { contexto, opciones, conversion }: EntornoDeResolucion,
+    { contexto, opciones, conversion, operador }: EntornoDeResolucion,
   ): Promise<DocumentoResuelto> {
     const encabezado = resolverEncabezado(solicitud, contexto);
     const lineas = convertirLineas(await this.resolverLineas(solicitud), conversion);
@@ -162,7 +181,7 @@ export class PreparadorDeDocumento {
       calculado,
       anulado,
     });
-    exigirPermisoDeAjuste(retenciones, opciones.puedeAjustarRetenciones);
+    exigirPermisoDeAjuste(retenciones, opciones.puedeAjustarRetenciones, operador);
     return { encabezado, lineas, factura, anterior, calculado, retenciones, practicada, conversion };
   }
 

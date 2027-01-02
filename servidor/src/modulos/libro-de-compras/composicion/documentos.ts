@@ -39,6 +39,7 @@ import {
 } from '../infraestructura/vecinos-en-mediador.js';
 import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { RepositorioDeDteRecibidosDrizzle } from '../infraestructura/persistencia/repositorio-de-dte-recibidos.drizzle.js';
+import { InicioDeLaContabilidadEnMediador } from '../infraestructura/inicio-de-la-contabilidad-en-mediador.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { GuardiaContableDeLaBaja } from '../aplicacion/casos-uso/documentos/guardia-contable-de-la-baja.js';
 import { controlDePeriodos } from './control-de-periodos.js';
@@ -48,6 +49,8 @@ import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
 /** Las retenciones y los enteros que miran la baja y los avisos del documento, y la bandeja de DTE que enlaza o suelta su fila. */
 const vecinosDelDocumento = () => ({
+  periodosContables: new PeriodosContablesEnMediador(),
+  inicioDeLaContabilidad: new InicioDeLaContabilidadEnMediador(),
   ...piezasDelRespaldo(),
   facturasAnteriores: new RepositorioDeFacturasAnterioresDrizzle(),
   enteros: new ConsultasDeEnterosDrizzle(),

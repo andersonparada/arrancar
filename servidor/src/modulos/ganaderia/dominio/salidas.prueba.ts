@@ -29,8 +29,19 @@ describe('soporte de una baja', () => {
 });
 
 describe('avisos fiscales', () => {
-  it('la pérdida sin soporte avisa de la deducción y, en el régimen general, del IVA por faltante', () => {
+  it('la muerte sin soporte da un solo aviso, sin citar la ley, y marca el IVA solo en el régimen general', () => {
     const baja = { tipo: 'muerte' as const, soporte: 'sin_soporte' as const };
+    const [unico, ...resto] = avisosFiscalesDeBaja({ ...baja, regimenGeneral: true });
+
+    expect(resto).toEqual([]);
+    expect(unico?.codigo).toBe('iva_por_faltante');
+    expect(unico?.mensaje).toContain('avise a su contador');
+    expect(unico?.mensaje).not.toContain('art.');
+    expect(avisosFiscalesDeBaja({ ...baja, regimenGeneral: false })[0]?.codigo).toBe('perdida_sin_soporte');
+  });
+
+  it('el robo sin soporte avisa de la deducción y, en el régimen general, del IVA por faltante', () => {
+    const baja = { tipo: 'robo' as const, soporte: 'sin_soporte' as const };
 
     const general = avisosFiscalesDeBaja({ ...baja, regimenGeneral: true }).map((a) => a.codigo);
     const otro = avisosFiscalesDeBaja({ ...baja, regimenGeneral: false }).map((a) => a.codigo);

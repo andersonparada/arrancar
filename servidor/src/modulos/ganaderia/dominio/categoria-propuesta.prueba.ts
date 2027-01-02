@@ -53,6 +53,15 @@ describe('la categoría propuesta', () => {
     expect(proponerCategoria(animal({ fechaDeNacimiento: null }), UMBRALES)).toBeNull();
   });
 
+  it('sin fecha de nacimiento, el parto basta para proponer la categoría adulta', () => {
+    const sinFecha = { fechaDeNacimiento: null, partos: 1 };
+    expect(proponerCategoria(animal({ ...sinFecha, categoriaActual: 'novilla' }), UMBRALES)).toBe('vaca');
+    const cerda = animal({ ...sinFecha, especie: 'porcino', categoriaActual: 'primeriza' });
+    expect(proponerCategoria(cerda, UMBRALES)).toBe('cerda');
+    expect(proponerCategoria(animal({ ...sinFecha, categoriaActual: 'vaca' }), UMBRALES)).toBeNull();
+    expect(proponerCategoria(animal({ ...sinFecha, sexo: 'macho' }), UMBRALES)).toBeNull();
+  });
+
   it('no propone para especies sin reglas', () => {
     expect(proponerCategoria(animal({ especie: 'ave' }), UMBRALES)).toBeNull();
   });

@@ -8262,7 +8262,7 @@ Textos aprobados por `contador-guatemala` para un cargo formal:
 
 - **Primera frase al castigar, en todo régimen:** «El castigo no cambia el Libro de ventas ni devuelve el impuesto ya declarado por esta factura». Reemplaza a «El IVA de esta factura no se recupera».
 - **Salen de la pantalla** «dos años para el comerciante» y «el método no cambió sin autorización de la SAT».
-- **Final del aviso `sin_datos`:** con Libro de compras activo, «Regístrelo al editar la empresa, en "Datos fiscales del libro de compras"», con enlace si el usuario puede editar la empresa. Sin ese módulo, «Se registra en Libro de compras; pida a soporte que lo active».
+- **Final del aviso `sin_datos`:** con Libro de compras activo, «Regístrelo al editar la empresa, en "Datos para los impuestos"», con enlace si el usuario puede editar la empresa. Sin ese módulo, «Se registra en Libro de compras; pida a soporte que lo active».
 - **Si el régimen se registra después,** los avisos y el reporte de un castigo `sin_datos` usan el que regía en la fecha del castigo. Lo guardado no se modifica. Si ya se copió un régimen conocido, manda la copia.
 - **Cargos de control:** siguen los textos de §24.8-G, también al recuperar.
 - **No bloquea.** **Configurable:** nada; el régimen ya es un dato de cada empresa, con vigencias.

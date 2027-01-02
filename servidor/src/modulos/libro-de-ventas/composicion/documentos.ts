@@ -27,6 +27,7 @@ import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eli
 import { MarcarDocumentoDeVentaProcesado } from '../aplicacion/casos-uso/documentos/marcar-documento-de-venta-procesado.js';
 import { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
 import { DocumentosControlador } from '../http/documentos.controlador.js';
+import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { rutasDeDocumentos } from '../http/documentos.rutas.js';
 import { BancosParaLiquidarEnRegistro } from '../infraestructura/bancos-para-liquidar.js';
 import { RevisarAnulacionDeFactura } from '../aplicacion/casos-uso/documentos/revisar-anulacion-de-factura.js';
@@ -45,6 +46,12 @@ import { atenderAceptacionDeLaSat } from './aceptacion-de-la-sat.js';
 import { atenderRevisionPorEmitir } from './revision-por-emitir.js';
 import { dependenciasDeRetenciones, retencionesDeLosDocumentos } from './dependencias-de-retenciones.js';
 
+/** Si el mes de un documento ya se declaró y si ya cerró en Contabilidad. */
+const controlDeLosMeses = () => ({
+  control: new ControlDePeriodosParaVentasDrizzle(),
+  periodosContables: new PeriodosContablesEnMediador(),
+});
+
 /** Todo lo que usan el registro y las bajas de documentos: las implementaciones concretas se eligen aquí. */
 export function dependenciasDeDocumentos() {
   const compartidas = dependenciasCompartidas();
@@ -58,7 +65,7 @@ export function dependenciasDeDocumentos() {
     consultas: new ConsultasDeDocumentosDeVentaDrizzle(),
     catalogos: new CatalogosParaDocumentosDrizzle(),
     historial: new HistorialFiscalParaVentasDrizzle(),
-    control: new ControlDePeriodosParaVentasDrizzle(),
+    ...controlDeLosMeses(),
     configuracion: new ConfiguracionDeVentasEnConfiguracion(),
     empresa: new DatosDeLaEmpresaEnMediador(),
     destinos: new DestinosDeVentaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),

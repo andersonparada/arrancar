@@ -31,7 +31,7 @@ const entorno = usarEntornoApi();
 let conFactura: EscenarioDeVentas;
 let conConstancia: EscenarioDeVentas;
 
-const DECLARACION = { remanenteDeCreditoAnterior: '4000.00' };
+const DECLARACION = { remanenteDeCreditoAnterior: '4000.00', remanenteDeRetencionesAnterior: '0.00' };
 const propietario = () => conFactura.cuenta.propietario;
 
 beforeAll(async () => {

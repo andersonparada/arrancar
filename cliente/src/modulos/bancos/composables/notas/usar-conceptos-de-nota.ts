@@ -1,6 +1,7 @@
 import { computed, watch, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiSugerencias } from '../../servicios/sugerencias.api';
+import { pagaComprasSinCuentasPorPagar } from '../conceptos/compras-pagadas-sin-cuentas-por-pagar';
 import {
   conceptoVigente,
   opcionesCompatiblesConElGuardado,
@@ -21,7 +22,8 @@ import { usarInteresesDeNota } from './usar-intereses-de-nota';
 export function usarConceptosDeNota(edicion: Ref<EdicionDeNota>, conceptoGuardado: Ref<string | null>) {
   const sesion = usarSesion();
   const { conceptos: catalogo } = usarCatalogoDeConceptos();
-  const conceptos = computed(() => liberarReservados(catalogo.value, sesion.moduloActivo));
+  const conPago = pagaComprasSinCuentasPorPagar(sesion);
+  const conceptos = computed(() => liberarReservados(catalogo.value, sesion.moduloActivo, conPago));
   const { pideIntereses } = usarInteresesDeNota(edicion, catalogo);
   const paraElegir = computed(() => opcionesDeConcepto(conceptos.value, [edicion.value.tipo]));
   const opcionesDeConceptos = computed(() =>

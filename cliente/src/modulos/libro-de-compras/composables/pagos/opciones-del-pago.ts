@@ -1,5 +1,6 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { MovimientoDisponible, OpcionesDePago } from '../../servicios/pagos.api';
+import { efectivoSegunElGuardado, type GuardadoDelPago } from './dinero-guardado-del-pago';
 import { FORMAS, TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
 
 export interface OpcionDeRadio<T extends string> {
@@ -18,6 +19,8 @@ export interface ContextoDeLasFormas {
   devolucion?: boolean;
   /** Al aclarar no cabe «No sé todavía», pero sí «Mi contador ya hizo la partida». */
   aclarar?: boolean;
+  /** Cómo está el dinero guardado de la empresa; sin saberlo, el efectivo se ofrece sin más. */
+  guardado?: GuardadoDelPago | undefined;
 }
 
 function delDueno(tipoDePersona: ContextoDeLasFormas['tipoDePersona']): OpcionDeRadio<'propietario'> {
@@ -43,7 +46,7 @@ export function opcionesDeForma(
   contexto: ContextoDeLasFormas,
 ): OpcionDeRadio<'efectivo' | 'banco' | 'propietario' | 'por_aclarar' | 'contador'>[] {
   const formas = [
-    { valor: 'efectivo' as const, texto: textos.efectivo },
+    { valor: 'efectivo' as const, texto: textos.efectivo, ...efectivoSegunElGuardado(contexto.guardado, contexto) },
     { valor: 'banco' as const, texto: textos.banco, ayuda: textos.bancoAyuda },
     delDueno(contexto.tipoDePersona),
   ];
@@ -56,7 +59,7 @@ export function opcionesDeForma(
 
 const TIPOS = { cheque: 'Cheque', debito: 'Nota de débito', credito: 'Nota de crédito' };
 
-function textoDelMovimiento(m: MovimientoDisponible): string {
+export function textoDelMovimiento(m: MovimientoDisponible): string {
   const quien = m.beneficiario ? ` · ${m.beneficiario}` : '';
   const queda = m.disponible === m.monto ? '' : ` (quedan ${formatearMonto(m.disponible)})`;
   const numero = m.numero ? ` ${m.numero}` : '';
@@ -84,4 +87,19 @@ export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; h
     return `Se muestran solo los ${cantidad} más recientes. Escriba el número, el beneficiario o el monto para buscar los demás.`;
   }
   return buscado && !cantidad ? 'Ningún movimiento disponible coincide.' : null;
+}
+
+// Los dos permisos: sin el de ver no se entra a la pantalla, y sin el otro no se puede anotar en ella.
+const NOTAS = { to: '/bancos/notas', permisos: ['bancos.notas.ver', 'bancos.notas.crear'] };
+const CHEQUES = { to: '/bancos/cheques', permisos: ['bancos.cheques.ver', 'bancos.cheques.emitir'] };
+
+/** Dónde se anota el movimiento que falta, según lo que se busca; solo a donde este usuario puede entrar y anotar. */
+export function dondeAnotar(devolucion: boolean, puede: (permiso: string) => boolean) {
+  const enlaces = devolucion
+    ? [{ ...NOTAS, texto: textos.anotarElCredito }]
+    : [
+        { ...NOTAS, texto: textos.anotarElDebito },
+        { ...CHEQUES, texto: textos.emitirElCheque },
+      ];
+  return enlaces.filter(({ permisos }) => permisos.every(puede));
 }

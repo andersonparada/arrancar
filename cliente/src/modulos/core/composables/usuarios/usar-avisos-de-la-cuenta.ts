@@ -56,6 +56,7 @@ export function usarAvisosDeLaCuenta(enInicio: () => boolean = () => true) {
   return {
     lista: computed(() => pendientes.value.avisos.filter((aviso) => !aviso.entendidoEn || enInicio())),
     personas: computed(() => pendientes.value.personas),
+    hayOtrosUsuarios: computed(() => pendientes.value.hayOtrosUsuarios ?? false),
     puedeVerUsuarios: computed(() => sesion.puede('usuarios.ver')),
     entender,
   };

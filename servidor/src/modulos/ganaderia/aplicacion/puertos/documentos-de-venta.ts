@@ -1,6 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
   DocumentoDeVentaParaLigar,
+  DocumentoLigadoDescrito,
   FiltroDeDocumentosParaLigar,
 } from '../../../core/contratos/documentos-para-ligar.contratos.js';
 import type { ModuloDeDocumentoDeVenta } from '../../dominio/tipos-de-salida.js';
@@ -23,6 +24,12 @@ export interface DocumentoDeVentaHallado {
  */
 export interface DocumentosDeVenta {
   buscar(operador: Operador, solicitud: SolicitudDeLigaDeVenta): Promise<DocumentoDeVentaHallado | null>;
+  /** El documento ya ligado; `null` si no se encuentra, no se ve o su módulo está apagado. */
+  describir(
+    operador: Operador,
+    modulo: ModuloDeDocumentoDeVenta,
+    documentoId: string,
+  ): Promise<DocumentoLigadoDescrito | null>;
   /** Los documentos del módulo que se ofrecen para ligar. */
   paraLigar(
     operador: Operador,

@@ -4,6 +4,7 @@ import {
   ReglaDeAjusteDeConteoRegistrado,
   ReglaDeDepositoRegistrado,
   ReglaDeSalidaRegistrada,
+  ReglaDeEntradaRegistrada,
 } from './reglas/dinero-guardado.js';
 import { ReglaDeDineroGuardadoAnulado } from './reglas/dinero-guardado-anulado.js';
 import { ReglaDeDocumentoDeVentaDeBaja, ReglaDeDocumentoDeVentaRegistrado } from './reglas/ventas-del-libro.js';
@@ -32,6 +33,7 @@ export function reglasDeVentas(): ReglaDeHecho[] {
 const reglasDelDineroGuardado = () => [
   new ReglaDeDepositoRegistrado(),
   new ReglaDeSalidaRegistrada(),
+  new ReglaDeEntradaRegistrada(),
   new ReglaDeAjusteDeConteoRegistrado(),
   new ReglaDeDineroGuardadoAnulado(),
 ];

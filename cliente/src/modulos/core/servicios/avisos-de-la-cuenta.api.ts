@@ -22,6 +22,8 @@ export interface PersonasDeLaCuenta {
 export interface AvisosPendientes {
   avisos: AvisoDeLaCuenta[];
   personas: PersonasDeLaCuenta | null;
+  /** Hay en la cuenta alguien además de quien mira. */
+  hayOtrosUsuarios?: boolean;
 }
 
 export class ApiAvisosDeLaCuenta {

@@ -38,10 +38,14 @@ const REGLAS_DE_SALDO = [
   },
 ] as const;
 
-/** Con «Compras ya pagadas» el pago ya debitó Proveedores: pasar la salida a Proveedores lo haría dos veces. */
-const SALIDAS_CON_COMPRAS_PAGADAS =
-  'Es dinero guardado que salió como «Otra cosa» o el pago de una factura: el de la factura se salda solo con el pago ' +
-  'de la factura; revise cuál falta anotar.';
+/**
+ * Con «Compras ya pagadas» el pago ya debitó Proveedores contra esta cuenta (LC-DP-9). Saldo deudor: salió dinero como
+ * «Otra cosa» y falta clasificarlo (pasarlo a Proveedores lo haría dos veces). Acreedor: falta la salida de un pago.
+ */
+const SALIDAS_CON_COMPRAS_PAGADAS = {
+  deudor: 'Es dinero guardado que salió como «Otra cosa» y falta clasificar. No lo pase a Proveedores.',
+  acreedor: 'Es un pago de factura sin su salida del dinero guardado, o con la salida anotada otro día.',
+} as const;
 
 /** Lo que se sabe del mayor: las cuentas de cada rol, las que quedaron sin enlace y sus saldos. */
 export interface LibroDeCuentas {
@@ -60,7 +64,9 @@ const deRol = (viejas: readonly CuentaSinEnlace[], rol: RolDeCuenta) =>
 export function hallazgosDeCuentasEspeciales(libro: LibroDeCuentas) {
   const { especiales, viejas, mayor, etiquetas, comprasPagadas } = libro;
   return REGLAS_DE_SALDO.flatMap(({ codigo, clave, rol, motivo: general }) => {
-    const motivo = comprasPagadas && rol === 'salidas_por_clasificar' ? SALIDAS_CON_COMPRAS_PAGADAS : general;
+    const conPagos = comprasPagadas === true && rol === 'salidas_por_clasificar';
+    const motivoDe = (saldo: number) =>
+      conPagos ? SALIDAS_CON_COMPRAS_PAGADAS[saldo > 0 ? 'deudor' : 'acreedor'] : general;
     const actual = especiales[clave];
     const ids = [...(actual === null ? [] : [actual]), ...deRol(viejas, rol)];
     return ids.flatMap((id) =>
@@ -68,7 +74,7 @@ export function hallazgosDeCuentasEspeciales(libro: LibroDeCuentas) {
         codigo,
         cuenta: etiquetas.get(id) ?? id,
         saldoCentavos: mayor.get(id) ?? 0,
-        motivo,
+        motivo: motivoDe(mayor.get(id) ?? 0),
       }),
     );
   });

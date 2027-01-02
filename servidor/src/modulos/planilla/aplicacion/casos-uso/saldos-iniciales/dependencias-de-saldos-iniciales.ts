@@ -5,6 +5,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CargaInicialCerrada, SaldoInicialSinFechaDeInicio } from '../../../dominio/errores-de-saldo-inicial.js';
 import type { SaldoInicial } from '../../../dominio/saldo-inicial.js';
+import type { HayTrabajadores } from '../../puertos/puerto-de-hay-trabajadores.js';
 import type {
   CargaInicial,
   ConfiguracionDeLaCarga,
@@ -22,6 +23,7 @@ export interface DependenciasDeSaldosIniciales {
   cargaInicial: CargaInicial;
   configuracion: ConfiguracionDeLaCarga;
   permisoDeMontos: PermisoDeMontos;
+  trabajadores: HayTrabajadores;
 }
 
 export const RECURSO_DE_SALDOS_INICIALES = 'planilla.saldos-iniciales';

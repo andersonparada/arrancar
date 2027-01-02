@@ -1,10 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { check, date, foreignKey, index, integer, numeric, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { check, date, integer, numeric, text, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
-import { pagos as pagosAProveedores } from '../../../cuentas-por-pagar/infraestructura/persistencia/pagos.tablas.js';
-import { descuentosProgramados } from '../../../planilla/infraestructura/persistencia/descuentos-programados.tablas.js';
-import { pagos } from '../../../planilla/infraestructura/persistencia/pagos.tablas.js';
 import {
   DESTINOS_DE_SALIDA,
   TIPOS_DE_COMPROBANTE_DE_SALIDA,
@@ -12,89 +9,12 @@ import {
   type EstadoDeSalida,
   type TipoDeComprobanteDeSalida,
 } from '../../dominio/salidas/tipos-de-salida.js';
-import { conceptosDeCaja } from './catalogos-de-caja.tablas.js';
-import { columnasDeAnulacion, largo, largoOpcional, lista, restriccionesDeAnulacion, type Cols } from './compartido.js';
+import { columnasDeAnulacion, largo, largoOpcional, lista, restriccionesDeAnulacion } from './compartido.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
-
-type T = Cols<
-  | 'id'
-  | 'empresaId'
-  | 'anioDeNumero'
-  | 'numero'
-  | 'fecha'
-  | 'destino'
-  | 'efectivo'
-  | 'banco'
-  | 'cuenta'
-  | 'boleta'
-  | 'cuentaNormalizada'
-  | 'boletaNormalizada'
-  | 'conceptoId'
-  | 'tipoDeComprobante'
-  | 'numeroDeComprobante'
-  | 'pagoDePlanillaId'
-  | 'anticipoDePlanillaId'
-  | 'pagoDeProveedorId'
-  | 'entregadoA'
-  | 'motivo'
-  | 'claveDeIdempotencia'
-  | 'hashDelContenido'
-  | 'estado'
-  | 'fechaDeAnulacion'
-  | 'anuladoEn'
-  | 'anuladoPor'
-  | 'motivoDeAnulacion'
->;
+import { llaves, unicosEIndices, type T } from './salidas-de-valores.indices.js';
 
 /** Solo letras y números en mayúsculas, para que «A-123 45» y «a12345» sean la misma boleta. */
 const normalizado = (columna: string) => sql.raw(`upper(regexp_replace(${columna}, '[^A-Za-z0-9]', '', 'g'))`);
-
-const llaves = (t: T) => [
-  foreignKey({
-    name: 'salidas_de_valores_concepto_fk',
-    columns: [t.conceptoId, t.empresaId],
-    foreignColumns: [conceptosDeCaja.id, conceptosDeCaja.empresaId],
-  }),
-  foreignKey({
-    name: 'salidas_de_valores_pago_de_planilla_fk',
-    columns: [t.pagoDePlanillaId, t.empresaId],
-    foreignColumns: [pagos.id, pagos.empresaId],
-  }),
-  foreignKey({
-    name: 'salidas_de_valores_anticipo_de_planilla_fk',
-    columns: [t.anticipoDePlanillaId, t.empresaId],
-    foreignColumns: [descuentosProgramados.id, descuentosProgramados.empresaId],
-  }),
-  foreignKey({
-    name: 'salidas_de_valores_pago_de_proveedor_fk',
-    columns: [t.pagoDeProveedorId, t.empresaId],
-    foreignColumns: [pagosAProveedores.id, pagosAProveedores.empresaId],
-  }),
-];
-
-const unicosEIndices = (t: T) => [
-  unique('salidas_de_valores_id_empresa_unico').on(t.id, t.empresaId),
-  unique('salidas_de_valores_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
-  uniqueIndex('salidas_de_valores_boleta_unica')
-    .on(t.empresaId, t.cuentaNormalizada, t.boletaNormalizada)
-    .where(sql`${t.destino} = 'banco' and ${t.estado} = 'vigente'`),
-  uniqueIndex('salidas_de_valores_idempotencia_unica')
-    .on(t.empresaId, t.claveDeIdempotencia)
-    .where(sql`${t.claveDeIdempotencia} is not null`),
-  uniqueIndex('salidas_de_valores_pago_de_planilla_unico')
-    .on(t.pagoDePlanillaId)
-    .where(sql`${t.pagoDePlanillaId} is not null and ${t.estado} = 'vigente'`),
-  uniqueIndex('salidas_de_valores_anticipo_de_planilla_unico')
-    .on(t.anticipoDePlanillaId)
-    .where(sql`${t.anticipoDePlanillaId} is not null and ${t.estado} = 'vigente'`),
-  uniqueIndex('salidas_de_valores_pago_de_proveedor_unico')
-    .on(t.pagoDeProveedorId)
-    .where(sql`${t.pagoDeProveedorId} is not null and ${t.estado} = 'vigente'`),
-  index('salidas_de_valores_fecha_idx').on(t.empresaId, t.fecha),
-  index('salidas_de_valores_concepto_idx')
-    .on(t.conceptoId)
-    .where(sql`${t.conceptoId} is not null`),
-];
 
 const delDestino = (t: T) => [
   check('salidas_de_valores_destino_valido', sql`${t.destino} in (${lista(DESTINOS_DE_SALIDA)})`),
@@ -114,6 +34,7 @@ const delDestino = (t: T) => [
     'salidas_de_valores_proveedor_con_su_pago',
     sql`(${t.destino} = 'proveedor') = (${t.pagoDeProveedorId} is not null)`,
   ),
+  check('salidas_de_valores_compra_con_su_pago', sql`(${t.destino} = 'compra') = (${t.pagoDeCompraId} is not null)`),
   check('salidas_de_valores_motivo_obligatorio', sql`${t.destino} not in ('dueno', 'otro') or ${t.motivo} is not null`),
 ];
 
@@ -158,7 +79,7 @@ const restricciones = (t: T) => [
 
 /**
  * Lo que sale del dinero cobrado sin caja (CXC-DG-C). Nunca se borra ni se corrige: solo se anula. Las de Planilla las
- * crea y las anula Planilla por el mediador, y las de un proveedor, Cuentas por pagar.
+ * crea y las anula Planilla por el mediador, las de un proveedor, Cuentas por pagar, y las de una compra, el Libro de compras.
  */
 export const salidasDeValores = esquemaCuentasPorCobrar.table(
   'salidas_de_valores',
@@ -183,6 +104,7 @@ export const salidasDeValores = esquemaCuentasPorCobrar.table(
     pagoDePlanillaId: uuid(),
     anticipoDePlanillaId: uuid(),
     pagoDeProveedorId: uuid(),
+    pagoDeCompraId: uuid(),
     entregadoA: text().notNull(),
     motivo: text(),
     claveDeIdempotencia: uuid(),

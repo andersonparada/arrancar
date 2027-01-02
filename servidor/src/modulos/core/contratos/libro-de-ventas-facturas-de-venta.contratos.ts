@@ -80,6 +80,8 @@ export interface TiposDeFacturaEnLaFecha {
   motivoSinTipos: string | null;
   /** Por cada tipo que no cabe pero se admite confirmándolo, qué decirle al usuario. */
   avisos: Record<string, string>;
+  /** El mes de la fecha ya cerró en Contabilidad: se pide confirmar antes de registrar. */
+  avisoDeMesCerrado?: string;
 }
 
 export interface FacturaDeUnaVentaRegistrada {

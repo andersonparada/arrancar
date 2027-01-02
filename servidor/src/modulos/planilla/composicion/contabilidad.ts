@@ -1,3 +1,4 @@
+import { HayTrabajadoresDrizzle } from '../infraestructura/persistencia/hay-trabajadores.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
 import { respuestaDeDineroDePlanilla } from './dinero.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
@@ -31,6 +32,7 @@ export function respuestasAContabilidadComponidas(): FastifyPluginAsync {
     vigencias,
     regimen: new RegimenesEnMediador(),
     fichas: new PermisoDeVerFichasEnAutorizacion(permisosDeUsuario),
+    trabajadores: new HayTrabajadoresDrizzle(),
   });
   mediador.responder('planilla', 'contabilidad.saldos_de_auxiliares', (datos, operador) =>
     responder.saldos(operador, datos),

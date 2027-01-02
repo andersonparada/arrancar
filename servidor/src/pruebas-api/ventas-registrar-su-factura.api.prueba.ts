@@ -29,6 +29,12 @@ const documentosDe = (ventaId: string) =>
     [ventaId],
   );
 
+const marcarPartidaEn = (autorizacion: string, dia: string) =>
+  comoPropietario('update libro_de_ventas.documentos set partida_en = $2 where autorizacion_fel = $1', [
+    autorizacion,
+    dia,
+  ]);
+
 describe('«Registrar su factura»', () => {
   it('anota en el Libro la factura de una venta sin cliente, por su total, y reenviarla responde lo mismo', async () => {
     const venta = await e.venta('20.00');
@@ -48,6 +54,17 @@ describe('«Registrar su factura»', () => {
     expect(await documentosDe(venta.id)).toEqual([{ total: '20.00', cliente_id: null, destino: null }]);
   });
 
+  it('la ficha de la venta dice que se registró con su mes ya cerrado', async () => {
+    const venta = await e.venta('20.00');
+    const factura = suFactura('6');
+    await e.dueno.post(ruta(venta.id), factura);
+    await marcarPartidaEn(factura.autorizacion, '2030-01-01');
+
+    const { cuerpo } = await e.dueno.get(`/api/${P}/ventas/${venta.id}`);
+
+    expect(cuerpo.facturaLigada.partidaEn).toBe('2030-01-01');
+  });
+
   it('en una venta fiada la deuda pasa a la factura', async () => {
     const venta = await e.venta('20.00', { clienteId: e.sinNit, condicion: 'credito', pagos: [] });
 
@@ -64,7 +81,9 @@ describe('«Registrar su factura»', () => {
     const inexistente = await e.dueno.post(ruta(randomUUID()), suFactura('5'));
     const tipos = await e.dueno.get(`/api/${P}/ventas/${venta.id}/tipos-de-factura?fecha=${HOY}`);
 
-    expect([sinPermiso.estado, inexistente.estado]).toEqual([403, 404]);
+    const deNadie = await e.dueno.get(`/api/${P}/ventas/${randomUUID()}/tipos-de-factura?fecha=${HOY}`);
+
+    expect([sinPermiso.estado, inexistente.estado, deNadie.estado]).toEqual([403, 404, 404]);
     expect(tipos.cuerpo.ofrecidos, JSON.stringify(tipos.cuerpo)).toContain('FPEQ');
   });
 });

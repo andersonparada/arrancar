@@ -6,6 +6,8 @@ export interface FacturaLigadaDto {
   fecha: string;
   /** Es la factura de las ventas pequeñas del día. */
   delDia: boolean;
+  /** Se registró con su mes ya cerrado en Contabilidad: dónde quedó la partida; `null` si no fue así. */
+  partidaEn: string | null;
 }
 
 /** Una venta que cubre una factura ligada. */

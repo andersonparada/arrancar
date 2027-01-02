@@ -32,6 +32,8 @@ export const pagosDeDocumentos = esquemaLibroDeCompras.table(
     movimientoBancarioId: uuid(),
     medioDelTercero: text().$type<MedioDelTercero>(),
     conDineroGuardado: boolean().notNull().default(false),
+    /** Su salida o entrada del dinero guardado la hizo el sistema (LC-DP-9); sin ella, se anotó a mano. */
+    conMovimientoGuardado: boolean().notNull().default(false),
     sinBancarizar: boolean().notNull().default(false),
     observacion: text(),
     corrigeAId: uuid(),

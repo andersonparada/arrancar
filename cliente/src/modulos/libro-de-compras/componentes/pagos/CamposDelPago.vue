@@ -2,13 +2,13 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { opcionesDeForma } from '../../composables/pagos/opciones-del-pago';
 import type { DatosDeLaFactura } from '../../composables/pagos/datos-de-la-factura';
 import { fechaEnTexto } from '../../composables/documentos/edicion-de-documento';
 import { usarModulosDelPago, type OpcionesDelPago } from '../../composables/pagos/usar-opciones-de-pago';
-import { pasoDelDineroGuardado, TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
+import { TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
+import { opcionesDeOrigen, preguntaDeDondeSalio } from '../../composables/pagos/dinero-guardado-del-pago';
 import CamposDeLaForma from './CamposDeLaForma.vue';
 import OpcionesDeRadio from './OpcionesDeRadio.vue';
 import PreguntaDeRetencion from './PreguntaDeRetencion.vue';
@@ -31,7 +31,8 @@ const hoy = fechaEnTexto(new Date());
 
 const formas = computed(() => {
   const { devolucion, aclarar, enTanda, opciones } = props;
-  const todas = opcionesDeForma({ ...modulos, tipoDePersona: opciones.tipoDePersona, devolucion, aclarar });
+  const { tipoDePersona, dineroGuardado: guardado } = opciones;
+  const todas = opcionesDeForma({ ...modulos, tipoDePersona, devolucion, aclarar, guardado });
   return enTanda && modulos.conBancos ? todas.filter(({ valor }) => valor !== 'banco') : todas;
 });
 const conRetencion = computed(() => !props.devolucion && !props.aclarar && !!props.factura?.retenciones.length);
@@ -39,11 +40,15 @@ const otraMoneda = computed(() => {
   const factura = props.factura;
   return !!factura && factura.moneda !== 'GTQ' && !!edicion.value.fecha && edicion.value.fecha !== factura.fechaEmision;
 });
-const paso = computed(() => {
-  if (props.devolucion || edicion.value.forma !== 'efectivo' || !modulos.conVentas || !props.factura) return null;
-  const { neto, numero, proveedor } = props.factura;
-  return pasoDelDineroGuardado(formatearMonto(neto), numero, proveedor);
+const origenes = computed(() => {
+  const guardado = props.opciones.dineroGuardado;
+  if (props.devolucion || !preguntaDeDondeSalio(guardado, edicion.value.forma)) return null;
+  return opcionesDeOrigen(guardado!, { aclarar: !!props.aclarar });
 });
+const antesDelConteo = computed(
+  () =>
+    !props.devolucion && edicion.value.forma === 'efectivo' && !!props.opciones.dineroGuardado?.antesDelPrimerConteo,
+);
 const aviso = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
 </script>
 
@@ -60,6 +65,14 @@ const aviso = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
       <p>{{ textos.noSeTrajo }}</p>
       <BotonBase variante="secundario" pequeno class="mt-2" @click="opciones.reintentar()">Reintentar</BotonBase>
     </div>
+    <OpcionesDeRadio
+      v-if="origenes"
+      v-model="edicion.origenDelEfectivo"
+      columnas
+      :etiqueta="textos.deDondeSalio"
+      :opciones="origenes"
+      :error="errores.origenDelEfectivo"
+    />
     <template v-if="edicion.forma && edicion.forma !== 'contador'">
       <CamposDeLaForma
         v-model="edicion"
@@ -84,6 +97,7 @@ const aviso = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
         {{ textos.tandaBanco }}
       </p>
       <p v-if="enTanda" class="text-sm text-tierra-600 dark:text-tierra-300">{{ textos.tandaRetencion }}</p>
+      <p v-if="antesDelConteo" :class="aviso" role="status">{{ textos.antesDelPrimerConteo }}</p>
       <p v-if="otraMoneda" :class="aviso" role="status">{{ textos.otraMoneda }}</p>
       <PreguntaDeRetencion
         v-if="conRetencion"
@@ -92,7 +106,6 @@ const aviso = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
         :retenciones="factura!.retenciones"
         :errores="errores"
       />
-      <p v-if="paso" :class="aviso" role="note">{{ paso }}</p>
     </template>
   </div>
 </template>

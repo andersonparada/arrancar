@@ -94,6 +94,8 @@ export interface DocumentoDeVentaFichaDto extends DocumentoDeVentaListadoDto {
   facturaAnterior: FacturaAnteriorDto | null;
   /** Nació de una venta: se anula desde ella y no desde el libro. */
   deUnaVenta: boolean;
+  /** Se registró con su mes ya cerrado en Contabilidad: dónde quedó la partida; `null` si no fue así. */
+  partidaEn: string | null;
   moneda: string;
   observaciones: string | null;
   totales: TotalesDeVentaDto;

@@ -9,7 +9,9 @@ import type {
 } from '../../aplicacion/dto/documento-listado.dto.js';
 import type { ConsultasDeListaDeDocumentos } from '../../aplicacion/puertos/puertos-de-baja-de-documentos.js';
 import { accionesDeDocumento } from '../../dominio/baja-de-documento.js';
+import { documentosConPagos } from './documentos-con-pagos.consulta.js';
 import { documentos } from './documentos.tablas.js';
+import { documentosEnSituacion } from './lista-de-compras-pagadas.drizzle.js';
 import { recibosDeFactura } from './recibos-de-factura.tablas.js';
 import { retenciones } from './retenciones.tablas.js';
 import { recibosSinFacturaSql } from './sql-de-recibos-sin-factura.js';
@@ -31,7 +33,15 @@ function condiciones(filtro: FiltroDeDocumentos): SQL | undefined {
     filtro.estado && filtro.estado !== 'todos' ? eq(documentos.estado, filtro.estado) : undefined,
     filtro.destino ? eq(documentos.destino, filtro.destino) : undefined,
     filtro.tipo ? eq(documentos.tipo, filtro.tipo) : undefined,
-    filtro.sinFactura ? recibosSinFacturaSql : undefined,
+    porLoQueFalta(filtro),
+  );
+}
+
+/** «Recibos sin factura» y la situación del pago, que se miran fuera de la tabla del documento. */
+function porLoQueFalta({ sinFactura, situacionDePago }: FiltroDeDocumentos): SQL | undefined {
+  return and(
+    sinFactura ? recibosSinFacturaSql : undefined,
+    situacionDePago ? documentosEnSituacion(situacionDePago) : undefined,
   );
 }
 
@@ -49,15 +59,15 @@ const accionesDeLaFila = (fila: FilaDeDocumento, notas: NotasDeUnaFactura) =>
     notasEnTotal: notas.enTotal,
   });
 
-/** Con factura de por medio no se elimina ninguno de los dos, y el recibo no se anula. */
+/** Con factura de por medio no se elimina ninguno de los dos, y el recibo no se anula; con pagos, tampoco se elimina. */
 function respaldoDeLaFila(
   fila: FilaDeDocumento,
-  { factura, esDeRecibos }: Pick<DatosDeLaFila, 'factura' | 'esDeRecibos'>,
+  { factura, esDeRecibos, tuvoPagos }: Pick<DatosDeLaFila, 'factura' | 'esDeRecibos' | 'tuvoPagos'>,
 ) {
   const respaldaUnRecibo = esDeRecibos && fila.estado === 'vigente';
   const bloqueos = {
     ...(factura ? { puedeAnular: false, puedeEliminar: false } : {}),
-    ...(esDeRecibos ? { puedeEliminar: false } : {}),
+    ...(esDeRecibos || tuvoPagos ? { puedeEliminar: false } : {}),
   };
   return { factura, respaldaUnRecibo, ...bloqueos };
 }
@@ -77,6 +87,7 @@ interface DatosDeLaFila {
   factura: string | null;
   /** Es la factura de uno o varios recibos, vigente o anulada. */
   esDeRecibos: boolean;
+  tuvoPagos: boolean;
 }
 
 function filaDeLista(fila: FilaDeDocumento, { notas, retenido, ...respaldo }: DatosDeLaFila): DocumentoListadoDto {
@@ -125,6 +136,13 @@ async function facturasDeRecibos(ids: string[]): Promise<Set<string>> {
   return new Set(filas.map(({ facturaId }) => facturaId));
 }
 
+/** Lo que impide anular o eliminar los de la página: su factura, sus recibos y sus pagos. */
+async function loQueAtaA(ids: string[]) {
+  const facturas = await facturasDe(ids);
+  const deRecibos = await facturasDeRecibos(ids);
+  return { facturas, deRecibos, conPagos: await documentosConPagos(ids) };
+}
+
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class ConsultasDeListaDeDocumentosDrizzle implements ConsultasDeListaDeDocumentos {
   async listar(filtro: FiltroDeDocumentos, { pagina, limite }: PaginacionDeDocumentos): Promise<PaginaDeDocumentosDto> {
@@ -140,14 +158,14 @@ export class ConsultasDeListaDeDocumentosDrizzle implements ConsultasDeListaDeDo
     const ids = filas.map((fila) => fila.id);
     const notas = await this.notasDeLasFacturas(ids);
     const retenidos = await this.retenidoPorDocumento(ids);
-    const facturas = await facturasDe(ids);
-    const deRecibos = await facturasDeRecibos(ids);
+    const { facturas, deRecibos, conPagos } = await loQueAtaA(ids);
     const elementos = filas.map((fila) =>
       filaDeLista(fila, {
         notas: notas.get(fila.id) ?? { vigentes: 0, enTotal: 0 },
         retenido: retenidos.get(fila.id) ?? 0,
         factura: facturas.get(fila.id) ?? null,
         esDeRecibos: deRecibos.has(fila.id),
+        tuvoPagos: conPagos.has(fila.id),
       }),
     );
     return { elementos, total: cuenta?.total ?? 0, pagina, limite };

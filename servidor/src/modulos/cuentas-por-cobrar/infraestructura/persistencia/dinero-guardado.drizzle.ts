@@ -33,8 +33,21 @@ export class DineroGuardadoDrizzle implements DineroGuardado {
     }));
   }
 
-  async menorSaldo(desde: string, hasta: string): Promise<number> {
-    const [fila] = await filasDe(sql`${renglonesHasta(hasta)},
+  async antesDelPrimerConteo(fecha: string): Promise<boolean> {
+    const [fila] = await filasDe(sql`select (exists (select 1 from cuentas_por_cobrar.ajustes_de_conteo a
+      where a.tipo = 'saldo_inicial' and a.estado = 'vigente' and a.fecha > ${fecha}::date))::text as antes`);
+    return fila!['antes'] === 'true';
+  }
+
+  async seLlevaAl(fecha: string): Promise<boolean> {
+    const [fila] = await filasDe(sql`${renglonesHasta(fecha)} select (exists (select 1 from renglones)
+      and not exists (select 1 from cuentas_por_cobrar.ajustes_de_conteo a
+        where a.tipo = 'saldo_inicial' and a.estado = 'vigente' and a.fecha > ${fecha}::date))::text as lleva`);
+    return fila!['lleva'] === 'true';
+  }
+
+  async menorSaldo(desde: string, hasta: string, sinPagoDeCompraId?: string): Promise<number> {
+    const [fila] = await filasDe(sql`${renglonesHasta(hasta, sinPagoDeCompraId)},
       dias as (select fecha, sum(monto) as neto from renglones where medio = 'efectivo' group by fecha),
       corridos as (select fecha, sum(neto) over (order by fecha) as saldo from dias)
       select least(${saldoEfectivo(sql`${desde}::date`)},

@@ -17,11 +17,13 @@ const edicion = defineModel<EdicionDeAnulacionDeParto>({ required: true });
       <p v-if="edicion.parto && camada" class="text-sm text-tierra-600 dark:text-tierra-300">
         Parto del {{ formatearFecha(edicion.parto.fecha) }}. Al anularlo se quitan del lote los
         {{ edicion.parto.criasVivas }} lechones que entraron. Si ya se destetó, anule antes el destete; si alguno murió,
-        anule antes esas muertes.
+        anule antes esas muertes. La categoría de la madre no cambia sola: si la pasó por este parto, corríjala en su
+        ficha.
       </p>
       <p v-else-if="edicion.parto" class="text-sm text-tierra-600 dark:text-tierra-300">
         Parto del {{ formatearFecha(edicion.parto.fecha) }}. Al anularlo se eliminan las crías que creó y la lactancia
-        vuelve a como estaba. Solo se puede si las crías no tienen más historia que sus pesos.
+        vuelve a como estaba. Solo se puede si las crías no tienen más historia que sus pesos. La categoría de la madre
+        no cambia sola: si la pasó por este parto, corríjala en su ficha.
       </p>
       <CampoTexto
         v-model="edicion.motivo"

@@ -11,6 +11,7 @@ const props = defineProps<{
   conceptos: { valor: string; texto: string }[];
   conLibroDeCompras: boolean;
   conCuentasPorPagar: boolean;
+  conComprasPagadas?: boolean;
 }>();
 const edicion = defineModel<EdicionDeSalida>({ required: true });
 const comprobantes = Object.entries(NOMBRES_DE_COMPROBANTE).map(([valor, texto]) => ({

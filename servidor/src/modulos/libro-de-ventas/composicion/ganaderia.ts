@@ -82,6 +82,16 @@ async function facturasParaLigar(filtro: FiltroDeDocumentosParaLigar) {
   }));
 }
 
+async function describirFactura({ documentoId }: { documentoId: string }) {
+  const [fila] = await transaccionEnCurso()
+    .select(COLUMNAS_PARA_LIGAR)
+    .from(documentos)
+    .where(eq(documentos.id, documentoId));
+  if (!fila) return null;
+  const { numero, fechaEmision, cliente, clienteId, total, moneda } = fila;
+  return { numero, fechaEmision, cliente, clienteId, totalCentavos: aCentavos(total), moneda };
+}
+
 /**
  * Atiende por el mediador la orden de Ganadería: buscar un documento de venta vigente por su número de autorización
  * FEL para ligarlo a una venta de ganado. Solo lee; no tiene ruta HTTP ni pide permiso propio (lo exige la ruta de la
@@ -101,5 +111,6 @@ export function atenderOrdenesDeGanaderia(): FastifyPluginAsync {
     };
   });
   mediador.atender('libro-de-ventas', 'libro-de-ventas.listar_facturas_para_ligar', facturasParaLigar);
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.describir_factura_ligada', describirFactura);
   return async () => {};
 }

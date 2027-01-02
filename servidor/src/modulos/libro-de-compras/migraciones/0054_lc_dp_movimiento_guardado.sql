@@ -1,0 +1,2 @@
+ALTER TABLE "libro_de_compras"."pagos_de_documentos" ADD COLUMN "con_movimiento_guardado" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "libro_de_compras"."pagos_de_documentos" ADD CONSTRAINT "pagos_de_documentos_movimiento_guardado" CHECK (not "libro_de_compras"."pagos_de_documentos"."con_movimiento_guardado" or "libro_de_compras"."pagos_de_documentos"."con_dinero_guardado");

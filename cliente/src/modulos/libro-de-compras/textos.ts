@@ -19,7 +19,7 @@ export const VENTANAS_LIBRO_DE_COMPRAS = {
 } as const;
 
 /** Título de las secciones que este módulo aporta a Empresas y Proveedores. */
-export const TITULO_SECCION_FISCAL = 'Datos fiscales del libro de compras';
+export const TITULO_SECCION_FISCAL = 'Datos para los impuestos';
 
 // Las listas van en orden de nombre, con la opción «ninguno» primero.
 const DEROGADO = '(derogado, solo para períodos anteriores)';
@@ -115,7 +115,7 @@ export const TEXTOS_FISCALES = {
     'Por ley (Decreto 10-2012, art. 47), quien lleva contabilidad completa retiene ISR a los proveedores del régimen opcional simplificado. No requiere calificación de la SAT. La retención a trabajadores y a no residentes es otra y no depende de esta casilla.',
   preguntaContabilidad: '¿Lleva contabilidad completa?',
   preguntaContabilidadAyuda:
-    'Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite que fija el Código de Comercio. Si es productor agropecuario individual, la lleva si está en el régimen sobre utilidades. Quien la lleva retiene ISR a los proveedores del régimen opcional simplificado (Decreto 10-2012, art. 47). Si duda, consulte a su contador.',
+    'Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite que fija el Código de Comercio. Si es productor agropecuario individual, la lleva si está en el régimen sobre utilidades. Quien la lleva retiene ISR a los proveedores del régimen opcional simplificado (Decreto 10-2012, art. 47). Si no sabe, pregunte a su contador.',
   agenteIsrAviso: 'Desmárquela solo si su contador lo confirma.',
   regimenIvaSinEscogerAyuda: 'Escoja el régimen con el que su empresa está inscrita en la SAT para el IVA.',
   tipoDePersonaAyuda:

@@ -2,7 +2,7 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type { DocumentoQueModifica, FacturaAnteriorDeLaFicha } from './facturas-anteriores.api';
 import type { RespaldoEnFicha, RespaldoEnLista } from './respaldo-de-recibos.api';
 import type { ClaseDeCargo } from './registro-de-documentos.api';
-import type { ConDinero, ConPago } from './pagos.api';
+import type { ConDinero, ConPago, SituacionDePago } from './pagos.api';
 
 export type TipoDeDocumento =
   | 'factura'
@@ -74,6 +74,7 @@ export interface ConsultaDeDocumentos {
   destino?: DestinoDeDocumento;
   tipo?: TipoDeDocumento;
   sinFactura?: string;
+  situacionDePago?: SituacionDePago;
   pagina?: number;
   limite?: number;
   [clave: string]: string | number | undefined;
@@ -186,6 +187,8 @@ export interface FichaDeDocumento extends RespaldoEnFicha {
   notas: NotaDeFactura[];
   puedeAnular: boolean;
   puedeEliminar: boolean;
+  /** Alguna vez tuvo pago: se anula, no se elimina. */
+  tuvoPagos?: boolean;
 }
 
 export interface DatosDeAnulacion extends ConDinero {

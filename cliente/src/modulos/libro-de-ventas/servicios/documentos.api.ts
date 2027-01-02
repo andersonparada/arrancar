@@ -93,6 +93,8 @@ export interface FichaDeDocumento extends DocumentoEnLista {
   localidadId: string | null;
   /** Nació de una venta: se anula desde ella y no desde el libro. */
   deUnaVenta: boolean;
+  /** Se registró con su mes ya cerrado en Contabilidad: dónde quedó la partida. */
+  partidaEn?: string | null;
   /** Cubre ventas que ya estaban anotadas sin factura. */
   ligaVentas?: boolean;
   regimenIsrDeLaEmpresa: string | null;

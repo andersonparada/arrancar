@@ -14,6 +14,8 @@ export type ConceptoDelDinero =
   | 'deposito_anulado'
   | 'salida'
   | 'salida_anulada'
+  | 'entrada'
+  | 'entrada_anulada'
   | ConceptoDeAjuste
   | `${ConceptoDeAjuste}_anulado`;
 
@@ -37,7 +39,11 @@ export interface DineroGuardado {
   /** Lo que entró y salió en el período, con su signo. */
   porConcepto(rango: { desde: string; hasta: string }): Promise<RenglonPorConcepto[]>;
   /** El menor saldo de efectivo al final de cada día entre las dos fechas, incluidas; puede ser negativo. */
-  menorSaldo(desde: string, hasta: string): Promise<number>;
+  menorSaldo(desde: string, hasta: string, sinPagoDeCompraId?: string): Promise<number>;
+  /** Si hubo algún movimiento hasta la fecha y no es anterior al conteo que fijó el saldo inicial. */
+  seLlevaAl(fecha: string): Promise<boolean>;
+  /** Si la fecha es anterior al conteo que fijó el saldo inicial. */
+  antesDelPrimerConteo(fecha: string): Promise<boolean>;
   /**
    * Las ventas de contado en efectivo menos lo devuelto por anulaciones, por día hasta la fecha y del más nuevo al más
    * antiguo. Un día en que se devolvió más de lo que se vendió sale en negativo.

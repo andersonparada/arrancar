@@ -33,6 +33,7 @@ function fila(compra: CompraPagadaDto): unknown[] {
     fecha(compra.fechaDePago),
     compra.usuarioNombre ?? '',
     compra.sinBancarizar ? 'Sí' : '',
+    compra.efectivoSinSalida ? 'Sí' : '',
   ];
 }
 
@@ -52,7 +53,8 @@ export function hojaDeComprasPagadas(filas: readonly CompraPagadaDto[], total: s
       'Día del pago',
       'Lo anotó',
       'Efectivo sin bancarizar',
+      'Efectivo sin salida ligada',
     ],
-    filas: [...filas.map(fila), ['', 'Total', '', '', Number(total), '', '', '', '', '', '']],
+    filas: [...filas.map(fila), ['', 'Total', '', '', Number(total), '', '', '', '', '', '', '']],
   };
 }

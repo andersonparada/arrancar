@@ -70,7 +70,8 @@ export class RegistrarCamada {
     const parto = this.parto(operador, camada);
     if (!(await partos.agregar(parto))) throw new ClaveDeCapturaReutilizada();
     await this.ingresarLechones(operador, camada, parto.id.valor);
-    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, madre);
+    const delParto = { madre, tipo: solicitud.tipo };
+    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, delParto);
     const dto = await consultasDePartos.obtener(parto.id.valor);
     return { parto: dto, categoriaPropuestaDeLaMadre: propuesta, avisos, repetido: false };
   }
@@ -135,7 +136,8 @@ export class RegistrarCamada {
     { madre, partoId }: { madre: Animal; partoId: string },
   ): Promise<CamadaRegistradaDto> {
     const parto = await this.dependencias.consultasDePartos.obtener(partoId);
-    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, madre);
+    const delParto = { madre, tipo: parto.tipo };
+    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, delParto);
     return { parto, categoriaPropuestaDeLaMadre: propuesta, avisos: [], repetido: true };
   }
 }

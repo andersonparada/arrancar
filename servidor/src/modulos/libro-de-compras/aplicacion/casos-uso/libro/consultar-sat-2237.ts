@@ -10,6 +10,8 @@ import {
   esFormularioConRemanente,
   llevaCalculoDeRemanente,
 } from '../../../dominio/periodos/remanentes-de-retenciones.js';
+import { loAnotadoDelMes } from '../periodos/lo-anotado-del-mes.js';
+import { sumarMeses } from '../../../dominio/periodo-del-libro.js';
 import { armarLibro, periodoDelLibro } from './consultar-libro.js';
 import { ventasDelFormulario, type DependenciasDeVentasDelFormulario } from './ventas-del-sat-2237.js';
 
@@ -77,6 +79,11 @@ export class ConsultarSat2237 {
       periodo: armado.periodo,
       formulario: esFormularioConRemanente(formulario) && llevaCalculoDeRemanente(armado.regimen) ? formulario : null,
       creditoCentavos: credito,
+      loAnotadoDelMesPrevio: (forma) =>
+        loAnotadoDelMes(this.dependencias, operador, {
+          periodo: sumarMeses(armado.periodo, -1),
+          formulario: forma,
+        }),
     });
   }
 }

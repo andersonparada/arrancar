@@ -9593,3 +9593,37 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   corte, tarjetas en el celular, Excel, enlace desde el aviso del cierre de mes y guía corta. En la factura del día, la
   única venta de un establecimiento ya no sale dos veces. Sin migraciones ni permisos nuevos.
 
+- **2027-01-01 · Compras LC-DP-9 (servidor: el efectivo baja solo del dinero guardado).** Pagar una compra en efectivo crea
+  la salida (destino «Compra») y la devolución en efectivo, la entrada, en la misma transacción; quitar o corregir las
+  deshace. Además: elegir un movimiento del banco exige poder verlos, la nota de crédito bloquea su factura y los dos casos
+  del contador quedaron en `docs/guias/compras-ya-pagadas.md`. **Faltan las pantallas** y queda LC-DP-10 (caja del turno).
+  Decisiones y pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- **2027-01-01 · Compras LC-DP-9 (pantallas) y recorrido.** «¿De dónde salió?» el efectivo, salida anotada a mano,
+  filtro por situación del pago, enlaces para anotar el movimiento del banco (no aparecían) y la guía
+  `docs/guias/registrar-compras-ya-pagadas.md`. Recorrido a 390 px en claro y oscuro. Queda el ejemplo de la quesería y
+  LC-DP-10, después de la demo.
+- **2027-01-01 · REMATES-1.** Puntos bajos de «Compras ya pagadas» (fecha al aclarar, mismos inicios que al guardar,
+  «Completar» sin doble envío, enlaces de Bancos, devoluciones, celular y guía) y de la factura del día; la lista vacía de
+  notas y transferencias de Bancos dice las fechas del filtro, y los «1 …s». Sin migraciones ni permisos nuevos. Detalle y
+  pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+- **2027-01-01 · QA-21-C (hallazgos del recorrido de la primera finca).** El IVA ya no supone cero el remanente de un mes
+  sin declarar; vender o comprar con la fecha de un mes cerrado en Contabilidad lo dice y la ficha de la venta guarda dónde
+  quedó la partida (`libro-de-ventas` 0016); conceptos de Bancos sin abrir pantallas, recibo que se recibe en bodega,
+  categoría sin tipo propuesto, «Vaca» al primer parto, factura ligada que no coincide, Oficina con «Registrar su factura»
+  y los textos. Recorridos en `docs/modulos/planes-2026-12-28/QA-21.md`; decisiones y pendientes (contador, seguridad,
+  experto ganadero) en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2027-01-01 · QA-21-D (remates del recorrido de la finca).** El aviso del año de una factura solo sale sin
+  Contabilidad (con ella, el mes abierto no avisa y el cerrado se nombra); el aviso de mes cerrado nombra los impuestos del
+  régimen y la ficha de la venta también lo dice; el remanente separa crédito fiscal y retenciones; un aborto ya no
+  propone categoría para la madre; el aviso de contraseña vuelve a advertir que alguien ya entró. `seguridad` confirmó
+  `cuentas-por-cobrar.regularizaciones.crear` para Oficina. Sin migraciones ni permisos nuevos.
+- **2027-01-01 · QA-21-E (lo del primer mes de la finca).** Los dos recibos explicados y los regímenes derogados al final
+  en el tipo de documento de compra, «Total del recibo», códigos de localidad y de ciclo propuestos sin repetirse, lote
+  «Cosecha anterior», «Datos para los impuestos», notas del contrato plegadas en «Para su contador» y el parto del día del
+  alta que corrige la categoría. Sin migraciones ni permisos nuevos. Decisiones y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`.
+- **2027-01-01 · LC-DP-11.** Lo decidido en QA-21-FINCA: no se elimina una compra que tuvo pago, aviso de lo pagado antes
+  del primer conteo, «Pago a proveedores» en la nota de débito sin Cuentas por pagar, permiso propio para aclarar, lo de
+  Planilla no sale sin trabajadores y el saldo inicial de bodega no cuenta en «Hechos sin partida». Decisiones y
+  pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
+

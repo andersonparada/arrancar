@@ -74,7 +74,7 @@ describe('revisión del cierre de la carga', () => {
       'saldo_de_cuentas-por-pagar': '-820.00',
       saldos_de_los_modulos: '680.00',
       puente_del_contador: '500.00',
-      diferencia_en_la_puente: '-180.00',
+      diferencia_en_la_puente: '180.00',
     });
   });
 

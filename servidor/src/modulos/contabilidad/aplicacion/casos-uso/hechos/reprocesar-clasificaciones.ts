@@ -1,11 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { EVENTOS_DE_ANULACION } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
 import { EVENTOS_DE_CLASIFICACION } from '../../../dominio/hechos/movimientos-de-la-linea.js';
+import { EVENTOS_DE_SALDO_INICIAL_DE_BODEGA } from '../../../dominio/hechos/reglas/inventarios-saldos-iniciales.js';
 import { cargarContextoDeReglas } from './contexto-de-reglas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { ProcesadorDeEvento } from './procesador-de-evento.js';
 
-const NOMBRES = [...EVENTOS_DE_CLASIFICACION, ...EVENTOS_DE_ANULACION];
+const NOMBRES = [...EVENTOS_DE_CLASIFICACION, ...EVENTOS_DE_ANULACION, ...EVENTOS_DE_SALDO_INICIAL_DE_BODEGA];
 
 /** Cuántos eventos se leen por página. */
 const PAGINA = 200;
@@ -14,6 +15,8 @@ const PAGINA = 200;
  * Vuelve a contabilizar, en orden de llegada, las salidas de la puente y las anulaciones que un rearme de la apertura
  * dejó pendientes, en la misma transacción y ya con la hora nueva de armado: lo que la apertura trae sale sin partida y
  * lo que conserva la suya no se repite.
+ * También resuelve los saldos iniciales de bodega anotados antes de que la contabilidad existiera, que si no se contarían
+ * en «Hechos sin partida» (QA-21, punto 12): la apertura ya los trae.
  */
 export class ReprocesarClasificaciones {
   private readonly procesador: ProcesadorDeEvento;
@@ -34,10 +37,14 @@ export class ReprocesarClasificaciones {
       if (eventos.length === 0) return;
       for (const evento of eventos) {
         const hecho = await this.dependencias.hechos.buscarBloqueando(evento.id);
-        if (hecho?.estado !== 'pendiente') continue;
+        if (!leToca(evento.nombre, hecho?.estado)) continue;
         await this.procesador.procesar(operador, evento, { reproceso: true, contexto });
       }
       despuesDe = eventos.at(-1)!.numero ?? Number.MAX_SAFE_INTEGER;
     }
   }
 }
+
+/** Solo lo pendiente; y lo que nunca llegó a hecho, si es un saldo inicial de bodega. */
+const leToca = (nombre: string, estado: string | undefined): boolean =>
+  estado === undefined ? EVENTOS_DE_SALDO_INICIAL_DE_BODEGA.includes(nombre) : estado === 'pendiente';

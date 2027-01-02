@@ -4,7 +4,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 
 /**
  * Lo que el servidor avisa del contrato (nunca bloquea) y las notas fijas de la ficha. Los avisos se ven primero y con
- * color; las notas fiscales se leen al pie, sin ocupar la pantalla.
+ * color; las notas legales van al pie, plegadas, para el contador.
  */
 defineProps<{ avisos: string[]; notas: string[] }>();
 </script>
@@ -23,13 +23,15 @@ defineProps<{ avisos: string[]; notas: string[] }>();
       </li>
     </ul>
     <TarjetaBase v-if="notas.length">
-      <h2 class="flex items-center gap-2 text-sm font-semibold">
-        <Info class="size-4" aria-hidden="true" />
-        Notas fiscales
-      </h2>
-      <ul class="mt-2 list-disc space-y-2 pl-5 text-xs text-tierra-600 dark:text-tierra-300">
-        <li v-for="nota in notas" :key="nota">{{ nota }}</li>
-      </ul>
+      <details>
+        <summary class="cursor-pointer text-sm font-semibold">
+          <Info class="mr-1 inline size-4 align-text-bottom" aria-hidden="true" />
+          Para su contador
+        </summary>
+        <ul class="mt-2 list-disc space-y-2 pl-5 text-xs text-tierra-600 dark:text-tierra-300">
+          <li v-for="nota in notas" :key="nota">{{ nota }}</li>
+        </ul>
+      </details>
     </TarjetaBase>
   </div>
 </template>

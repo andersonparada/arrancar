@@ -11,8 +11,11 @@ escribieron). Lo marcado «ESCALA» no se programa.
 | **LC-DP-A** | Servidor (LC-DP-1 a 6 del diseño, sin el Excel del reporte) | **Hecho** |
 | LC-DP-7 | Pasar a Cuentas por pagar | Fuera (representante). El rechazo en el saldo inicial sí entró |
 | **LC-DP-B** | Pantallas (parte de LC-DP-8): registro a mano y bandeja, ficha, lista, anulación, reporte con Excel e impresión, Cuentas por pagar y Dinero guardado | **Hecho** |
-| LC-DP-8 | Lo que queda: demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido | Pendiente |
-| LC-DP-9 | Salida automática del dinero guardado y entrada por devolución en efectivo | Pendiente |
+| LC-DP-8 | Lo que queda: demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido | Guía y recorrido **hechos**; el ejemplo de la quesería, después de la demo |
+| **LC-DP-9** | Salida automática del dinero guardado y entrada por devolución en efectivo | **Hecho** (servidor y pantallas) |
+| LC-DP-10 | Que el pago baje solo de la caja del turno (representante, 2027-01-01) | Pendiente, después de la demo |
+| **REMATES-1** | Puntos bajos de LC-DP y de D1-i, la lista vacía de notas de Bancos y los «1 …s» | **Hecho** (ver «REMATES-1») |
+| **LC-DP-11** | Lo decidido en QA-21-FINCA: 7, «Hechos sin partida» de 12, 14, 15, 16 y 21 | **Hecho** (ver «LC-DP-11») |
 
 ### Decisiones al programar LC-DP-A
 
@@ -73,17 +76,79 @@ escribieron). Lo marcado «ESCALA» no se programa.
   le retuve»; eso va en «Abrir en el formulario».
 - Saldos iniciales de Cuentas por pagar: con la variable encendida solo ofrece el saldo de una nota de crédito y no
   importa. Dinero guardado trata la factura como sin Cuentas por pagar.
-- Dos textos del representante cambiaron para no nombrar un módulo ajeno (MOD-VIS): «¿No aparece? Anote primero el
+- Dos textos del representante cambiaron para no nombrar un módulo ajeno (MOD-VIS; el primero cambió después, ver LC-DP-9): «¿No aparece? Anote primero el
   cheque o la transferencia y vuelva…», con el enlace «Ir a anotarlo». **Revisa el representante.**
 - La compra de inventario (la leche) no necesitó código: la ficha ofrece «Recibirla en la bodega».
+
+### Correcciones de la revisión de LC-DP-9
+
+- Lo pagado o devuelto antes del inicio **de la contabilidad** (aunque la empresa ya llevara dinero guardado) no mueve el
+  dinero: se decide con la fecha del pago y se avisa.
+- Al corregir un pago o una devolución que movió el dinero guardado por otro que también lo mueve, las dos fechas se
+  deciden juntas, como en Planilla: sin conteo desde la menor (inclusive) y con los meses abiertos, cada una la suya; si
+  no, las dos con la de hoy.
+- Registrar, anular, «Ya se pagó», aclarar, corregir y quitar toman el candado del dinero guardado al empezar, antes de
+  publicar a Contabilidad (y antes del de bancarización), en el mismo orden que Ventas y cobros.
+
+### LC-DP-9: las pantallas (2027-01-01)
+
+- El efectivo dice «Baja solo del dinero guardado». «¿De dónde salió?» se pregunta solo en la empresa que lleva dinero
+  guardado y tiene cajas con turno; «Del dinero guardado» se apaga sin el permiso de sacarlo.
+- Corregir un pago cuya salida se anotó a mano pregunta primero «¿Ya anuló la salida que anotó a mano?». Con «Todavía
+  no» se esconden los demás campos y queda un solo botón, «Cerrar sin guardar».
+- La ficha dice de dónde salió el dinero y qué movimiento del banco lo paga. La búsqueda de movimientos espera 300 ms,
+  conserva lo escrito si falla y vuelve a pedir la lista al regresar a la pestaña.
+- «Ir a anotarlo» pedía `bancos.movimientos.crear`, que no existe, y no lo veía nadie. Ahora son «Anotar la
+  transferencia o el débito» (`bancos.notas.crear`), «Emitir el cheque» (`bancos.cheques.emitir`) y, al devolver,
+  «Anotar el crédito»; se abren en otra pestaña. **Revisa el representante.**
+- La lista de documentos filtra por situación del pago (solo con la variable encendida).
+- Sin permiso de ver Bancos, al corregir un pago por banco se dice que conserva su movimiento.
+- Guía de quien registra: `docs/guias/registrar-compras-ya-pagadas.md`.
+- Recorrido a 390 px, claro y oscuro: banco con Bancos, socio, retención no practicada, nota de crédito sobre factura
+  pagada y su devolución por banco, saldos iniciales, dinero guardado (origen, sin permiso, salida a mano, quitar),
+  «Completar» y «Confirmar» de la bandeja, sin acceso a Bancos y la leche hasta la bodega. La bandeja se sembró
+  directamente en la base (sin cargar un archivo de la SAT) y el pago con salida a mano se simuló cambiando su fila.
+
+Pendientes:
+
+- En el celular, la opción del movimiento se recorta en una línea y el monto o el beneficiario pueden no verse
+  (`CampoSelector`, pieza común).
+- En la ficha de una devolución los botones dicen «Corregir el pago» y «Quitar el pago».
+- Ejemplo de la quesería (representante): no cambia antes de la demo; después, solo la quesería enciende «Compras ya
+  pagadas».
+- LC-DP-10 (caja del turno), después de la demo.
+
+### REMATES-1 (2027-01-01)
+
+Sin migraciones ni permisos nuevos.
+
+- Al aclarar, las preguntas usan la fecha del pago. Las opciones del pago aplican la misma regla que al guardar
+  (inicio de la empresa y de la contabilidad).
+- «Completar»: un segundo toque no reenvía. Sin día escrito se pregunta por el dinero guardado con el de la factura más
+  nueva de las marcadas (se lleva desde un día en adelante: si alguna pide la pregunta, la más nueva también).
+- Los enlaces de Bancos exigen ver la pantalla y poder anotar. La lista se vuelve a pedir con `visibilitychange`.
+- `CampoSelector` tiene `texto-completo` y lo usa el movimiento del banco.
+- «Corregir la devolución» y «Quitar la devolución»; al quitarla se dice que el proveedor vuelve a deber.
+- La guía dice que «El proveedor le debe» no muestra las anuladas y cómo encontrarlas. «No deja» del encargo se leyó
+  como ese punto de las revisiones.
+- De D1-i: quien no ve todas las cajas recibe en pequeño contribuyente «Solo ve las ventas de sus cajas.» y por qué faltan
+  las facturas del día (sin nombrarlas con el Libro de ventas apagado); una fecha imposible en la dirección del reporte cae
+  en el fin de mes; `…/ventas/:ventaId/tipos-de-factura` responde 404 si la venta no existe o no se ve.
+- «Todavía no hay notas»: era el filtro por omisión (del 1 del mes a hoy). Ahora la lista vacía de notas y de
+  transferencias dice las fechas y ofrece «Ver todas las fechas».
+- «1 artículos» y otros iguales en Inventarios, Bancos, Libro de compras, Ventas y cobros y las ventas del día.
+
+Pendientes de REMATES-1:
+
+- Sin recorrido en el navegador (en especial la opción del movimiento y «Ver todas las fechas» a 390 px).
+- Quedan «1 …s» posibles en Libro de ventas y en avisos de cartera, que no se tocaron.
+- El reporte de movimientos de Bancos no se revisó para su texto vacío.
 
 ### Pendientes de LC-DP-B
 
 - En el navegador (390 px, oscuro) se probaron: registro en efectivo, lista, ficha, reporte, quitar, «Ya se pagó»,
-  aclarar, anular con devolución y «Completar» de dos DTE. Sin probar en navegador: banco con Bancos, socio, retenciones
-  no practicadas, nota de crédito, saldos iniciales y dinero guardado.
+  aclarar, anular con devolución y «Completar» de dos DTE. Lo demás se recorrió con las pantallas de LC-DP-9.
 - Si soporte registra con la variable encendida, el aviso del 403 habla de «ajustar retenciones» (así estaba antes).
-- La lista de documentos no filtra por situación del pago; eso está en el reporte.
 
 ### Pendientes
 
@@ -948,6 +1013,316 @@ Revisar también, aunque git no marque conflicto:
 - Que ningún reporte de otro módulo suponga que toda factura sin Caja chica ni Cuentas por liquidar está en CP: la búsqueda no halló casos, pero no es prueba.
 - Los choques de §14 salen de comparar listas de archivos; no hice una unión de ensayo.
 
+## LC-DP-9: lo programado en el servidor (2027-01-01)
+
+Migraciones: Libro de compras `0054` (marca del pago que movió el dinero guardado) y Ventas y cobros `0097` (destino
+`compra` y entradas de valores) y `0098` (solo se anulan y auditoría permanente). Prueba de cada cifra en
+`libro-de-compras-compras-pagadas-guardado*.api.prueba.ts`.
+
+Decisiones al programar:
+
+- El Libro de compras no importa Ventas y cobros: pregunta y ordena por el mediador
+  (`core/contratos/libro-de-compras-dinero-guardado.contratos.ts`), dentro de la transacción del pago y con el candado del
+  dinero guardado de último (factura, pago y dinero).
+- `con_movimiento_guardado` distingue la salida hecha por el sistema de la anotada a mano (`con_dinero_guardado` sin ella).
+- Una empresa lleva dinero guardado si tuvo algún movimiento hasta la fecha del pago y esa fecha no es anterior a su
+  saldo inicial. Nada sale por lo pagado antes del inicio de la empresa en Arrancar.
+- Una devolución entra sin preguntar (salvo que se mande `origenDelEfectivo: "turno"`).
+- La nota de crédito bloquea su factura antes de mirar los pagos, y los pagos y las notas de crédito guardan la hora del
+  reloj (`clock_timestamp`), no la del inicio de la transacción.
+- Soporte, en «calcular» con una retención ajustada, recibe «soporte no opera» y no «falta ajustar retenciones».
+- Corregir el pago anotado a mano pide `salidaAManoAnulada: true` solo si Ventas y cobros está activo.
+- El reporte y su Excel marcan «Efectivo sin salida ligada».
+- El texto «¿No aparece?» vigente es el del código: «¿No aparece? Búsquelo por número, beneficiario o monto. Anótelo solo
+  si todavía no está anotado.» y, si se admite, «Si no lo encuentra, elija "No sé todavía".»
+
+Pendientes:
+
+- (Hecho, ver «LC-DP-9: las pantallas») **Pantallas de LC-DP-9, antes de que alguien lo use:** quitar «Falta un paso…» (si no, se anotaría una segunda salida),
+  preguntar «¿De dónde salió?» (`origenDelEfectivo`), confirmar la salida a mano (`salidaAManoAnulada`), deshabilitar el
+  efectivo sin permiso (`opciones-de-pago` ya responde `dineroGuardado`), la ayuda de «Otra cosa», el concepto y destino
+  nuevos en Dinero guardado y «Ir a anotarlo» solo para quien puede anotar sin perder la factura.
+- En la vista previa de la bandeja, el aviso de salida con fecha de hoy solo sale al confirmar.
+- Corregir un pago toma el candado del dinero guardado antes que el de la bancarización; registrar, al revés. Un choque
+  de los dos a la vez es muy improbable y PostgreSQL lo resuelve rechazando uno.
+- Sin prueba de API: apagar Ventas y cobros con pagos ligados (hay prueba unitaria) y el aviso de faltante ya ajustado.
+
+## LC-DP-9: salida y entrada automáticas del dinero guardado. Definición contable
+
+**Veredicto: CORRECTO CON AJUSTES.** Se puede programar con las reglas de abajo.
+
+Leí el código y no corrí pruebas. Casi todo es control interno y cuadre de cifras (**práctica** y **opinión** mía). No hallé una ley que ordene cómo anotar esta salida.
+
+D = Debe, H = Haber. Guardado = `valores_por_depositar`. Puente = `salidas_por_clasificar` (1.1.27).
+
+### 1. Partida exacta
+
+La partida del pago **no cambia**. La salida nace sola en la misma transacción, con un destino nuevo, «Compra», ligado al pago.
+
+| Hecho (factura de Q1,120) | Debe | Haber |
+|---|---|---|
+| Factura | Gasto 1,000, IVA 120 | Proveedores 1,120 |
+| Pago (igual que hoy) | Proveedores 1,120 | Puente 1,120 |
+| Salida automática (nueva) | Puente 1,120 | Guardado 1,120 |
+| **Resultado** | Proveedores 0, Puente 0 | Guardado −1,120, una sola vez |
+
+- **No reutilizar el destino `proveedor`.** Carga `efectivo_para_pagos`, que es de Bancos y Cuentas por pagar, y exige un pago de ese módulo.
+- **La salida es lo entregado, no el total de la factura.** Con Q11,200 y Q680 retenidos salen Q10,520. Si no se retuvo, Q11,200. Factura especial de Q11,200: Q9,500.
+- **Bancarización:** solo la cuenta el Libro de compras. La salida no suma otra vez.
+- **Desde «Dinero guardado» esa salida no se anula.** Texto: «Esta salida pagó una factura: quite el pago en la factura».
+- **Quitar el texto «Falta un paso…».** En «Otra cosa», avisar: «Si es el pago de una factura, anótelo en la factura». Una salida a mano además de la automática baja Q1,120 de más, deja el Puente deudor y el conteo mostraría un sobrante falso.
+
+### 2. De dónde sale
+
+- **El dinero guardado es uno solo por empresa** [código]. No hay varios y no se pregunta cuál.
+- **Las cajas con turno son aparte.** LC-DP-9 no las toca.
+
+| Empresa | Qué hace el pago en efectivo |
+|---|---|
+| Con dinero guardado (algún movimiento suyo hasta la fecha del pago) | Salida automática |
+| Ventas y cobros activo, pero nunca guardó dinero | Sin salida. H `efectivo_de_compras_pagadas` (1.1.01) |
+| Solo cajas con turno | Sin salida. H 1.1.01. Aviso: «Si salió de la caja de un turno, anótelo también en ese turno» |
+| Guardado **y** cajas con turno | Pregunta «¿De dónde salió?»: del dinero guardado / de la caja de un turno. La segunda va como la fila anterior |
+| Se sacó efectivo del banco para pagar | Elegir «Banco» y ese retiro |
+
+**Defecto de hoy que debe corregirse aquí:** `conDineroGuardado` mira si el módulo está activo en la **cuenta**. En una oficina contable, un cliente que no vende heredaría el módulo de otro. Con la salida automática, todas sus compras en efectivo se rechazarían por falta de saldo.
+
+### 3. Saldo y fechas
+
+La fecha del pago es siempre la **real**: rige Proveedores y bancarización. La de la salida puede ser otra.
+
+| Caso | Regla |
+|---|---|
+| Día real sin conteo posterior, mes abierto y alcanza | Salida con la fecha real. El mismo día del conteo se acepta |
+| Día anterior al último conteo, o mes cerrado | **El pago conserva su fecha y la salida va con fecha de hoy**, con el día real en el motivo y un aviso. No se rechaza |
+| El mes de hoy está cerrado | Se rechaza |
+| No alcanza en la fecha de la salida, o deja negativo un día posterior | **Se rechaza todo.** No se guardan factura, pago ni salida, y no se dice cuánto hay |
+| No alcanzaba ese día, pero hoy sí | También se rechaza; no se pasa a hoy en silencio. Casi siempre falta anotar una venta o lo puso el dueño |
+| Fecha anterior al conteo que fijó el saldo inicial | Sin salida: ese dinero ya no estaba al contar. H 1.1.01, y el contador lo pasa contra la puente de apertura |
+| Pago anterior al inicio de la contabilidad | Sin salida, como el aviso ya aprobado. Si ese dinero seguía anotado como guardado, lo ajusta el contador |
+
+**Texto al no alcanzar:** «No hay tanto efectivo guardado en esa fecha. No se guardó nada. Si falta anotar una venta o un cobro, anótelo primero. Si lo pagó el dueño, elija "El dueño, con su dinero". Si no está seguro, elija "No sé todavía".»
+
+**Si el dueño completó Q120 de Q1,120:** contar, ajustar Q120 como «dinero del dueño» y después pagar.
+
+**Día ya contado:**
+- Se esperaban 10,000 y se contaron 6,640 el día 12, sin ajustar. El día 15 se anota una compra de 3,360 pagada el 11.
+- Pago el 11: D Proveedores / H Puente 3,360. Salida el 15: D Puente / H Guardado 3,360. El siguiente conteo da diferencia 0.
+- Del 11 al 14 el Puente queda acreedor por 3,360. Si el mes cierra en medio, pide motivo y se explica solo.
+
+**Si ese faltante ya se ajustó:** el guardado bajaría a 3,280 habiendo 6,640. Avisar sin bloquear, con el texto que ya existe: «Si ese faltante era este pago, pida que anulen el ajuste y cuenten de nuevo».
+
+**Bandeja de la SAT:** la vista previa suma lo que toman las filas anteriores. Con 2,000 guardados, dos facturas de 1,120 no pasan las dos.
+
+### 4. Corregir, quitar, aclarar, devolver y anular
+
+**Fecha de la reversa de una salida:** la original, si no hay conteo desde ese día (inclusive) y el mes está abierto. Si no, hoy. Es el criterio de «Corregir el pago» de Planilla.
+
+| Acción | Qué pasa con Q1,120 |
+|---|---|
+| **Quitar** | Pago: D Puente / H Proveedores. Salida: D Guardado / H Puente. Vuelve la deuda |
+| **Corregir** efectivo a banco, dueño o «No sé» | Las dos reversas y el pago nuevo, sin salida |
+| **Corregir** otra forma a efectivo | Reversa del pago y salida nueva |
+| **Corregir** solo la fecha | Reversa y salida nueva. El saldo se mide **sin contar la anterior** |
+| **Aclarar** a efectivo | D Por aclarar / H Puente, con la fecha del pago. Salida: D Puente / H Guardado, con las fechas del punto 3. Si no alcanza, sigue «Falta aclarar» |
+| **Aclarar** «Mi contador ya hizo la partida» | Sin salida. Avisar: «Si salió del dinero guardado, anote la salida aparte» |
+| **Devolución en efectivo** | D Puente / H Proveedores. **Entrada automática:** D Guardado / H Puente. La salida original no se toca |
+| **Quitar o corregir una devolución** | Se reversa la entrada. Se rechaza si ese dinero ya salió |
+| **Nota de crédito parcial** de Q336, devuelta | Entran Q336. Neto: guardado −784 |
+
+**Devolución, además:**
+- Entra aunque la factura se haya pagado por banco.
+- Lleva la fecha real; si ese día ya se contó o el mes cerró, la entrada es de hoy.
+- Si hay un **sobrante** ajustado en fecha posterior a la devolución, se rechaza: «Ese dinero ya se anotó como sobrante. Anule antes ese ajuste». Si no, sería ingreso dos veces. Es la regla que ya tienen ventas y cobros.
+
+**Reversa de una salida con un sobrante ya ajustado:** solo avisa.
+
+**Anular la factura:**
+
+| ¿Qué pasó con el dinero? | Dinero guardado |
+|---|---|
+| Me lo devolvieron | Entrada por lo entregado. Con Q680 sin retener entran Q11,200 |
+| Todavía no | Nada. Proveedores queda deudor. «Ya me lo devolvió» crea la entrada |
+| Nunca se pagó | Se reversa la salida |
+
+### 5. Pagos ya anotados a mano
+
+- **No convertir ni crear salidas en la migración.** Si la persona ya la anotó, saldría dos veces. La variable nace apagada y aún no hay clientes.
+- Un pago viejo es el que tiene `con_dinero_guardado` y ninguna salida ligada. Conserva el recordatorio actual al quitarlo.
+- **Para pasarlo a automático:** anular la salida a mano y usar «Corregir el pago». Efecto neto: 0.
+- Al corregir uno viejo, confirmar antes: «¿Ya anuló la salida que anotó a mano?». Sin eso bajarían Q2,240.
+- El reporte «Compras ya pagadas» marca «Efectivo sin salida ligada».
+- El mensaje de cierre del Puente se ajusta. Saldo **deudor**: salió como «Otra cosa» y falta clasificar. Saldo **acreedor**: pago sin su salida, o salida anotada otro día.
+
+### 6. Módulos apagados
+
+| Situación | Resultado |
+|---|---|
+| Sin Contabilidad | Igual en todo lo operativo, sin partidas. No hay mes cerrado; los conteos sí rigen |
+| Ventas y cobros apagado, pago o devolución nuevos | Sin salida ni entrada. Va a 1.1.01. Al encenderlo de nuevo, contar y que el contador revise antes de ajustar un sobrante |
+| Ventas y cobros apagado, quitar, corregir o «Nunca se pagó» de un pago **con** salida ligada | Se rechaza: «Este pago salió del dinero guardado de las ventas, que hoy no está disponible. Actívelo para cambiarlo». Si no, la factura y el efectivo dirían cosas distintas |
+| Variable de compras ya pagadas apagada | Lo viejo se sigue corrigiendo y devolviendo |
+
+### 7. Permisos
+
+**¿Guardar un pago con un movimiento del banco debe exigir `bancos.movimientos.ver`? Sí.**
+- Hoy la lista está cerrada, pero enviar el identificador a mano sí funciona. Ese enlace descarga la cuenta que cargó el banco, y los rechazos dejan averiguar si el movimiento existe y cuánto le queda.
+- Exigirlo en el **servidor**, antes de leer el movimiento, al registrar, «Ya se pagó», aclarar, corregir, devolver y elegirlo en la bandeja.
+- **No** exigirlo al quitar, al corregir sin cambiar de movimiento, ni al confirmar una fila donde ya lo eligió alguien con permiso.
+- Quien no lo tiene usa «No sé todavía».
+
+**Efectivo del dinero guardado:** recomiendo exigir `cuentas-por-cobrar.salidas-de-valores.crear` para pagar, aclarar o corregir a efectivo, y para la devolución. Así lo hacen Planilla y Cuentas por pagar. Sin él, quien registra compras podría tantear cuánto hay probando montos. Quitar y anular no piden otro permiso.
+
+### 8. Para `arquitecto-de-datos`
+
+- **Ventas y cobros:** destino `compra` y `pago_de_compra_id`, con llave compuesta al pago y único mientras la salida esté vigente. `usaTablasDe` ya incluye Libro de compras.
+- **Entradas:** tabla propia ligada a la devolución, con anulación. Debe sumar en el saldo, el conteo, el reporte y su Excel. No usar un monto negativo en salidas.
+- **Contratos:** órdenes para sacar, devolver una salida, entrar y anular una entrada; y una pregunta para saber si la empresa lleva dinero guardado a una fecha. Eventos de entrada registrada y anulada.
+- **Contabilidad:** `compra` → `salidas_por_clasificar`, y la regla de la entrada. Sin roles nuevos.
+- Revisar el orden de candados: factura y pago primero, dinero guardado de último.
+
+### 9. Pruebas mínimas
+
+1. Guardado 10,000, compra 1,120: quedan 8,880, con Puente y Proveedores en 0.
+2. Guardado 1,000, compra 1,120: no queda nada guardado, tampoco la factura.
+3. Dos compras de 600 a la vez con 1,000: entra una.
+4. Conteo el 12, compra del 11 anotada el 15: pago el 11 y salida el 15.
+5. Lo mismo con fecha 12: salida el 12.
+6. Enero cerrado, compra de enero anotada el 05-02: la partida del pago va al 01-02 y la salida al 05-02. Puente en 0 al cerrar febrero.
+7. Quitar sin conteo: reversa en la fecha original. Con conteo: hoy.
+8. Anular con Q680 absorbidos y devueltos: entran 11,200 y todo queda en 0.
+9. Quitar una devolución ya gastada: se rechaza.
+10. Dos empresas de una cuenta, una sin dinero guardado: su compra en efectivo pasa sin salida.
+11. Movimiento bancario enviado a mano sin permiso: rechazo igual exista o no.
+
+### 10. Preguntas para `representante-del-usuario`
+
+1. ¿Pagar con el dinero guardado exige además el permiso de dar salidas? **Recomiendo sí.** Cambia su decisión de que registrar usa solo el permiso actual.
+2. Si el día ya se contó, ¿la salida va sola con fecha de hoy y un aviso? **Recomiendo sí**, en vez de rechazar como en Cuentas por pagar: la factura debe entrar al libro.
+3. Con cajas de turno y dinero guardado a la vez, ¿se pregunta de dónde salió? **Recomiendo sí**, solo en ese caso.
+
+Nada de esto hay que escalarlo al dueño.
+
+### 11. Fuentes
+
+| Tema | Fuente | Certeza |
+|---|---|---|
+| Partida doble y principios de contabilidad | Código de Comercio, art. 368: [texto en ICNL](https://www.icnl.org/wp-content/uploads/codcomercio.pdf) | Media: lo vi en el resultado de la búsqueda, no abrí el documento |
+| Los errores se corrigen con otra anotación, sin borrar | Código de Comercio, art. 373: [WIPO](https://www.wipo.int/wipolex/en/legislation/details/2018) | **Sin cotejar.** No citarlo en pantalla |
+| Bancarización | Decreto 20-2006, art. 20 | Sigue sin cotejar. LC-DP-9 no la cambia |
+| Reglas de conteo, saldo y fechas | `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md`, §24, §30 y CORREGIR-PAGO | Criterio vigente del proyecto |
+
+**Código base** (raíz `/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/servidor/src/modulos/`):
+- `contabilidad/dominio/hechos/reglas/dinero-guardado.ts` y `libro-de-compras-pagos.ts`
+- `contabilidad/aplicacion/casos-uso/cierre/hallazgos-de-cuentas-especiales.ts`
+- `cuentas-por-cobrar/aplicacion/apoyo/salidas-de-valores/revisar-la-salida.ts` y `anular-la-salida.ts`
+- `cuentas-por-cobrar/dominio/conteos/papeles-atrasados.ts`
+- `libro-de-compras/aplicacion/casos-uso/pagos/anotador-de-pagos.ts`, `quitador-de-pagos.ts` y `movimiento-del-pago.ts`
+- `libro-de-compras/composicion/pagos.ts` (donde se mira el módulo por cuenta)
+
+## LC-DP-9: decisión del representante del dueño (2027-01-01)
+
+Leí código y documentos; no corrí pruebas. Acepto el dictamen del contador con las precisiones de abajo. **Todo queda decidido; nada se escala.**
+
+### 1. Decisiones
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| **Qué se pregunta** | Nada nuevo en el caso normal: «Efectivo de la empresa» y el día. La salida nace sola, por lo entregado | El dueño no quiere doble digitación |
+| **De dónde sale** | El dinero guardado es uno por empresa y no se pregunta cuál. Solo si la empresa lleva dinero guardado **y** tiene cajas con turno: «¿De dónde salió?», sin nada marcado. En la tanda de la SAT se contesta una vez | Se pregunta solo donde hay duda real |
+| **Empresa sin dinero guardado** | Paga en efectivo sin salida y sin rechazo. Se mira por **empresa**, no por cuenta. Corregir ese defecto es obligatorio en este paso | Una oficina contable lleva clientes distintos en una cuenta |
+| **No alcanza** | Se rechaza todo y no se dice cuánto hay. Lo escrito queda en pantalla. En la bandeja falla esa fila y las demás siguen | Dinero guardado §30: sin saldo no se paga |
+| **Día ya contado o mes cerrado** | No se rechaza. El pago guarda su día real; la salida va sola con fecha de hoy, con el día real en el motivo, y se avisa. El mismo día del conteo usa su fecha. Si el mes de hoy está cerrado, se rechaza | §24: los papeles atrasados entran con aviso. No cambia lo ya contado |
+| **Faltante ya ajustado** | Avisa, no bloquea | §30, regla 5 |
+| **Devolución en efectivo** | Entra sola, con las reglas del contador. Se rechaza si ese dinero ya se ajustó como sobrante | Evita anotarlo dos veces como ingreso |
+| **Pagos viejos anotados a mano** | No se convierten. Al corregir uno se pregunta por la salida a mano | No cambia registros ya hechos |
+| **Variable nueva** | Ninguna. Ya se configura con «Compras ya pagadas» y con llevar o no dinero guardado. Que el efectivo baje es fijo | Es control de dinero, no preferencia |
+
+**Queda un hueco: la caja de un turno.** Ese pago todavía se anota dos veces (factura y turno). Se acepta por ahora, con aviso.
+- Paso nuevo **LC-DP-10**: que el pago baje solo de la caja del turno.
+- Va después de la demo y antes del primer cliente que compre con esa caja. Antes, el contador define la partida y el tipo de movimiento.
+
+### 2. Quién puede
+
+Sin permisos nuevos y sin segunda persona: el dinero ya salió. El servidor lo valida siempre.
+
+| Acción | Permisos |
+|---|---|
+| Registrar o «Ya se pagó» con dinero guardado | `libro-de-compras.documentos.crear` **y** `cuentas-por-cobrar.salidas-de-valores.crear` |
+| «Ya me lo devolvió», si entra al dinero guardado | Los mismos dos |
+| Aclarar o corregir a efectivo del dinero guardado | `libro-de-compras.pagos.corregir` **y** `cuentas-por-cobrar.salidas-de-valores.crear` |
+| Confirmar en la bandeja una fila que saca dinero guardado | Además, `salidas-de-valores.crear` de quien **confirma** |
+| Quitar el pago o anular la factura | Los de hoy |
+| Elegir un movimiento del banco | Además `bancos.movimientos.ver`, antes de leer el movimiento. Excepciones: las del contador |
+
+- Cambia mi respuesta anterior (registrar solo con el permiso actual), no una decisión del dueño. Ya se exige así en Planilla y Cuentas por pagar.
+- Sin el permiso, el efectivo del dinero guardado sale deshabilitado con su motivo. La persona usa «No sé todavía» y lo aclara quien sí puede.
+- La caja de turno y la empresa sin dinero guardado no piden el segundo permiso.
+
+### 3. Palabras en pantalla
+
+Los montos y fechas son ejemplos. En una sociedad, «El dueño, con su dinero» se cambia por «Un socio, con su dinero».
+
+| Momento | Texto |
+|---|---|
+| Ayuda de efectivo | «Baja solo del dinero guardado. No anote otra salida.» |
+| Pregunta | «¿De dónde salió?»: «Del dinero guardado» / «De la caja de un turno» |
+| Caja de turno | «Anótelo también en ese turno.» |
+| Guardado | «Listo. Q400.00 bajaron del dinero guardado.» |
+| Día contado | «El dinero de ese día ya se contó. La factura queda pagada el 11 de enero y la salida, con fecha de hoy.» |
+| Mes cerrado | «Ese mes ya está cerrado. La factura queda pagada el 11 de enero y la salida, con fecha de hoy.» |
+| Faltante ajustado | «Si ese faltante era este pago, pida que anulen el ajuste y cuenten de nuevo.» |
+| No alcanza, al registrar | «No hay tanto efectivo guardado en esa fecha. No se guardó nada. Si falta anotar una venta o un cobro, anótelo primero. Si lo pagó el dueño, elija "El dueño, con su dinero". Si no está seguro, elija "No sé todavía".» |
+| No alcanza, al aclarar o corregir | «No hay tanto efectivo guardado en esa fecha. La factura sigue como estaba. Si falta anotar una venta o un cobro, anótelo primero.» |
+| Sin permiso, al pagar | «No tiene permiso para sacar dinero guardado. Elija "No sé todavía" y lo aclara quien sí puede.» |
+| Sin permiso, al devolver | «Pida que lo anote quien lleva el dinero guardado.» |
+| Devolución | «Entra solo al dinero guardado.» |
+| Devolución ya ajustada | «Ese dinero ya se anotó como sobrante. Anule antes ese ajuste.» |
+| Quitar el pago | «Q400.00 vuelven al dinero guardado.» |
+| Anular la salida en Dinero guardado | «Esta salida pagó una factura: quite el pago en la factura.» |
+| «Otra cosa» en Dinero guardado | «Si es el pago de una factura, anótelo en la factura.» |
+| Corregir un pago viejo | «¿Ya anuló la salida que anotó a mano?»: «Sí, ya la anulé» / «Todavía no» (cierra sin guardar) |
+
+Se quita «Falta un paso…» (`pasoDelDineroGuardado`).
+
+### 4. Texto «¿No aparece?…»
+
+- **El texto consultado ya no es el que está en el código.** Hoy dice: «¿No aparece? Búsquelo por número, beneficiario o monto. Anótelo solo si todavía no está anotado.» Cuando se admite, sigue: «Si no lo encuentra, elija "No sé todavía".»
+- **Confirmo el del código.** Es mejor: primero manda a buscar y evita anotar dos veces el mismo cheque. Tampoco nombra otro módulo. Hay que actualizar `LC-DP.md`, que conserva el anterior.
+- **«Ir a anotarlo» se queda**, con dos ajustes:
+  - Mostrarlo solo a quien puede anotar movimientos. Hoy basta con poder verlos.
+  - Comprobar que no se pierda la factura a medio llenar. Si se pierde, abrirlo en otra pestaña.
+
+### 5. Quesería de ejemplo y la demo
+
+**Antes de la demo del 4 de enero se queda como está, con Cuentas por pagar.** Ese punto sale del lote `lc-dp-9.js`.
+- Solo se carga con `--queseria`, así que cambiarla no mejora la demo de las tres empresas.
+- Comparte cuenta y módulos con la carnicería. Quitar Cuentas por pagar afectaría a las dos, su hoja y sus pruebas.
+
+**Después de la demo, en un cambio aparte:**
+- Solo la **quesería** enciende «Compras ya pagadas», que es por empresa. Paga la leche y los insumos con el efectivo de sus ventas.
+- La **carnicería** sigue con Cuentas por pagar. Así el ejemplo enseña las dos formas de trabajar.
+- El módulo se queda en la cuenta. «Sin Cuentas por pagar» se comprueba con una prueba de API propia, no con el ejemplo.
+
+**LC-DP-9 y la demo:** el paso toca Dinero guardado, que es compartido.
+- La demo se enseña con una versión publicada y ya ensayada con fecha 4 de enero.
+- LC-DP-9 se publica antes solo si pasan la suite y ese ensayo completo. Si no, espera. Ninguna empresa de la demo enciende la variable.
+
+### 6. Texto para el diseño
+
+> **Respuesta del representante del usuario (2027-01-01): LC-DP-9, el efectivo baja solo del dinero guardado.** _El dueño puede revisarla y cambiarla._
+> 1. Pagar una compra en efectivo crea sola la salida, por lo entregado. La devolución en efectivo crea sola la entrada. Manda el dictamen del contador de esta fecha.
+> 2. «¿De dónde salió?» se pregunta solo si la empresa lleva dinero guardado y además cajas con turno. Llevar dinero guardado se mira por empresa.
+> 3. Si no alcanza, se rechaza todo sin decir cuánto hay. En la bandeja, solo esa fila.
+> 4. Con el día ya contado o el mes cerrado, el pago conserva su día y la salida va con fecha de hoy, con aviso. Si el mes de hoy está cerrado, se rechaza.
+> 5. Usar el dinero guardado exige además `cuentas-por-cobrar.salidas-de-valores.crear`; en la bandeja, a quien confirma. Elegir un movimiento del banco exige `bancos.movimientos.ver`. Sin permisos nuevos ni segunda persona.
+> 6. No hay variable nueva. Los pagos anotados a mano no se convierten.
+> 7. Se confirma el texto actual «¿No aparece? Búsquelo por número, beneficiario o monto…». «Ir a anotarlo» se muestra a quien puede anotar y no debe perder la factura.
+> 8. La quesería de ejemplo no cambia antes de la demo del 4 de enero. Después, solo ella enciende «Compras ya pagadas»; la carnicería sigue con Cuentas por pagar.
+> 9. LC-DP-9 se publica antes de la demo solo con la suite y el ensayo del 4 de enero en verde.
+> 10. Paso nuevo LC-DP-10: que el pago baje solo de la caja del turno. Después de la demo, con partida definida por el contador, y antes del primer cliente que compre con esa caja.
+> 11. Las palabras de pantalla son las del punto 3 de esta respuesta.
+
 ## Puntos bajos de las revisiones finales (2027-01-01)
 
 ### LC-DP-A
@@ -960,12 +1335,13 @@ Revisar también, aunque git no marque conflicto:
 - APROBADO anular con «Nunca se pagó» una factura recogida: la baja del pago deja H Proveedores 1,120 y la de la factura D Proveedores 1,120; efecto neto 0. Coincide con el libro.
 - APROBADA la factura anulada después de un corte. Factura del 10-08 por 1,120 sin pagar, anulada hoy: al 31-08 el libro todavía informa 1,120 y a hoy 0. Si la partida se reversó hoy, el Mayor da lo mismo en ambos cortes. Si se canceló en su fecha por error de captura, la diferencia de agosto la explica la cuadratura. La prueba cubre las dos causas.
 - ACEPTABLE, caso anotado 1 (cheque de septiembre, pago de octubre). Octubre: D Proveedores 1,120 / H Por aclarar 1,120. Aclaración con fecha del cheque: D Por aclarar 1,120 / H el concepto 1,120. Al 30-09 la cuenta por aclarar queda deudora por 1,120 y en octubre llega a 0. Refleja un anticipo: el dinero ya había salido y el gasto del cheque no queda duplicado en septiembre. Proveedores cuadra porque el libro conserva la fecha de octubre. Si el corte es el 31-12, el contador debe presentarlo como anticipo a proveedores y no como pasivo negativo. Conviene decirlo en la guía.
+- (Los dos casos anotados están en `docs/guias/compras-ya-pagadas.md`)
 - ACEPTABLE como pendiente, caso anotado 2 (cheque anterior al inicio anotado en Bancos después de armar la apertura). Bancos lo asienta en el inicio: D Reparaciones 1,120 / H Banco 1,120. La factura: D Gasto 1,000, D IVA 120 / H Proveedores 1,120. El pago o la aclaración abona Apertura por regularizar 1,120. Proveedores cuadra, pero el gasto queda en 2,120 y la transitoria acreedora por 1,120. No pasa inadvertido, porque esa cuenta con saldo pide motivo al cerrar. Ajuste del contador: D Apertura por regularizar 1,120 / H Reparaciones 1,120. Debe quedar escrito en LC-DP.md y en la guía con esas cifras. Mejora futura: abonar el concepto cuando el movimiento sí tiene partida.
 - LC-DP.md, «Pendientes»: el último punto todavía dice que falta la prueba de apertura y cuadratura de Proveedores con el libro. Ya existe para facturas de la carga. Falta la mezcla con facturas de Cuentas por pagar, moneda extranjera y la devolución por banco. Los dos casos anotados de esta ronda tampoco figuran ahí.
 - Sin prueba de API: volver a armar la apertura después de quitar un pago, y una devolución anterior al inicio sobre una factura también anterior. Por lectura, ambas salen bien.
 - Los dos hallazgos de la ronda son el mismo caso y quedaron resueltos en su causa (leído en el código, sin correr pruebas). `comprasConSaldo` recibe ahora el corte y la fecha de inicio de la empresa. La factura y sus notas cuentan desde la mayor entre su emisión y el inicio. El pago de una factura anterior, hecho también antes, cuenta desde el inicio, igual que `pagadaAntesDelInicio`. La factura emitida después y pagada antes sigue informando el anticipo. Sin fecha de inicio nada cambia. `libro-de-compras-compras-pagadas-apertura.api.prueba.ts` arma la apertura con inicio de la empresa igual al contable y cubre la pendiente, la pagada, la que tiene nota, la anticipada y quitar el pago. Sin el arreglo, la pendiente y la de la nota saldrían dobles en Proveedores y fallarían también la puente y la cuadratura.
-- Candado que falta, muy improbable y recuperable: anular o eliminar una nota de crédito no bloquea su factura. `exigirQueLaBajaRespeteElTope` sale antes si no es nota de débito, y `PagosDelDocumento.antesDeAnular` y `antesDeEliminar` solo consultan `dependeUnPagoDeLaNota`. Si en ese instante otra persona paga la factura, el pago descuenta la nota que se está anulando: la factura queda debiendo el monto de la nota y no admite otro pago. Se arregla quitando el pago y anotándolo de nuevo. Bastaría con bloquear la factura afectada antes de preguntar. Archivo: servidor/src/modulos/libro-de-compras/aplicacion/casos-uso/pagos/pagos-del-documento.ts
-- `dependeUnPagoDeLaNota` compara `p.creado_en > n.creado_en`, y las dos columnas guardan la hora en que empezó su transacción. Un pago que empezó antes que la nota pero esperó el candado y sí la descontó se toma como anterior, y la nota se podría anular. Mismo efecto y misma salida que el punto anterior. Archivo: servidor/src/modulos/libro-de-compras/infraestructura/persistencia/repositorio-de-pagos.drizzle.ts
+- (Corregido en LC-DP-9) Candado que falta, muy improbable y recuperable: anular o eliminar una nota de crédito no bloquea su factura. `exigirQueLaBajaRespeteElTope` sale antes si no es nota de débito, y `PagosDelDocumento.antesDeAnular` y `antesDeEliminar` solo consultan `dependeUnPagoDeLaNota`. Si en ese instante otra persona paga la factura, el pago descuenta la nota que se está anulando: la factura queda debiendo el monto de la nota y no admite otro pago. Se arregla quitando el pago y anotándolo de nuevo. Bastaría con bloquear la factura afectada antes de preguntar. Archivo: servidor/src/modulos/libro-de-compras/aplicacion/casos-uso/pagos/pagos-del-documento.ts
+- (Corregido en LC-DP-9) `dependeUnPagoDeLaNota` compara `p.creado_en > n.creado_en`, y las dos columnas guardan la hora en que empezó su transacción. Un pago que empezó antes que la nota pero esperó el candado y sí la descontó se toma como anterior, y la nota se podría anular. Mismo efecto y misma salida que el punto anterior. Archivo: servidor/src/modulos/libro-de-compras/infraestructura/persistencia/repositorio-de-pagos.drizzle.ts
 - Casos sin prueba propia con la apertura armada desde la carga; al leerlos concuerdan con las partidas: un «No sé todavía» anterior al inicio que se aclara con un movimiento posterior, y una devolución anterior al inicio.
 - En `docs/modulos/planes-2026-12-28/restos/LC-DP.md`, la lista de pendientes todavía dice que falta la prueba de «apertura y cuadratura de Proveedores con el libro», que esta ronda ya agregó.
 - Pendiente: Saldo equivocado que encontré aparte de los cinco y no corregí: una factura emitida y pagada antes del inicio de la empresa, registrada con la contabilidad ya iniciada desde la carga, deja la partida de compra sin la del pago. En la prueba, Proveedores quedó en -2,240.00 en el Mayor y -1,120.00 en el auxiliar. La cuadratura lo muestra. Decide el contador.
@@ -993,10 +1369,112 @@ Revisar también, aunque git no marque conflicto:
 - Pendiente: Demo de quesería y carnicería sin Cuentas por pagar, guías y recorrido (resto de LC-DP-8)
 - Pendiente: Sin probar en navegador: pago por banco con Bancos, socio, retenciones no practicadas, nota de crédito sobre factura pagada, saldos iniciales, Dinero guardado, modo claro y confirmar las filas completadas de la bandeja
 - Pendiente: Revisa el representante: el texto cambiado «¿No aparece? Anote primero el cheque o la transferencia y vuelva…»
-- Pendiente: Si soporte intenta registrar una factura, el aviso del 403 habla de «ajustar retenciones» en vez de decir que soporte no opera (comportamiento anterior)
+- (Corregido en LC-DP-9 en «calcular»; registrar ya lo decía) Pendiente: Si soporte intenta registrar una factura, el aviso del 403 habla de «ajustar retenciones» en vez de decir que soporte no opera (comportamiento anterior)
 - Pendiente: La lista de documentos no filtra por situación del pago; ese filtro está en el reporte
 - Pendiente: La bandeja no pregunta qué pasó con el dinero de una nota de crédito sobre una factura pagada; esa nota se registra en el formulario (pendiente ya anotado de LC-DP-A)
 - Pendiente: El coordinador debe correr la suite completa al integrar y borrar las bases t_lcdpb
 - Pendiente: No se probó en el navegador: el aviso de sin acceso al banco, el aviso de fallo con «Reintentar» y la búsqueda en el selector solo están cubiertos por pruebas de servidor y de lógica.
-- Pendiente: Guardar un pago con un `movimientoBancarioId` enviado a mano no exige `bancos.movimientos.ver`; el hallazgo solo pedía cerrar la lista. Hay que conocer el UUID del movimiento. Falta decidir si también se exige al guardar.
+- (Corregido en LC-DP-9) Pendiente: Guardar un pago con un `movimientoBancarioId` enviado a mano no exige `bancos.movimientos.ver`; el hallazgo solo pedía cerrar la lista. Hay que conocer el UUID del movimiento. Falta decidir si también se exige al guardar.
 - Pendiente: Al corregir un pago por banco, su propio movimiento no sale en la lista cuando ya está aplicado por completo. El selector muestra «El movimiento que ya tiene» y lo conserva, pero no sus datos. Ya no salía antes de este cambio.
+
+## LC-DP-9 y sus pantallas: puntos bajos de las revisiones finales (2027-01-01)
+
+### LC-DP-9, servidor
+
+- Estado del hallazgo: RESUELTO en su causa. Todo esto es lectura del código, sin correr pruebas. `fechaPropiaDelPago` (`servidor/src/modulos/libro-de-compras/dominio/calculo-de-pago.ts`) es ahora la única regla de la fecha: la que se escribió o, si falta, la de la factura en un pago y hoy en una devolución. La usan `CorregirPago.fechaDelReemplazo` y `AnotadorDePagos.fechaDe`, así que la reversa y la salida nueva se deciden con el mismo día.
+- Caso rehecho a mano: Q1,120 guardados, factura y pago del 12, conteo el 12, corrección el 15 sin fecha. El reemplazo toma el 12 y `causaDeHoyAlCorregir` da `dia_contado`. La reversa y la salida nueva van el 15. El saldo queda en 0 del 12 al 14 y en 0 el 15; ya no baja a -1,120. El saldo se mide sin contar la salida anterior, así que la corrección no se rechaza.
+- La prueba pedida existe: «corregir sin decir el día toma el de la factura» en `servidor/src/pruebas-api/libro-de-compras-compras-pagadas-guardado-fechas.api.prueba.ts`. Sin el arreglo fallaría: la salida nueva llevaría fecha 12 en vez de 15, y el 13 y el 14 bajarían Q2,240 en vez de Q1,120.
+- Otros casos rehechos sin diferencias con el criterio: partida de la salida y de la entrada contra la puente; pago del 11 con conteo el 12 (salida hoy); pago del mismo día del conteo (salida ese día); mes cerrado; quitar con y sin conteo; corregir con fecha, sin conteo desde la menor de las dos; corregir una devolución ya contada; aclarar a efectivo; empresa sin dinero guardado; cajas de turno.
+- Opcional: no vi una prueba que corrija una devolución sin mandar la fecha. El código la resuelve bien (toma hoy en los dos lados), así que solo serviría para cuidar que no se rompa después.
+- RESUELTO, hallazgo de las dos fechas al corregir sin `fecha` (commit 6701915fc). Se corrigió en la causa: `fechaPropiaDelPago` (servidor/src/modulos/libro-de-compras/dominio/calculo-de-pago.ts) resuelve el día del pago (el de la factura; hoy si es una devolución) y la usan tanto `CorregirPago.fechaDelReemplazo` como `AnotadorDePagos.fechaDe`. Así la reversa y la salida nueva se deciden con la misma fecha, también cuando la pantalla manda `null`. La prueba «corregir sin decir el día toma el de la factura» (libro-de-compras-compras-pagadas-guardado-fechas.api.prueba.ts) hace pago el 12, conteo el 12 y corrección el 15 sin fecha. Revisa las dos fechas y los saldos del 13 y el 14. Sin el arreglo fallaría, porque la salida nueva quedaría el 12 y no el 15. Lo comprobé leyendo el código, sin correr pruebas.
+- Al integrar (no es un defecto del código): las migraciones chocan. union-c ya tiene `0096_d6_iva_rebajado` en cuentas-por-cobrar, y esta rama trae `0096_lc_dp_dinero_de_compras` y `0097_lc_dp_entradas_se_anulan`. Hay que renumerarlas a 0097 y 0098, y rehacer `_journal.json` y los snapshots sobre la 0096 de union-c. También cambiaron en las dos ramas docs/PLAN.md y libro-de-compras/configuracion.prueba.ts.
+- Candados en orden cruzado sobre una misma factura: quitar, corregir y aclarar bloquean primero la factura (`pagoVigenteBloqueado`) y después el dinero guardado. Pagar, anular y registrar una nota con devolución lo hacen al revés. Dos operaciones a la vez sobre la misma factura pueden trabarse. PostgreSQL rechaza una (40P01, que ya está traducido) y no queda dinero mal anotado. Se puede sumar al pendiente de LC-DP.md, que hoy solo menciona la bancarización.
+- Corregir una devolución cuyo dinero ya salió del guardado se rechaza con «devolucion_ya_gastada», aunque la corrección vuelva a meter el mismo monto. `AnularEntradaDeCompra` mira el saldo sin contar la entrada que la reemplaza. Es un rechazo de más, del lado seguro.
+- `CorregirPago` lee y bloquea la factura una vez más en cada corrección, aunque el pago no mueva dinero guardado. El costo es mínimo.
+- Las pantallas de LC-DP-9 siguen pendientes y están anotadas en LC-DP.md: hasta que se hagan, el aviso «Falta un paso…» puede llevar a anotar una segunda salida a mano. No hay que habilitarlo a un usuario antes de eso.
+- No hay prueba de API para apagar Ventas y cobros con pagos ligados (solo unitaria) ni para el aviso de faltante ya ajustado. Las dos cosas ya están anotadas en LC-DP.md.
+- Pendiente: No publicar sin las pantallas: el cliente todavía muestra «Falta un paso…», que llevaría a anotar una segunda salida del mismo dinero.
+- Pendiente: Con el cliente actual fallan dos cosas: pagar en efectivo en una empresa con cajas de turno y dinero guardado (no manda `origenDelEfectivo`) y corregir un pago anotado a mano (no manda `salidaAManoAnulada`).
+- Pendiente: Pantallas: además de lo anterior, los textos del representante, el efectivo deshabilitado sin permiso (`opciones-de-pago` ya responde `dineroGuardado`), la ayuda de «Otra cosa», los nombres nuevos en Dinero guardado e «Ir a anotarlo» solo para quien puede anotar y sin perder la factura.
+- Pendiente: Casos mínimos del contador cubiertos solo en parte: el 8 se probó sin la retención absorbida de Q680; el 4 no comprueba que el siguiente conteo dé diferencia 0; el 11 se probó solo con un movimiento que no existe.
+- Pendiente: Sin prueba de API: apagar Ventas y cobros con pagos ligados (hay prueba unitaria), el aviso de faltante ya ajustado y la devolución rechazada por un sobrante ya ajustado.
+- Pendiente: En la vista previa de la bandeja, el aviso de salida con fecha de hoy solo sale al confirmar.
+- Pendiente: Corregir y registrar toman en distinto orden los candados del dinero guardado y de la bancarización; un choque es muy improbable y PostgreSQL rechazaría uno de los dos.
+- Pendiente: LC-DP-10 (que el pago baje solo de la caja del turno): después de la demo, con la partida definida por el contador.
+- Pendiente: La quesería de ejemplo enciende «Compras ya pagadas» después de la demo del 4 de enero, en un cambio aparte. LC-DP-9 se publica antes de la demo solo con la suite y el ensayo de esa fecha en verde.
+- Pendiente: Coordinador: correr la suite completa al integrar, cuidar el orden de journal y snapshot si la otra rama de Ventas también agregó migraciones (0096 y 0097), y borrar las bases `t_lcdp9`.
+- Pendiente: El representante debe revisar el texto nuevo del aviso de la devolución anterior al inicio de la contabilidad.
+- Pendiente: El contador debe confirmar que lo anterior al inicio contable quede sin salida ni entrada, y que él ajuste el dinero que siga anotado como guardado.
+- Pendiente: Visto en el código, sin tocar el cliente: el formulario puede seguir preguntando «¿De dónde salió?» para un pago anterior al inicio de la contabilidad, aunque el servidor ignora la respuesta.
+- Pendiente: La base t_lcdp9 la borra el coordinador.
+- Pendiente: Si el pago original tenía una fecha distinta a la de la factura y se corrige desde la API sin mandar `fecha`, el pago nuevo queda con la de la factura. Ya era así antes; las dos fechas del dinero ahora van juntas. Conservar la fecha original sería un cambio de comportamiento aparte.
+- Pendiente: El coordinador debe correr la suite completa al integrar y borrar las bases del prefijo t_lcdp9.
+
+### LC-DP-9, pantallas y recorrido
+
+- Alcance: la rama no contiene LC-DP-10. Trae las pantallas de LC-DP-9 y la guía y el recorrido de LC-DP-8. Según docs/PLAN.md y docs/modulos/planes-2026-12-28/restos/LC-DP.md, LC-DP-10 (que el pago baje solo de la caja del turno) sigue pendiente para después de la demo. No lo marque como hecho al unir.
+- Revisión solo por lectura: no corrí pruebas, no recorrí las pantallas ni cargué la demo. El cambio del servidor es aditivo (un filtro opcional y el campo opcional `movimiento`), sin migraciones ni cambios en la siembra, así que no vi nada que impida cargar los ejemplos.
+- Al aclarar un pago, la ventana consulta el dinero guardado con la fecha vacía, es decir, hoy (cliente/src/modulos/libro-de-compras/composables/pagos/usar-pagos-de-la-ficha.ts y ventana-de-pago.ts, abrirVentana), pero el servidor decide con la fecha original del pago. Si la empresa empezó a llevar dinero guardado después de ese día, la pantalla pregunta de más, dice «Baja solo» o deshabilita el efectivo sin necesidad. Conviene pasar `pago.fecha`.
+- Las opciones del pago no toman en cuenta la fecha de inicio de la empresa ni la de la contabilidad (consultar-opciones-de-pago.ts, delGuardado), y `decidirElEfectivo` sí. Con un pago anterior al inicio, la pantalla puede decir «Baja solo del dinero guardado» o deshabilitar el efectivo sin permiso, aunque el servidor no movería nada.
+- «Completar» de la bandeja (usar-completar-filas.ts, guardar): ahora espera una consulta al servidor antes de `enviar`, y en ese rato `enviando` sigue en falso. Un doble toque puede mandar dos veces la misma petición. Son los mismos datos sobre las mismas filas, así que solo repetiría el envío y el aviso.
+- En «Completar» con la fecha del pago vacía, el dinero guardado se consulta a hoy y no al día de cada factura. Puede pedir el origen sin necesidad, o no pedirlo y que el problema salga hasta la vista previa.
+- Los enlaces para anotar el movimiento se muestran con `bancos.notas.crear` y `bancos.cheques.emitir`, pero sus rutas exigen `bancos.notas.ver` y `bancos.cheques.ver` (cliente/src/modulos/bancos/modulo.ts). Quien tenga el primero sin el segundo abre una pestaña a la que no puede entrar.
+- Celular: la lista de movimientos se vuelve a pedir con el evento `focus` de la ventana (MovimientoDelBanco.vue). En algunos navegadores móviles `visibilitychange` es más confiable al volver de otra pestaña. También queda el recorte del texto del movimiento en una línea, ya anotado como pendiente.
+- El filtro por situación del pago calcula el saldo de todas las compras de la empresa dos veces por página, en el conteo y en la lista (documentosEnSituacion). Es el mismo costo que el reporte existente; conviene medirlo con una empresa de muchas facturas.
+- El filtro «El proveedor le debe» deja fuera las facturas anuladas con devolución pendiente, igual que el reporte. La guía registrar-compras-ya-pagadas.md no lo aclara.
+- La prueba del filtro por situación cubre «sin_pagar» y «pagada», pero no «por_aclarar» ni «le_deben». Tampoco vi una prueba de la espera nueva de «Completar» ni de que la lista se pida de nuevo al volver a la pestaña.
+- Pendiente: El representante debe revisar los textos y el destino de los enlaces nuevos que reemplazan a «Ir a anotarlo».
+- Pendiente: En el celular la opción del movimiento del banco se recorta en una línea y el monto o el beneficiario pueden no verse (CampoSelector, pieza común).
+- Pendiente: En la ficha, los botones de una devolución dicen «Corregir el pago» y «Quitar el pago».
+- Pendiente: Ejemplo de la quesería: no cambia antes de la demo; después, solo la quesería enciende «Compras ya pagadas» (representante).
+- Pendiente: LC-DP-10 (pago desde la caja del turno) sigue pendiente, para después de la demo; no se marcó como hecho.
+- Pendiente: Fuera de este paso, sin investigar: en el recorrido Bancos > Notas se vio «Todavía no hay notas» aunque había notas de débito registradas por la API; conviene comprobar si es el filtro por omisión. Inventarios > Existencias dice «1 artículos».
+- Pendiente: El coordinador debe correr la suite completa al integrar y borrar las bases t_lcdp10.
+
+### LC-DP-11 (2027-01-01)
+
+Migraciones: Libro de compras `0055` (permiso de aclarar) y Planilla `0240` (`planilla.hay_trabajadores`).
+
+- **14:** no se ofrece «Eliminar» una compra que alguna vez tuvo pago; la ficha y la anulación dicen que se anula, queda
+  en el historial y se puede registrar otra vez con el mismo número.
+- **15:** el pago en efectivo anterior al primer conteo lo avisa antes de guardar y en la ficha.
+- **16:** con la opción encendida y sin Cuentas por pagar, la nota de débito admite «Pago a proveedores», no queda
+  marcada para nadie y Cuentas por pagar no la vuelve a ofrecer si ya paga una compra. La transferencia a un proveedor
+  es esa nota; «Transferencias» sigue siendo entre cuentas propias.
+- **21:** permiso `libro-de-compras.pagos.aclarar`; quien tenía `pagos.corregir` (por rol o directo) lo recibe.
+- **7:** sin ningún trabajador, Planilla no responde la revisión de la carga ni las cuadraturas; con uno, vuelve. Un
+  saldo o un movimiento siempre tienen trabajador, así que basta esa pregunta. La puente dice «Falta pasar Q… a capital.
+  Lo hace su contador.» y la cifra sale sin signo.
+- **12:** al armar la apertura se resuelven los saldos iniciales de bodega anotados antes de haber contabilidad.
+
+Pendientes de LC-DP-11:
+
+- El contador enlaza «Pago a proveedores» a Proveedores; las plantillas de enlaces no lo traen.
+- Una nota «Pago a proveedores» sin ligar a ninguna compra aparecería marcada para Cuentas por pagar si la empresa apaga
+  la opción y enciende ese módulo después: revisarlo antes de aplicarla.
+- Antes de armar la apertura, «Hechos sin partida» sigue contando el saldo de bodega anotado antes de iniciar la
+  contabilidad.
+- Los cambios de pantalla no se vieron en un navegador.
+
+
+## LC-DP-11: puntos bajos y pendientes
+
+- El hallazgo medio quedó corregido en su causa. En servidor/src/modulos/bancos/infraestructura/persistencia/movimientos-a-dto.ts, la nota con un pago vigente en Cuentas por pagar (entero o en parte) conserva `marcadaParaModulo`. Así `RevisorDeCambios` vuelve a rechazar con `modulo_de_origen_inactivo` al anular, corregir, reclasificar (también en lote), desmarcar y eliminar: todos leen la nota con `consultas.obtener`. La prueba bancos-nota-que-paga-con-cuentas-por-pagar-apagado.api.prueba.ts fallaría sin el arreglo, porque la marca sería nula y anular y corregir se aceptarían. Lo comprobé leyendo el código; no corrí pruebas.
+- La prueba nueva comprueba el rechazo del servidor al anular y al corregir. De reclasificar solo comprueba que no se ofrece (`puedeReclasificar: false`); no llama a la ruta individual ni a la de lote. Las dos pasan por el mismo revisor, así que es una falta de cobertura, no un error.
+- Una nota cuyo único pago en Cuentas por pagar está anulado queda sin marca con el módulo apagado y la opción encendida. Si se pide eliminarla por la API, el revisor ya no la rechaza. La debería frenar la llave foránea, con el mensaje general de registro en uso y no con el del módulo inactivo. La pantalla no lo ofrece, porque la liga anulada impide `eliminar`. No hay daño contable.
+- Lo demás que pedía la tarea, revisado por lectura y sin hallazgos altos ni medios: (1) Cuentas por pagar no vuelve a ofrecer la nota que ya paga una compra del libro. (2) El aviso del pago anterior al conteo solo sale si hay un conteo inicial vigente posterior y el pago no movió el dinero guardado. (3) Planilla solo calla si la empresa no tiene ningún trabajador, contado sin el alcance del usuario; en ese caso tampoco informaba líneas antes, así que no se esconde ninguna diferencia con el mayor. (4) El saldo inicial de bodega se resuelve al armar la apertura con el procesador normal: si le toca partida, la genera en vez de darlo por resuelto.
+- Siguen anotados como pendientes en LC-DP.md: «Hechos sin partida» cuenta el saldo de bodega hasta que se arma la apertura, las plantillas de enlaces no traen «Pago a proveedores» y los cambios de pantalla no se vieron en un navegador.
+- Hallazgo de la ronda: RESUELTO en su causa. En servidor/src/modulos/bancos/infraestructura/persistencia/movimientos-a-dto.ts, la nota con una liga no anulada de cuentas-por-pagar conserva marcadaParaModulo aunque la empresa ya no marque. Con eso RevisorDeCambios vuelve a rechazar anular, corregir, reclasificar, desmarcar y eliminar con modulo_de_origen_inactivo, también en lote. La prueba bancos-nota-que-paga-con-cuentas-por-pagar-apagado.api.prueba.ts monta el caso exacto y, leída, fallaría sin el arreglo (la marca sería null y la anulación se aceptaría). No se ejecutó ninguna prueba.
+- Esa prueba solo llama por la API a anular y corregir. Reclasificar (suelto y en lote) se comprueba solo con puedeReclasificar=false; pasa por el mismo revisor, así que el riesgo es bajo.
+- Con Cuentas por pagar apagado y las compras pagadas encendidas, una nota que solo tiene pagos ANULADOS en ese módulo queda sin marca (situacion 'anulada'). La pantalla no ofrece eliminarla, pero por la API el revisor ya no la frena. Según el comentario de pagos-que-ligan.ts, la llave foránea de cuentas_por_pagar.pagos la sigue citando, así que no se perderían datos; solo saldría un error menos claro que modulo_de_origen_inactivo.
+- servidor/src/modulos/libro-de-compras/infraestructura/persistencia/movimientos-disponibles.drizzle.ts: con Cuentas por pagar apagado, la lista para pagar una compra puede ofrecer notas de «Pago a proveedores» que ya pagan facturas de ese módulo. Al guardar se rechazan bien (ligadoFuera pregunta también a los módulos apagados), pero la pantalla ofrece algo que no sirve.
+- servidor/src/modulos/libro-de-compras/aplicacion/casos-uso/pagos/consultar-pagos.ts: anterioresAlConteo consulta el estado del dinero guardado una vez por cada pago en efectivo sin movimiento. Son pocos por documento y el costo es despreciable.
+- El coordinador corre la suite completa al integrar y borra las bases del prefijo t_lcdp11.
+- `vaciar-tablas.prueba.ts` falló 2 casos en una corrida conjunta y pasó sola: conviene vigilarla en la suite completa.
+- El contador debe enlazar el concepto «Pago a proveedores» a la cuenta de Proveedores; las plantillas de enlaces no lo traen.
+- Una nota «Pago a proveedores» sin ligar a ninguna compra aparecería marcada para Cuentas por pagar si la empresa apaga «Compras ya pagadas» y enciende ese módulo después: posible doble aplicación en Proveedores.
+- Antes de armar la apertura, «Hechos sin partida» sigue contando el saldo inicial de bodega anotado antes de iniciar la contabilidad; se resuelve al armarla (al cerrar la carga).
+- Los cambios de pantalla no se vieron en un navegador.
+- En el worktree quedó un enlace `.env` al del repositorio principal (ignorado por git), creado para generar migraciones y correr pruebas.
+- La suite completa la corre el coordinador al integrar.
+- La base de pruebas con prefijo t_lcdp11 queda para que la borre el coordinador.

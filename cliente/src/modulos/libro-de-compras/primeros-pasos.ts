@@ -11,7 +11,7 @@ export const PRIMEROS_PASOS_LIBRO_DE_COMPRAS: PasoDeGuia[] = [
     tipo: 'automatico',
     titulo: 'Datos fiscales: tipo de persona, régimen de IVA e ISR y si retiene impuestos',
     porQue:
-      'Con ellos Arrancar calcula sus impuestos según su régimen. Pulse Editar y llene la sección «Datos fiscales del libro de compras». Si no sabe su régimen, pregúntele a su contador.',
+      'Con ellos Arrancar calcula sus impuestos según su régimen. Pulse Editar y llene la sección «Datos para los impuestos». Si no sabe su régimen, pregúntele a su contador.',
     ruta: '/empresas/:empresaActiva',
     destino: 'su empresa',
     permisos: ['empresas.ver', 'empresas.editar'],

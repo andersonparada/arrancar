@@ -21,6 +21,7 @@ const PAGO = '/libro-de-compras/pagos/:pagoId';
 /** Quien anota un pago, quien lo aclara o corrige y quien anula una factura pagada hacen las mismas preguntas. */
 const PERMISOS_QUE_PREGUNTAN_DEL_PAGO = [
   'libro-de-compras.documentos.crear',
+  'libro-de-compras.pagos.aclarar',
   'libro-de-compras.pagos.corregir',
   'libro-de-compras.documentos.anular',
 ];
@@ -31,7 +32,8 @@ async function soloQuienContestaDelPago(solicitud: FastifyRequest): Promise<void
 }
 
 /**
- * «Ya se pagó» y «Ya me lo devolvió» usan el permiso de registrar; aclarar, corregir y quitar, el suyo. Funcionan aunque
+ * «Ya se pagó» y «Ya me lo devolvió» usan el permiso de registrar; aclarar, el suyo; corregir y quitar, el de corregir.
+ * Funcionan aunque
  * la variable de la empresa se haya apagado después.
  */
 export function rutasDePagos(controlador: PagosControlador): FastifyPluginAsyncZod {
@@ -72,7 +74,7 @@ function rutasDeCambios(app: Parameters<FastifyPluginAsyncZod>[0], controlador: 
   const preHandler = proteger({ permiso: 'libro-de-compras.pagos.corregir' });
   app.post(`${PAGO}/aclarar`, {
     schema: { tags, params, body: esquemaAclarar },
-    preHandler,
+    preHandler: proteger({ permiso: 'libro-de-compras.pagos.aclarar' }),
     handler: controlador.aclarar,
   });
   app.post(`${PAGO}/corregir`, {

@@ -1,3 +1,4 @@
+import { contar } from '@/modulos/core/utilidades/contar';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearFechaHora, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { Conteo, EstadoDeConteo } from '../../servicios/conteos.api';
@@ -29,7 +30,8 @@ export function detallesDeLaTarjetaDeConteo(conteo: Conteo): DetalleDeRegistro[]
     { etiqueta: 'Categoría', valor: conteo.categoriaNombre ?? 'Toda la bodega' },
     {
       etiqueta: 'Avance',
-      valor: conteo.estado === 'anulado' ? '' : `${resumen.contados} de ${resumen.esperados} contadas`,
+      valor:
+        conteo.estado === 'anulado' ? '' : `${resumen.contados} de ${contar(resumen.esperados, 'contada', 'contadas')}`,
     },
   ].filter((detalle) => detalle.valor !== '');
 }

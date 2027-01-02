@@ -16,6 +16,27 @@ export interface FacturaDeVenta {
   fechaDeEmision: string;
   verificacion: string;
   estadoSat: 'vigente' | 'anulado';
+  /** En la ficha: se registró con su mes ya cerrado en Contabilidad y la partida quedó aquí. */
+  partidaEn?: string | null;
+}
+
+/** La factura del Libro de ventas con la que se ligó una venta anotada sin factura. */
+export interface FacturaLigada {
+  documentoId: string;
+  serie: string | null;
+  numero: string;
+  fecha: string;
+  /** Es la factura de las ventas pequeñas del día. */
+  delDia?: boolean;
+  /** Se registró con su mes ya cerrado en Contabilidad: dónde quedó la partida. */
+  partidaEn?: string | null;
+}
+
+/** Lo de una venta anotada sin factura: la que ya tiene o desde cuándo se le puede registrar. */
+export interface LigaDeLaVenta {
+  facturaLigada?: FacturaLigada | null;
+  /** Solo en la ficha: si admite «Registrar su factura», desde qué día se entregó. */
+  suFactura?: { entregadaEl: string } | null;
 }
 
 /** La venta de una factura hecha en otro sistema: aquí sí viaja el precio, porque la factura ya lo dice. */
@@ -47,6 +68,8 @@ export interface TiposDeFactura {
   motivoSinTipos: string | null;
   /** Por cada tipo que no cabe pero se admite confirmándolo. */
   avisos: Partial<Record<TipoDeFactura, string>>;
+  /** El mes de la fecha ya cerró en Contabilidad: se pide confirmar antes de registrar. */
+  avisoDeMesCerrado?: string;
 }
 
 /** Lo que responde ligar una venta de una caja que quien factura no puede abrir. */

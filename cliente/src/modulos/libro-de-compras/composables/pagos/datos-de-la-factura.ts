@@ -7,9 +7,6 @@ export interface DatosDeLaFactura {
   retenciones: { impuesto: ImpuestoRetenido; monto: number }[];
   moneda: string;
   fechaEmision: string;
-  /** «A-123», para el paso del dinero guardado. */
-  numero: string;
-  proveedor: string;
 }
 
 /** Las retenciones sumadas por impuesto. */
@@ -22,6 +19,3 @@ export function retencionesPorImpuesto(
   }
   return [...suma].filter(([, monto]) => monto > 0).map(([impuesto, monto]) => ({ impuesto, monto }));
 }
-
-export const numeroDeFactura = (serie: string | null | undefined, numero: string): string =>
-  serie ? `${serie}-${numero}` : numero;

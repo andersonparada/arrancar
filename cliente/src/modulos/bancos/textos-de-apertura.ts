@@ -90,7 +90,7 @@ export const textoDeEliminarPartida =
   'Se borra de verdad y queda en la auditoría. Si es un cheque, su número queda libre.';
 
 export const textoDeEliminarCabecera = (cantidad: number) =>
-  `Se borrará el saldo inicial de esta cuenta con sus ${cantidad} partidas (también los cheques de la carga inicial). No se puede si la cuenta tiene conciliaciones. Queda en la auditoría.`;
+  `Se borrará el saldo inicial de esta cuenta con ${cantidad === 1 ? 'su 1 partida' : `sus ${cantidad} partidas`} (también los cheques de la carga inicial). No se puede si la cuenta tiene conciliaciones. Queda en la auditoría.`;
 
 export const NOTAS_DE_IMPORTAR_SALDOS = [
   'Primero se crean los saldos de las cuentas (esta hoja) y después sus partidas con «Importar partidas de apertura».',

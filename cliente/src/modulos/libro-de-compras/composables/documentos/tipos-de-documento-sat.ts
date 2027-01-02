@@ -13,6 +13,8 @@ export interface TipoSat {
   familia: TipoDeDocumento;
   /** Régimen derogado: solo vale para lo emitido antes de la fecha de derogación (el servidor decide). */
   derogado?: boolean;
+  /** Lo que lo distingue de otro parecido; solo se lee en el selector del formulario. */
+  explicacion?: string;
 }
 
 const deLaFamilia =
@@ -48,7 +50,7 @@ export const TIPOS_SAT: TipoSat[] = [
   agropecuario('FCCA', 'Factura cambiaria contribuyente agropecuario'),
   agropecuario('FAAE', 'Factura contribuyente agropecuario régimen electrónico especial'),
   agropecuario('FCAE', 'Factura cambiaria contribuyente agropecuario régimen electrónico especial'),
-  recibo('RECI', 'Recibo'),
+  deLaFamilia('recibo', { explicacion: 'electrónico (FEL), con autorización de la SAT' })('RECI', 'Recibo'),
   recibo('RDON', 'Recibo por donación'),
 ];
 
@@ -60,8 +62,8 @@ export const GRUPOS_DE_TIPOS_SAT: Record<TipoDeDocumento, string> = {
   factura_especial: 'Factura especial',
   nota_de_credito: 'Notas de crédito',
   nota_de_debito: 'Notas de débito',
-  factura_pequeno_contribuyente_electronico: 'Pequeño contribuyente electrónico (derogado)',
-  factura_contribuyente_agropecuario: 'Contribuyente agropecuario (derogado)',
+  factura_pequeno_contribuyente_electronico: 'Ya no se usan',
+  factura_contribuyente_agropecuario: 'Ya no se usan',
   recibo: 'Recibos',
 };
 
@@ -93,19 +95,29 @@ export function familiaDelCodigo(codigo: string): TipoDeDocumento | null {
   return TIPOS_SAT.find((tipoSat) => tipoSat.codigo === codigo)?.familia ?? null;
 }
 
-function textoDelTipo({ codigo, nombre, derogado }: TipoSat): string {
+function textoDelTipo({ codigo, nombre, derogado, explicacion }: TipoSat): string {
   const hasta = mesDeFecha(FECHA_DE_DEROGACION_REGIMENES_DECRETO_7_2019);
-  return derogado ? `${codigo} — ${nombre} (régimen derogado, solo antes de ${hasta})` : `${codigo} — ${nombre}`;
+  const base = explicacion ? `${codigo} — ${nombre} ${explicacion}` : `${codigo} — ${nombre}`;
+  return derogado ? `${base} (solo antes de ${hasta})` : base;
 }
 
-/** Las opciones del selector «Tipo de documento»: por familia, con el recibo sin FEL al final. */
+const opcionDeTipo = (tipoSat: TipoSat) => ({
+  valor: tipoSat.codigo,
+  texto: textoDelTipo(tipoSat),
+  grupo: GRUPOS_DE_TIPOS_SAT[tipoSat.familia],
+});
+
+const OPCION_DE_RECIBO_SIN_FEL = {
+  valor: CODIGO_DE_RECIBO,
+  texto: 'Recibo (sin FEL): de papel, sin autorización de la SAT',
+  grupo: GRUPOS_DE_TIPOS_SAT.recibo,
+};
+
+/** Las opciones del selector «Tipo de documento»: por familia, con los dos recibos juntos y lo derogado al final. */
 export function opcionesDeTipoSat(): (OpcionBuscable<string> & { grupo: string })[] {
-  const opciones = TIPOS_SAT.map((tipoSat) => ({
-    valor: tipoSat.codigo,
-    texto: textoDelTipo(tipoSat),
-    grupo: GRUPOS_DE_TIPOS_SAT[tipoSat.familia],
-  }));
-  return [...opciones, { valor: CODIGO_DE_RECIBO, texto: 'Recibo (sin FEL)', grupo: GRUPOS_DE_TIPOS_SAT.recibo }];
+  const vigentes = TIPOS_SAT.filter(({ derogado }) => !derogado).map(opcionDeTipo);
+  const derogados = TIPOS_SAT.filter(({ derogado }) => derogado).map(opcionDeTipo);
+  return [...vigentes, OPCION_DE_RECIBO_SIN_FEL, ...derogados];
 }
 
 /** El título del formulario según el tipo elegido: «Registrar nota de crédito», «Registrar recibo»…; si no, el de la factura. */

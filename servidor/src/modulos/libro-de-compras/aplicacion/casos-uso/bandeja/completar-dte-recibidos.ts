@@ -1,4 +1,4 @@
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { AccesoDenegado, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -13,6 +13,7 @@ import type {
   ProveedoresParaDocumentos,
 } from '../../puertos/puertos-de-documentos.js';
 import type { ModulosDelPago } from '../../puertos/puertos-de-pagos.js';
+import type { PermisosDelOperador } from '../../puertos/puertos-del-dinero-guardado.js';
 import type { RepositorioDeDteRecibidos } from '../../puertos/repositorio-de-dte-recibidos.js';
 import { dtoDeDteRecibido } from './dto-de-dte-recibido.js';
 import type { ProponedorDeDte } from './proponedor-de-dte.js';
@@ -36,6 +37,7 @@ interface Dependencias {
   consultas: ConsultasDeDocumentos;
   crearProponedor: (operador: Operador) => ProponedorDeDte;
   modulosDelPago: ModulosDelPago;
+  permisos: PermisosDelOperador;
 }
 
 const SIN_PROPUESTA = (propuesta: PropuestaDeDteDto, campo: CampoConPropuesta): CambiosAlBorrador => {
@@ -58,6 +60,7 @@ export class CompletarDteRecibidos {
   ejecutar(operador: Operador, peticion: PeticionDeCompletar): Promise<DteRecibidoDto[]> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const cambios = cambiosDefinidos(peticion.cambios);
+      await this.exigirVerElBanco(operador, cambios);
       await this.exigirPagoDeTanda(operador, cambios, new Set(peticion.ids).size);
       await this.exigirCatalogos(cambios);
       const proponedor = this.dependencias.crearProponedor(operador);
@@ -69,6 +72,12 @@ export class CompletarDteRecibidos {
       }
       return resultado;
     });
+  }
+
+  /** Elegir un movimiento del banco es verlo (LC-DP-9); al confirmar la fila ya no se pide. */
+  private async exigirVerElBanco(operador: Operador, { pago }: CambiosAlBorrador): Promise<void> {
+    if (pago?.situacion !== 'pagada' || pago.movimientoBancarioId === null) return;
+    if (!(await this.dependencias.permisos.tiene(operador, 'bancos.movimientos.ver'))) throw new AccesoDenegado();
   }
 
   /** Con qué cheque se pagó y lo que no se retuvo son de cada factura: no se contestan para varias. */

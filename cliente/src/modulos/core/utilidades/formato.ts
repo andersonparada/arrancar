@@ -23,6 +23,8 @@ export const formatearFecha = (valor: Instante) => formatoDeLaEmpresa().fecha(va
 
 export const formatearFechaHora = (valor: Instante) => formatoDeLaEmpresa().fechaHora(valor);
 
+export const formatearHora = (valor: Instante) => formatoDeLaEmpresa().hora(valor);
+
 export const formatearMonto = (valor: Numero, moneda?: string) => formatoDeLaEmpresa().monto(valor, moneda);
 
 export const formatearCantidad = (valor: Numero, unidad?: string, decimales?: number) =>

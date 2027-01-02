@@ -2,6 +2,7 @@ import '../../../../core/contratos/cuentas-por-cobrar-dinero-guardado.contratos.
 import type {
   AjusteDeConteoEnEvento,
   DepositoDeEfectivoEnEvento,
+  EntradaDeValoresEnEvento,
   SalidaDeValoresEnEvento,
 } from '../../../../core/contratos/cuentas-por-cobrar-dinero-guardado.contratos.js';
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
@@ -21,6 +22,7 @@ import { planSinRegla } from './ventas-sin-regla.js';
 export const RECURSO_DE_DEPOSITOS = 'cuentas-por-cobrar.depositos-de-efectivo';
 export const RECURSO_DE_SALIDAS = 'cuentas-por-cobrar.salidas-de-valores';
 export const RECURSO_DE_AJUSTES = 'cuentas-por-cobrar.ajustes-de-conteo';
+export const RECURSO_DE_ENTRADAS = 'cuentas-por-cobrar.entradas-de-valores';
 
 const GUARDADO = { rol: 'valores_por_depositar' } as const;
 const FALTANTE = { rol: 'faltantes_de_caja', alternativa: { rol: 'perdidas_no_deducibles' } } as const;
@@ -72,11 +74,13 @@ function cuentaDelDestino(datos: SalidaDeValoresEnEvento, { tipoDePersona }: Con
     if (!tipoDePersona) return null;
     return { rol: tipoDePersona === 'juridica' ? 'cuentas_por_cobrar_a_socios' : 'retiros_del_propietario' };
   }
-  const fijos: Record<'banco' | 'planilla' | 'proveedor' | 'otro', RolDeCuenta> = {
+  const fijos: Record<'banco' | 'planilla' | 'proveedor' | 'compra' | 'otro', RolDeCuenta> = {
     banco: 'banco_sin_modulo',
     planilla: 'caja_general_de_planilla',
     // La partida del pago acredita la misma cuenta: queda en cero el mismo día.
     proveedor: 'efectivo_para_pagos',
+    // El pago de la factura ya debitó Proveedores contra la misma cuenta puente: queda en cero (LC-DP-9).
+    compra: 'salidas_por_clasificar',
     otro: 'salidas_por_clasificar',
   };
   return { rol: fijos[datos.destino] };
@@ -96,6 +100,22 @@ export class ReglaDeSalidaRegistrada implements ReglaDeHecho {
       glosa: 'Salida del dinero guardado',
       origen: { modulo: RECURSO_DE_SALIDAS, documentoId: datos.salidaId },
       lineas: [alDebe(destino, datos.efectivoCentavos), alHaber(GUARDADO, datos.efectivoCentavos)],
+    });
+  }
+}
+
+/** Lo que un proveedor devolvió en efectivo de una compra ya pagada vuelve a estar guardado. */
+export class ReglaDeEntradaRegistrada implements ReglaDeHecho {
+  readonly nombres = ['cuentas-por-cobrar.entrada_de_valores_registrada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<EntradaDeValoresEnEvento>(evento);
+    const puente = { rol: 'salidas_por_clasificar' as const };
+    return partida({
+      fecha: datos.fecha,
+      glosa: 'Devolución en efectivo de una compra',
+      origen: { modulo: RECURSO_DE_ENTRADAS, documentoId: datos.entradaId },
+      lineas: [alDebe(GUARDADO, datos.efectivoCentavos), alHaber(puente, datos.efectivoCentavos)],
     });
   }
 }

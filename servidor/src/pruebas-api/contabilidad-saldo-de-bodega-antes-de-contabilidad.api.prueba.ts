@@ -1,0 +1,35 @@
+/**
+ * LC-DP-11 (QA-21, punto 12): el saldo inicial de bodega anotado antes de iniciar la contabilidad no queda como caso de
+ * «Hechos sin partida» después de cerrar la carga: la apertura ya lo trae. Con la base real.
+ */
+import { describe, expect, it } from 'vitest';
+import { crearCuentaDeDetalle } from './soporte/contabilidad-de-modulos.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { enlazar, prepararHechosDeInventarios } from './soporte/escenario-de-hechos-de-inventarios.js';
+import { cerrarLaCarga } from './soporte/escenario-de-puente-de-inventarios.js';
+import { cargarSaldoInicial, datosDeSaldoInicial, METODO } from './soporte/escenario-de-saldos-de-inventario.js';
+
+const entorno = usarEntornoApi();
+
+describe('saldo inicial de bodega anotado antes de iniciar la contabilidad', () => {
+  it('al cerrar la carga se da por resuelto y no cuenta como pendiente', async () => {
+    const h = await prepararHechosDeInventarios(entorno, 'saldoantesdecontar', {
+      antesDeIniciar: async (e) => {
+        expect((await e.cuenta.propietario.post(METODO, { metodo: 'promedio_ponderado' })).estado).toBe(200);
+        await cargarSaldoInicial(e.cuenta.propietario, datosDeSaldoInicial(e, '10', '500.00'));
+      },
+    });
+    const sinPartida = async () => {
+      const informe = await h.propietario.get('/api/contabilidad/reportes/hechos-sin-partida');
+      expect(informe.estado, JSON.stringify(informe.cuerpo)).toBe(200);
+      return informe.cuerpo.total as number;
+    };
+    expect(await sinPartida()).toBe(1);
+
+    const puente = await crearCuentaDeDetalle(h.propietario, { codigo: '1.8', nombre: 'Puente de apertura' });
+    expect((await enlazar(h.propietario, 'puente_de_apertura', { cuentaId: puente })).estado).toBe(200);
+    await cerrarLaCarga(h.e);
+
+    expect(await sinPartida()).toBe(0);
+  });
+});

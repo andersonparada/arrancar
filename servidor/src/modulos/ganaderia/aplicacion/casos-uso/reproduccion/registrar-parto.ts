@@ -110,8 +110,9 @@ export class RegistrarParto {
       crias.push({ id, arete, nombre, sexo, categoria });
     }
     const lactanciaAbierta = (await lactancias.vigenteDe(madre.id.valor))?.partoId === partoId;
-    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, madre);
     const parto = await consultasDePartos.obtener(partoId);
+    const delParto = { madre, tipo: parto.tipo };
+    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, delParto);
     return { parto, crias, lactanciaAbierta, categoriaPropuestaDeLaMadre: propuesta, avisos: [], repetido: true };
   }
 
@@ -133,7 +134,8 @@ export class RegistrarParto {
       fecha: solicitud.fecha,
       tipo: solicitud.tipo,
     });
-    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, madre);
+    const delParto = { madre, tipo: solicitud.tipo };
+    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, delParto);
     return { crias, lactanciaAbierta, categoriaPropuestaDeLaMadre: propuesta };
   }
 

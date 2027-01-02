@@ -21,7 +21,7 @@ export interface EdicionDeVenta extends ForzadoEscrito {
   fecha: string;
   animales: AnimalElegible[];
   clienteId: string | null;
-  /** Solo si el comprador no está en Terceros. */
+  /** Solo si el comprador no está en Clientes. */
   cliente: string;
   pesoTotal: string;
   /** Por libra o por kilo, según la unidad de la empresa; se guarda por kilo. */

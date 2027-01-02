@@ -73,7 +73,7 @@ const conAnimales = computed(() => algunaTiene(habilitadas.value, 'porAnimal'));
         <CampoTexto
           v-if="!edicion.clienteId"
           v-model="edicion.cliente"
-          etiqueta="Nombre del comprador (si no está en Terceros)"
+          etiqueta="Nombre del comprador (si no está en Clientes)"
           :longitud-maxima="150"
           :error="errores.cliente"
         />

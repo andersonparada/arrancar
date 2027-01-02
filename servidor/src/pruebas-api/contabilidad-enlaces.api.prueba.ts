@@ -260,3 +260,15 @@ describe('enlaces contables: Excel y permisos', () => {
     expect((await lector.get(`${RUTA}/plantilla`)).estado).toBe(403);
   });
 });
+
+describe('una empresa que aún no abre Bancos', () => {
+  it('ya ofrece sus conceptos para enlazar: el Excel del contador importa a la primera', async () => {
+    const nueva = await empresaConInicio(entorno, { nombre: 'Nueva', usuario: 'propietarionuevo', modulos: MODULOS });
+
+    const llaves = await nueva.propietario.get(`${RUTA}/llaves/concepto_bancario`);
+
+    expect(llaves.cuerpo.map(({ nombre }: { nombre: string }) => nombre)).toEqual(
+      expect.arrayContaining(['Aporte de socios', 'Retiro de socios', 'Préstamo recibido']),
+    );
+  });
+});

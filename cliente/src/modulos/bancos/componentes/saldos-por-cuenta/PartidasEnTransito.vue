@@ -13,7 +13,7 @@ const descripcion = (partida: PartidaEnTransito): string =>
 <template>
   <details v-if="partidas.length" class="mt-3 text-sm">
     <summary class="cursor-pointer font-medium text-campo-700 print:hidden dark:text-campo-300">
-      Ver las {{ partidas.length }} partidas en tránsito
+      {{ partidas.length === 1 ? 'Ver la partida en tránsito' : `Ver las ${partidas.length} partidas en tránsito` }}
     </summary>
     <ul class="mt-2 divide-y divide-tierra-100 dark:divide-tierra-700">
       <li v-for="partida in partidas" :key="partida.movimientoId" class="flex flex-wrap justify-between gap-x-4 py-1.5">

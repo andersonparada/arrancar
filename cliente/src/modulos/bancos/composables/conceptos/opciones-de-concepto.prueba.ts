@@ -1,3 +1,4 @@
+import { pagaComprasSinCuentasPorPagar } from './compras-pagadas-sin-cuentas-por-pagar';
 import { describe, expect, it } from 'vitest';
 import type { Concepto } from '../../servicios/conceptos.api';
 import {
@@ -158,6 +159,27 @@ describe('liberarReservados', () => {
     claveDeSistema: 'fondo_de_caja_chica',
   });
   const pago = { ...fondo, id: 'pago', nombre: 'Pago a proveedores', claveDeSistema: 'pago_a_proveedor' };
+
+  it('«Pago a proveedores» se ofrece en la nota de débito solo con las compras pagadas sin Cuentas por pagar', () => {
+    const sesion = (activas: boolean, modulos: string[]) => ({
+      config: <T>() => activas as T,
+      moduloActivo: (modulo: string) => modulos.includes(modulo),
+    });
+    const ofrecidos = (conPago: boolean, tipo: 'debito' | 'credito') =>
+      textos(
+        opcionesDeConcepto(
+          liberarReservados([pago], () => false, conPago),
+          [tipo],
+        ),
+      );
+
+    expect(pagaComprasSinCuentasPorPagar(sesion(true, ['libro-de-compras']))).toBe(true);
+    expect(pagaComprasSinCuentasPorPagar(sesion(true, ['libro-de-compras', 'cuentas-por-pagar']))).toBe(false);
+    expect(pagaComprasSinCuentasPorPagar(sesion(false, ['libro-de-compras']))).toBe(false);
+    expect(ofrecidos(true, 'debito')).toContain('Pago a proveedores');
+    expect(ofrecidos(true, 'credito')).not.toContain('Pago a proveedores');
+    expect(ofrecidos(false, 'debito')).not.toContain('Pago a proveedores');
+  });
 
   it('ofrece el reservado cuando su módulo no está activo', () => {
     const libres = liberarReservados([fondo], () => false);

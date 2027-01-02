@@ -11,6 +11,7 @@ import { mapeadorDeDocumentoGuardado, type FacturaDelLibroDeLaNota } from './doc
 import type { FacturaAnterior } from '../../dominio/factura-anterior.js';
 import { mapeadorDeFacturaAnterior } from './factura-anterior.mapeador.js';
 import { facturasAnteriores } from './facturas-anteriores.tablas.js';
+import { documentosConPagos } from './documentos-con-pagos.consulta.js';
 import { documentos } from './documentos.tablas.js';
 import { lineasDeDocumento } from './lineas-de-documento.tablas.js';
 import { respaldoDe } from './respaldo-del-documento.consulta.js';
@@ -39,6 +40,7 @@ export class RepositorioDeDocumentosGuardadosDrizzle implements RepositorioDeDoc
       facturaAnterior: await this.facturaAnterior(documento.facturaAnteriorId),
       anuladoPorNombre: await this.nombreDeQuienAnulo(documento.anuladoPor),
       respaldo: await respaldoDe(documento),
+      tuvoPagos: (await documentosConPagos([id])).has(id),
     });
   }
 

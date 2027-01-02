@@ -10,6 +10,7 @@ import {
 import type { RespuestaDePago, RespuestaDelDinero } from '../../../dominio/solicitud-de-pago.js';
 import type { PagoGuardado, RepositorioDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { AnotadorDePagos } from './anotador-de-pagos.js';
+import type { EfectivoDelPago } from './efectivo-del-pago.js';
 import type { QuitadorDePagos } from './quitador-de-pagos.js';
 import { reversionesDeLoAbsorbido } from './retencion-absorbida.js';
 
@@ -19,6 +20,7 @@ interface Dependencias {
   quitador: QuitadorDePagos;
   reloj: Reloj;
   publicadorEventos: PublicadorEventos;
+  efectivo: EfectivoDelPago;
 }
 
 export interface DocumentoRecienGuardado {
@@ -28,6 +30,8 @@ export interface DocumentoRecienGuardado {
   documentoAfectadoId: string | null;
   pago: RespuestaDePago | null;
   dinero: RespuestaDelDinero | null;
+  /** El movimiento del banco lo dejó elegido en la bandeja alguien que puede ver Bancos. */
+  movimientoYaElegido?: boolean | undefined;
 }
 
 export interface DocumentoPorAnular {
@@ -36,9 +40,27 @@ export interface DocumentoPorAnular {
   dinero: RespuestaDelDinero | null;
 }
 
+/** «Nunca se pagó» cuenta: puede devolver la salida de los pagos que se quitan. */
+function moveriaEfectivo(pago?: RespuestaDePago | null, dinero?: RespuestaDelDinero | null): boolean {
+  if (pago?.situacion === 'pagada' && pago.forma === 'efectivo') return true;
+  if (dinero?.respuesta === 'devuelto') return dinero.devolucion.forma === 'efectivo';
+  return dinero?.respuesta === 'nunca_se_pago';
+}
+
 /** Lo que el registro, la anulación y la eliminación de un documento hacen con sus pagos, en su misma transacción. */
 export class PagosDelDocumento {
   constructor(private readonly dependencias: Dependencias) {}
+
+  /**
+   * Al empezar el registro o la anulación, antes de que publiquen nada: el candado del dinero si lo que se contestó lo
+   * puede mover.
+   */
+  async tomarTurnoDelDinero(
+    operador: Operador,
+    { pago, dinero }: { pago?: RespuestaDePago | null; dinero?: RespuestaDelDinero | null },
+  ): Promise<void> {
+    if (moveriaEfectivo(pago, dinero)) await this.dependencias.efectivo.tomarTurno(operador);
+  }
 
   /** @throws FaltaContestarSiSePago, FaltaDecirQuePasoConElDinero. */
   async alRegistrar(operador: Operador, documento: DocumentoRecienGuardado): Promise<string[]> {
@@ -48,7 +70,8 @@ export class PagosDelDocumento {
     if (!pagable) return [];
     if (!documento.pago) throw new FaltaContestarSiSePago();
     if (documento.pago.situacion === 'pendiente') return [];
-    const peticion = { documentoId: pagable.id, datos: documento.pago };
+    const { pago: datos, movimientoYaElegido } = documento;
+    const peticion = { documentoId: pagable.id, datos, movimientoYaElegido };
     return (await this.dependencias.anotador.anotar(operador, peticion)).avisos;
   }
 
@@ -62,10 +85,9 @@ export class PagosDelDocumento {
     if (nota.dinero.respuesta === 'devuelto') {
       const { devolucion } = nota.dinero;
       const peticion = { documentoId: pagable.id, datos: devolucion, notaId: nota.documentoId };
-      await anotador.anotar(operador, { ...peticion, sentido: 'devolucion' });
+      return (await anotador.anotar(operador, { ...peticion, sentido: 'devolucion' })).avisos;
     }
-    if (nota.dinero.respuesta === 'nunca_se_pago') await this.quitarTodos(operador, pagable.id, 'Nunca se pagó');
-    return [];
+    return nota.dinero.respuesta === 'nunca_se_pago' ? this.quitarTodos(operador, pagable.id, 'Nunca se pagó') : [];
   }
 
   /**
@@ -73,34 +95,44 @@ export class PagosDelDocumento {
    * @returns los pagos vigentes, para resolver el dinero después de anular.
    */
   async antesDeAnular(documentoId: string): Promise<PagoGuardado[]> {
-    const { pagos } = this.dependencias;
-    if (await pagos.dependeUnPagoDeLaNota(documentoId)) throw new QuitePrimeroElPago();
-    return pagos.vigentes(documentoId);
+    await this.exigirNotaSinPagos(documentoId);
+    return this.dependencias.pagos.vigentes(documentoId);
   }
 
-  async despuesDeAnular(operador: Operador, baja: DocumentoPorAnular, vigentes: PagoGuardado[]): Promise<void> {
-    if (vigentes.length === 0) return;
+  /** @returns lo que pasó con el dinero guardado. */
+  async despuesDeAnular(operador: Operador, baja: DocumentoPorAnular, vigentes: PagoGuardado[]): Promise<string[]> {
+    if (vigentes.length === 0) return [];
     const { dinero, documentoId } = baja;
     if (!dinero) throw new FaltaDecirQuePasoConElDinero();
     if (dinero.respuesta === 'nunca_se_pago') return this.quitarTodos(operador, documentoId, baja.motivo);
     await this.revertirLoAbsorbido(operador, documentoId, vigentes);
     if (dinero.respuesta === 'devuelto') {
       const peticion = { documentoId, datos: dinero.devolucion, sentido: 'devolucion' as const };
-      await this.dependencias.anotador.anotar(operador, peticion);
+      return (await this.dependencias.anotador.anotar(operador, peticion)).avisos;
     }
+    return [];
   }
 
   /** @throws DocumentoConPagos, QuitePrimeroElPago: lo pagado solo se anula y la nota descontada no se borra. */
   async antesDeEliminar(documentoId: string): Promise<void> {
-    if (await this.dependencias.pagos.dependeUnPagoDeLaNota(documentoId)) throw new QuitePrimeroElPago();
+    await this.exigirNotaSinPagos(documentoId);
     if (await this.dependencias.pagos.tuvoPagos(documentoId)) throw new DocumentoConPagos();
   }
 
-  private async quitarTodos(operador: Operador, documentoId: string, motivo: string): Promise<void> {
+  /** La factura de la nota se bloquea antes de mirar: un pago a la vez no descuenta la nota que se está anulando. */
+  private async exigirNotaSinPagos(documentoId: string): Promise<void> {
+    const { pagos } = this.dependencias;
+    await pagos.bloquearFacturaDeLaNota(documentoId);
+    if (await pagos.dependeUnPagoDeLaNota(documentoId)) throw new QuitePrimeroElPago();
+  }
+
+  private async quitarTodos(operador: Operador, documentoId: string, motivo: string): Promise<string[]> {
     const { pagos, quitador } = this.dependencias;
+    const avisos: string[] = [];
     for (const pago of await pagos.vigentes(documentoId)) {
-      await quitador.quitar(operador, { pago, motivo, accion: 'anular' });
+      avisos.push(...(await quitador.quitar(operador, { pago, motivo, accion: 'anular' })).avisos);
     }
+    return avisos;
   }
 
   private async revertirLoAbsorbido(operador: Operador, documentoId: string, vigentes: PagoGuardado[]) {

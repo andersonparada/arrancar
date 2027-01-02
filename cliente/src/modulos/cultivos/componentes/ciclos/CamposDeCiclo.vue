@@ -92,7 +92,7 @@ const ayudaDeClase = computed(() => AYUDA_DE_CLASE_DE_CICLO[edicion.value.clase 
             requerido
             sin-correccion
             :longitud-maxima="20"
-            ayuda="Letras, números y guiones. Es el código del lote de la cosecha; no se repite."
+            ayuda="Se propone solo y puede cambiarlo. Es el código del lote de la cosecha; no se repite."
             :error="errores.codigo"
           />
         </div>

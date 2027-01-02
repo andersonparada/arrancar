@@ -29,6 +29,8 @@ const props = defineProps<{
   puedeQuitar: boolean;
   /** Falso en la factura especial: no lleva otros impuestos ni IDP escrito. */
   conMontosExtra: boolean;
+  /** Un recibo no lleva IVA que separar: su total es «Total del recibo». */
+  esRecibo: boolean;
   /** La moneda de la factura: los montos de la línea se escriben en ella. */
   moneda: string;
 }>();
@@ -101,7 +103,7 @@ const errorDeGalones = (texto: string) => errorDeCifra(texto, 3);
           v-model="linea.total"
           :revisar="errorDeMonto"
           paso="any"
-          :etiqueta="`Total con IVA (${marcaDeMoneda(moneda)})`"
+          :etiqueta="`${esRecibo ? 'Total del recibo' : 'Total con IVA'} (${marcaDeMoneda(moneda)})`"
           requerido
           :error="errores.total"
         />

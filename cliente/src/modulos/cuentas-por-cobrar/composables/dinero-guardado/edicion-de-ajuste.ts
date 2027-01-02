@@ -1,7 +1,12 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ConteoDeDinero, SolicitudDeAjuste, TipoDeAjuste } from '../../servicios/tipos-de-dinero-guardado';
-import { NOMBRES_DE_AJUSTE, TEXTOS_DE_AJUSTE, textoAntesDeFaltante } from '../../textos-de-dinero-guardado';
+import {
+  NOMBRES_DE_AJUSTE,
+  TEXTOS_DE_AJUSTE,
+  textoAntesDeFaltante,
+  type DondeSeRegistranLasFacturas,
+} from '../../textos-de-dinero-guardado';
 
 export interface EdicionDeAjuste {
   tipo: TipoDeAjuste;
@@ -62,8 +67,8 @@ export function solicitudDeAjuste({ tipo, motivo, delDueno }: EdicionDeAjuste): 
   };
 }
 
-const preguntaPrevia = (tipo: TipoDeAjuste, conCuentasPorPagar: boolean): string | undefined => {
-  if (tipo === 'faltante') return textoAntesDeFaltante(conCuentasPorPagar);
+const preguntaPrevia = (tipo: TipoDeAjuste, facturas: DondeSeRegistranLasFacturas): string | undefined => {
+  if (tipo === 'faltante') return textoAntesDeFaltante(facturas);
   return tipo === 'sobrante' ? TEXTOS_DE_AJUSTE.antesDeSobrante : undefined;
 };
 
@@ -71,7 +76,7 @@ const preguntaPrevia = (tipo: TipoDeAjuste, conCuentasPorPagar: boolean): string
 export function preguntaDelAjuste(
   { tipo }: EdicionDeAjuste,
   conteo: ConteoDeDinero,
-  conCuentasPorPagar = false,
+  facturas: DondeSeRegistranLasFacturas = {},
 ): PreguntaDelAjuste {
   const resumen = `Se anotará «${NOMBRES_DE_AJUSTE[tipo]}» por ${montoDeLaDiferencia(conteo)}.`;
   const comun = { titulo: 'Antes de guardar', textoCancelar: 'Volver', cierraSiNo: false };
@@ -84,6 +89,6 @@ export function preguntaDelAjuste(
       cierraSiNo: true,
     };
   }
-  const previa = preguntaPrevia(tipo, conCuentasPorPagar);
+  const previa = preguntaPrevia(tipo, facturas);
   return { ...comun, mensaje: previa ? `${previa}\n\n${resumen}` : resumen, textoConfirmar: 'Guardar' };
 }

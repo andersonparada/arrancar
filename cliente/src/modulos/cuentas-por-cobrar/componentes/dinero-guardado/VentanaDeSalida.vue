@@ -19,6 +19,7 @@ const props = defineProps<{
   motivoObligatorio: boolean;
   conLibroDeCompras: boolean;
   conCuentasPorPagar: boolean;
+  conComprasPagadas?: boolean;
   /** Con Bancos, lo que va al banco se anota como depósito. */
   conDepositos: boolean;
 }>();
@@ -62,6 +63,7 @@ const opciones = computed(() => props.destinos.map((valor) => ({ valor, texto: D
         :conceptos="conceptos"
         :con-libro-de-compras="conLibroDeCompras"
         :con-cuentas-por-pagar="conCuentasPorPagar"
+        :con-compras-pagadas="conComprasPagadas"
       />
       <CampoTexto
         v-model="edicion.fecha"

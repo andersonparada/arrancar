@@ -17,6 +17,10 @@ export type TratoDeLaRetencion = (typeof TRATOS_DE_LA_RETENCION)[number];
 export const MEDIOS_DEL_TERCERO = ['banco', 'efectivo'] as const;
 export type MedioDelTercero = (typeof MEDIOS_DEL_TERCERO)[number];
 
+/** Con cajas de turno y dinero guardado a la vez hay que decir de dónde salió. */
+export const ORIGENES_DEL_EFECTIVO = ['guardado', 'turno'] as const;
+export type OrigenDelEfectivo = (typeof ORIGENES_DEL_EFECTIVO)[number];
+
 /** Un pago (o devolución) de un documento cuyo destino es el propio libro. Dinero en centavos, en quetzales. */
 export interface PagoDeDocumento {
   id: string;
@@ -33,6 +37,8 @@ export interface PagoDeDocumento {
   movimientoBancarioId: string | null;
   medioDelTercero: MedioDelTercero | null;
   conDineroGuardado: boolean;
+  /** La salida o la entrada la hizo el sistema; `false` con `conDineroGuardado` es un pago anotado a mano. */
+  conMovimientoGuardado: boolean;
   sinBancarizar: boolean;
   observacion: string | null;
   /** El pago que este corrige o aclara. */

@@ -7,6 +7,7 @@ import type {
   SaldosDeAuxiliares,
 } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
+import type { HayTrabajadores } from '../../puertos/puerto-de-hay-trabajadores.js';
 import type {
   ConsultasParaContabilidad,
   PermisoDeVerFichas,
@@ -91,6 +92,7 @@ interface Dependencias {
   vigencias: VigenciasDeProvisiones;
   regimen: RegimenDeIvaDeLaEmpresa;
   fichas: PermisoDeVerFichas;
+  trabajadores: HayTrabajadores;
 }
 
 /**
@@ -100,7 +102,8 @@ interface Dependencias {
  * registró; con el registro apagado a esa fecha no informa líneas y avisa a Contabilidad que revise el mayor
  * (`saldosPorRevertir`). En la apertura solo se pasa lo acreedor, aunque la política de indemnización sea `ninguna` (§29). El operador
  * del mediador no trae sus permisos, así que las etiquetas no llevan montos y la respuesta se marca `montosReservados`:
- * la revisión de la carga no desglosa a Planilla. Corre en la transacción de quien pregunta.
+ * la revisión de la carga no desglosa a Planilla. Sin ningún trabajador no responde: así sus párrafos y montos no salen
+ * (QA-21, punto 7). Corre en la transacción de quien pregunta.
  */
 export class ResponderAContabilidadDePlanilla {
   constructor(private readonly dependencias: Dependencias) {}
@@ -108,8 +111,9 @@ export class ResponderAContabilidadDePlanilla {
   async saldos(
     operador: Operador,
     datos: { fecha: string; proposito: PropositoDeSaldos },
-  ): Promise<SaldosDeAuxiliares> {
-    const { provisiones, politicas } = this.dependencias;
+  ): Promise<SaldosDeAuxiliares | null> {
+    const { provisiones, politicas, trabajadores } = this.dependencias;
+    if (!(await trabajadores.enLaEmpresa())) return null;
     const politica = await politicas.leer(operador, datos.fecha);
     const saldos = await provisiones.saldosDeLaEmpresa(datos.fecha, { soloContables: true });
     const considerados =

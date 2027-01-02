@@ -37,6 +37,7 @@ beforeAll(async () => {
   for (const [nombres, permisos] of [
     ['Ver', ['libro-de-compras.documentos.ver']],
     ['Crear', ['libro-de-compras.documentos.crear']],
+    ['Aclarar', ['libro-de-compras.pagos.aclarar']],
     ['Corregir', ['libro-de-compras.pagos.corregir']],
     ['Anular', ['libro-de-compras.documentos.anular']],
     ['Reporte', ['libro-de-compras.compras-pagadas.ver']],
@@ -93,11 +94,11 @@ const RUTAS: Ruta[] = [
   { con: 'Ver', metodo: 'get', url: `${RUTA_DOCUMENTOS}/${NADA}/pagos` },
   { con: 'Crear', metodo: 'post', url: `${RUTA_DOCUMENTOS}/${NADA}/pagos`, cuerpo: EFECTIVO },
   { con: 'Crear', metodo: 'post', url: `${RUTA_DOCUMENTOS}/${NADA}/devoluciones`, cuerpo: EFECTIVO },
-  { con: 'Corregir', metodo: 'post', url: `${PAGO}/aclarar`, cuerpo: EFECTIVO },
+  { con: 'Aclarar', metodo: 'post', url: `${PAGO}/aclarar`, cuerpo: EFECTIVO },
   { con: 'Corregir', metodo: 'post', url: `${PAGO}/corregir`, cuerpo: { datos: EFECTIVO, motivo: 'x' } },
   { con: 'Corregir', metodo: 'post', url: `${PAGO}/quitar`, cuerpo: { motivo: 'x' } },
   { con: 'Reporte', metodo: 'get', url: '/api/libro-de-compras/compras-pagadas' },
-  { con: ['Crear', 'Corregir', 'Anular'], metodo: 'get', url: '/api/libro-de-compras/opciones-de-pago' },
+  { con: ['Crear', 'Aclarar', 'Corregir', 'Anular'], metodo: 'get', url: '/api/libro-de-compras/opciones-de-pago' },
   { con: 'Exportar', metodo: 'get', url: '/api/libro-de-compras/compras-pagadas/exportar' },
 ];
 

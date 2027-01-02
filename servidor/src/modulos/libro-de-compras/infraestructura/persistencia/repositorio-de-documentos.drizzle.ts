@@ -38,7 +38,9 @@ export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
   async agregar(documento: DocumentoDeCompra, enPuente: ReadonlySet<number>): Promise<LineasGuardadas> {
     const filas = mapeadorDeDocumento.aFilas(documento);
     const transaccion = transaccionEnCurso();
-    await transaccion.insert(documentos).values(filas.documento);
+    // Una nota de crédito se ordena con los pagos de su factura por la hora del reloj, ya con esta bloqueada.
+    const hora = documento.tipo === 'nota_de_credito' ? { creadoEn: sql`clock_timestamp()` } : {};
+    await transaccion.insert(documentos).values({ ...filas.documento, ...hora });
     const guardadas = await transaccion
       .insert(lineasDeDocumento)
       .values(filas.lineas.map((fila) => ({ ...fila, enPuenteDeInventario: enPuente.has(fila.numero) })))

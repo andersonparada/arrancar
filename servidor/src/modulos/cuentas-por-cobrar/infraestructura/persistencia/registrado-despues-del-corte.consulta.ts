@@ -32,6 +32,12 @@ const delResto = sql`
   select s.fecha_de_anulacion, s.anulado_en, 'salida_anulada', concat_ws('-', nullif(s.anio_de_numero, 0), s.numero), s.efectivo,
     s.anulado_por from cuentas_por_cobrar.salidas_de_valores s where s.fecha_de_anulacion is not null
   union all
+  select e.fecha, e.creado_en, 'entrada', e.motivo, e.efectivo, e.creado_por
+    from cuentas_por_cobrar.entradas_de_valores e
+  union all
+  select e.fecha_de_anulacion, e.anulado_en, 'entrada_anulada', e.motivo_de_anulacion, -e.efectivo, e.anulado_por
+    from cuentas_por_cobrar.entradas_de_valores e where e.fecha_de_anulacion is not null
+  union all
   select a.fecha, a.creado_en, a.tipo, a.motivo, case a.tipo when 'faltante' then -a.monto else a.monto end, a.creado_por
     from cuentas_por_cobrar.ajustes_de_conteo a
   union all

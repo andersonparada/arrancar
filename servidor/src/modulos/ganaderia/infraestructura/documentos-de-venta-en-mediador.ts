@@ -2,9 +2,11 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import type {
   DocumentoDeVentaParaLigar,
+  DocumentoLigadoDescrito,
   FiltroDeDocumentosParaLigar,
 } from '../../core/contratos/documentos-para-ligar.contratos.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
+import { ModuloNoDisponible } from '../../core/mediador/aplicacion/errores.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type { SolicitudDeLigaDeVenta } from '../aplicacion/dto/venta.dto.js';
 import type { ConfiguracionDeVentas } from '../aplicacion/puertos/configuracion-de-ventas.js';
@@ -30,6 +32,23 @@ export class DocumentosDeVentaEnMediador implements DocumentosDeVenta {
       fecha: solicitud.fecha,
     });
     return venta ? { ...venta, documentoId: venta.ventaId } : null;
+  }
+
+  async describir(
+    operador: Operador,
+    modulo: ModuloDeDocumentoDeVenta,
+    documentoId: string,
+  ): Promise<DocumentoLigadoDescrito | null> {
+    const orden =
+      modulo === 'libro-de-ventas'
+        ? 'libro-de-ventas.describir_factura_ligada'
+        : 'cuentas-por-cobrar.describir_venta_ligada';
+    try {
+      return await mediador.enviar(operador, orden, { documentoId });
+    } catch (error) {
+      if (error instanceof ModuloNoDisponible) return null;
+      throw error;
+    }
   }
 
   paraLigar(

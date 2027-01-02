@@ -44,6 +44,10 @@ export const sinSaldos = (vista: VistaPreviaDeAperturas): boolean =>
 export const hayQueCuadrar = (vista: VistaPreviaDeAperturas): boolean =>
   !sinSaldos(vista) || !esCero(vista.puente.efectivoContado);
 
+/** Cómo se dice lo que quedó en la puente: se pasa a capital, y sin signo, que a la dueña no le dice nada. */
+export const faltaPasarACapital = (diferencia: string, formatear: (sinSigno: string) => string): string =>
+  `Falta pasar ${formatear(diferencia.replace('-', ''))} a capital. Lo hace su contador.`;
+
 /** Una cifra con signo (positivo = deudor) como «Debe 10» o «Haber 10»; el cero va solo, sin lado. */
 export function cifraConLado(monto: string, formatear: (sinSigno: string) => string): string {
   const texto = formatear(monto.replace('-', ''));

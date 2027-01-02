@@ -34,9 +34,13 @@ function partesDe(datos: DatosDePendientes): Parte[] {
   const corte = { libro: libroDe(contabilidad), hasta };
   const pequeno = hayDePequeno(datos);
   const general = hayDeGeneral(datos) || !pequeno;
+  const { delDia, verTodas, conLibro } = datos;
+  const yaDijoQueEsParcial = general && contabilidad !== null;
   return [
     ...(general ? [cuerpoGeneral({ ...datos, ...ventasConIvaPendiente(ventas, corte) })] : []),
-    ...(pequeno ? [cuerpoDePequeno({ ventas, corte, delDia: datos.delDia, junto: general })] : []),
+    ...(pequeno
+      ? [cuerpoDePequeno({ ventas, corte, delDia, verTodas, conLibro, junto: general, yaDijoQueEsParcial })]
+      : []),
   ];
 }
 

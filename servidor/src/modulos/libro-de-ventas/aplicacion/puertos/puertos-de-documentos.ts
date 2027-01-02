@@ -61,6 +61,8 @@ export interface RepositorioDeDocumentosDeVenta {
   agregar(documento: DocumentoDeVenta): Promise<void>;
   /** El documento cubre ventas ya anotadas sin factura. */
   marcarLigaDeVentas(documentoId: string): Promise<void>;
+  /** Se registró con su mes ya cerrado en Contabilidad. */
+  marcarPartidaEn(documentoId: string, partidaEn: string): Promise<void>;
   /**
    * El documento (distinto de `exceptoId`) que ocupa ese número o esa autorización FEL. Hasta el fin de la transacción
    * nadie más puede preguntar por la misma autorización: registrar y anotar una sustituta no se cruzan.

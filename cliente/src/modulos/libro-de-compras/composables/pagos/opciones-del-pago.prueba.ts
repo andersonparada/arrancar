@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MovimientoDisponible } from '../../servicios/pagos.api';
 import {
   avisoDeMovimientos,
+  dondeAnotar,
   opcionesDeForma,
   opcionesDeMovimiento,
   type ContextoDeLasFormas,
@@ -56,5 +57,23 @@ describe('la lista de movimientos', () => {
     expect(avisoDeMovimientos({ buscado: 'x', cantidad: 100, hayMas: true })).toContain('Escriba más');
     expect(avisoDeMovimientos({ buscado: 'x', cantidad: 0, hayMas: false })).toContain('coincide');
     expect(avisoDeMovimientos({ buscado: '', cantidad: 3, hayMas: false })).toBeNull();
+  });
+});
+
+describe('dónde anotar el movimiento que falta', () => {
+  const rutas = (devolucion: boolean, permisos: string[]) =>
+    dondeAnotar(devolucion, (permiso) => permisos.includes(permiso)).map(({ to }) => to);
+  const todos = ['bancos.notas.ver', 'bancos.notas.crear', 'bancos.cheques.ver', 'bancos.cheques.emitir'];
+
+  it('al pagar, la transferencia o el cheque; al devolver, solo el crédito', () => {
+    expect(rutas(false, todos)).toEqual(['/bancos/notas', '/bancos/cheques']);
+    expect(rutas(true, todos)).toEqual(['/bancos/notas']);
+  });
+
+  it('solo a quien puede entrar y además anotar', () => {
+    expect(rutas(false, ['bancos.notas.crear', 'bancos.cheques.ver'])).toEqual([]);
+    expect(rutas(false, ['bancos.notas.ver', 'bancos.cheques.ver', 'bancos.cheques.emitir'])).toEqual([
+      '/bancos/cheques',
+    ]);
   });
 });

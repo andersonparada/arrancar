@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { contar } from '@/modulos/core/utilidades/contar';
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -24,7 +25,7 @@ defineEmits<{ elegir: [cliente: ClienteDeCaja | null]; registrar: [] }>();
 const buscando_ = computed(() => !props.cliente && (buscador.value || props.obligatorio));
 const plazo = computed(() => {
   const dias = props.credito?.diasDeCredito;
-  return dias === null || dias === undefined ? 'El plazo de la empresa' : `${dias} días de plazo`;
+  return dias === null || dias === undefined ? 'El plazo de la empresa' : `${contar(dias, 'día', 'días')} de plazo`;
 });
 
 /** La búsqueda vive dentro del formulario de cobro: Enter al buscar no debe registrar la venta. */

@@ -9,6 +9,7 @@ import {
 import { UsoDeUnContrato } from '../../../dominio/errores-de-uso.js';
 import { AbrirUso } from '../usos/abrir-uso.js';
 import { armarCasosDeContratos, contrato, operador } from './armar-contratos.soporte.js';
+import { notasDeContrato } from '../../../dominio/notas-de-contrato.js';
 
 let armado = {} as Awaited<ReturnType<typeof armarCasosDeContratos>>;
 
@@ -48,6 +49,19 @@ describe('registrar un contrato', () => {
     expect(recibido.notas).toHaveLength(2);
     expect(recibido.notas[0]).toContain('Parcelas no calcula impuestos');
     expect(otorgado.notas).toHaveLength(1);
+  });
+
+  it('la nota de permuta sale solo si la renta se paga en especie, y la del IVA con cualquier renta', () => {
+    const notaFiscal = (formaDeRenta: 'dinero' | 'especie_cantidad' | 'especie_porcentaje' | null) =>
+      notasDeContrato({ lado: 'otorgado', iusiACargoDe: 'arrendador', formaDeRenta })[0];
+
+    expect(notaFiscal('dinero')).not.toContain('permuta');
+    expect(notaFiscal(null)).not.toContain('permuta');
+    expect(notaFiscal('especie_cantidad')).toContain('permuta');
+    expect(notaFiscal('especie_cantidad')).not.toContain('contingente');
+    expect(notaFiscal('especie_porcentaje')).toMatch(/permuta.*contingente/);
+    expect(notaFiscal('dinero')).toContain('grava la Ley del IVA (art. 3, numeral 4)');
+    expect(notaFiscal(null)).not.toContain('IVA');
   });
 
   it('con el IUSI a cargo del arrendatario agrega la nota de la mayor renta', async () => {

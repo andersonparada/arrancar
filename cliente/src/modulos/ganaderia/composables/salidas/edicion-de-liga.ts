@@ -52,6 +52,40 @@ export function opcionesDeDocumentos(documentos: DocumentoParaLigar[]) {
   ];
 }
 
+/** La venta contra la que se compara el documento elegido. */
+export interface VentaPorComparar {
+  clienteId: string | null;
+  cliente: string;
+  precioTotal?: string | null;
+  moneda?: string | null;
+}
+
+const NOMBRE_DEL_DOCUMENTO: Record<ModuloDeDocumentoDeVenta, string> = {
+  'libro-de-ventas': 'Esta factura es',
+  'cuentas-por-cobrar': 'Esta venta de control es',
+};
+
+const limpio = (nombre: string) => nombre.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+
+const esOtroComprador = (documento: DocumentoParaLigar, venta: VentaPorComparar) =>
+  !documento.delCliente && limpio(documento.cliente) !== limpio(venta.cliente);
+
+/** El mismo número en otra moneda es otro monto, como lo compara el servidor. */
+const esOtroMonto = ({ total, moneda }: DocumentoParaLigar, venta: VentaPorComparar) =>
+  total !== null && !!venta.precioTotal && (Number(total) !== Number(venta.precioTotal) || moneda !== venta.moneda);
+
+const conMonto = (cliente: string, monto: string | null | undefined, moneda: string | null | undefined) =>
+  monto ? `${cliente} por ${formatearMonto(monto, moneda ?? undefined)}` : cliente;
+
+/** Lo que se pregunta antes de ligar un documento de otro comprador o de otro monto; `null` si coinciden. */
+export function preguntaSiNoCoincide(edicion: EdicionDeLiga, venta: VentaPorComparar): string | null {
+  const documento = elegidoDe(edicion);
+  if (!documento || !(esOtroComprador(documento, venta) || esOtroMonto(documento, venta))) return null;
+  const delDocumento = conMonto(documento.cliente, documento.total, documento.moneda);
+  const deLaVenta = conMonto(venta.cliente, documento.total && venta.precioTotal, venta.moneda);
+  return `${NOMBRE_DEL_DOCUMENTO[edicion.modulo]} de ${delDocumento}. La venta es a ${deLaVenta}. ¿Es la correcta?`;
+}
+
 const elegidoDe = ({ documentos, elegido }: EdicionDeLiga) =>
   documentos.find((documento) => documento.referencia === elegido);
 

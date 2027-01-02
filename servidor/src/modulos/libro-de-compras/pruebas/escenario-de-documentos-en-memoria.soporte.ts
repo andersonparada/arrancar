@@ -1,3 +1,7 @@
+import type {
+  EstadoContableDeLaFecha,
+  PeriodosContables,
+} from '../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import { respaldosEnMemoria } from './dobles-de-respaldo.js';
 import type { ModulosActivosDeLaCuenta } from '../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import {
@@ -87,6 +91,28 @@ const solicitudBase = (cambios: Partial<SolicitudSinResolver>): SolicitudSinReso
   ...cambios,
 });
 
+/** Contabilidad en memoria: sin decir nada, no la hay y todo mes está abierto. */
+class PeriodosContablesEnMemoria implements PeriodosContables {
+  /** Con una fecha hay Contabilidad: todo lo anterior está cerrado y ése es el primer día abierto. */
+  abiertoDesde: string | null = null;
+
+  async estadoDe(_operador: unknown, fecha: string): Promise<EstadoContableDeLaFecha> {
+    const abierta = this.abiertoDesde === null || fecha >= this.abiertoDesde;
+    const sinContabilidad = this.abiertoDesde === null;
+    const primerDiaAbierto = sinContabilidad ? null : abierta ? fecha : this.abiertoDesde;
+    return { abierta, primerDiaAbierto, definitiva: false };
+  }
+}
+
+/** La fecha de inicio que da Contabilidad; `null` mientras no la tenga. */
+class InicioDeLaContabilidadEnMemoria {
+  desde: string | null = null;
+
+  async fecha(): Promise<string | null> {
+    return this.desde;
+  }
+}
+
 /** Todo lo que necesitan los casos de uso de documentos, con dobles en memoria y un proveedor sin NIT. */
 export function crearEscenario() {
   const proveedores = new ProveedoresEnMemoria();
@@ -126,6 +152,8 @@ export function crearEscenario() {
   const retenciones = new RetencionesDeUnDocumentoEnMemoria();
   const monedas = new MonedasEnMemoria();
   const tiposDeCambio = new TiposDeCambioEnMemoria();
+  const periodosContables = new PeriodosContablesEnMemoria();
+  const inicioDeLaContabilidad = new InicioDeLaContabilidadEnMemoria();
   const dependencias: DependenciasDelPreparador & {
     unidadDeTrabajo: UnidadDeTrabajoEnMemoria;
     repositorio: RepositorioDeDocumentos;
@@ -153,6 +181,8 @@ export function crearEscenario() {
     monedas,
     tiposDeCambio,
     control,
+    periodosContables,
+    inicioDeLaContabilidad,
     repositorio,
     completadorDeNit,
     completadorDeDpi,
@@ -184,6 +214,8 @@ export function crearEscenario() {
     retenciones,
     monedas,
     tiposDeCambio,
+    periodosContables,
+    inicioDeLaContabilidad,
     dependencias,
   };
 }

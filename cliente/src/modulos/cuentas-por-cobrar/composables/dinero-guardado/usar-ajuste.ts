@@ -30,7 +30,7 @@ function usarVentanaDeAjuste(alTerminar: () => unknown) {
 /** «Explicar la diferencia» de un conteo, con su pregunta antes de guardar. */
 export function usarAjuste(alTerminar: () => unknown) {
   const avisos = usarAvisos();
-  const { pagaDesdeLasDeudas } = usarPagoDesdeLasDeudas();
+  const { facturas } = usarPagoDesdeLasDeudas();
   const ventana = usarVentanaDeAjuste(alTerminar);
 
   async function guardar(): Promise<void> {
@@ -38,8 +38,7 @@ export function usarAjuste(alTerminar: () => unknown) {
     if (!actual) return;
     ventana.errores.value = erroresDeAjuste(ventana.edicion.value, actual);
     if (Object.keys(ventana.errores.value).length > 0) return;
-    const conDeudas = pagaDesdeLasDeudas();
-    const { cierraSiNo, ...pregunta } = preguntaDelAjuste(ventana.edicion.value, actual, conDeudas);
+    const { cierraSiNo, ...pregunta } = preguntaDelAjuste(ventana.edicion.value, actual, facturas());
     if (await avisos.confirmar(pregunta)) await ventana.guardar();
     else if (cierraSiNo) ventana.cerrar();
   }

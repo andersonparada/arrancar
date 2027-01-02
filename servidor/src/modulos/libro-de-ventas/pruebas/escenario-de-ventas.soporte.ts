@@ -1,3 +1,8 @@
+import type {
+  EstadoContableDeLaFecha,
+  PeriodosContables,
+} from '../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import {
   AuditoriaEnMemoria,
   PublicadorEventosEnMemoria,
@@ -57,6 +62,17 @@ export const CLIENTE = '44444444-4444-4444-8444-444444444444';
 export const CONCEPTO = '22222222-2222-4222-8222-222222222222';
 export const NIT_DEL_CLIENTE = '576937K';
 
+/** Contabilidad en memoria: sin decir nada, todo mes está abierto. */
+export class PeriodosContablesEnMemoria implements PeriodosContables {
+  /** Con una fecha, todo lo anterior está cerrado y ése es el primer día abierto. */
+  abiertoDesde: string | null = null;
+
+  async estadoDe(_operador: Operador, fecha: string): Promise<EstadoContableDeLaFecha> {
+    const abierta = this.abiertoDesde === null || fecha >= this.abiertoDesde;
+    return { abierta, primerDiaAbierto: abierta ? fecha : this.abiertoDesde, definitiva: false };
+  }
+}
+
 /** Todo lo que necesitan los casos de uso de documentos de venta, en memoria, con un cliente y un concepto dados de alta. */
 export function armarEscenarioDeVentas() {
   const operador = operadorDePrueba();
@@ -79,6 +95,7 @@ export function armarEscenarioDeVentas() {
     catalogos: new CatalogosEnMemoria(),
     historial: new HistorialFiscalEnMemoria(),
     control,
+    periodosContables: new PeriodosContablesEnMemoria(),
     configuracion: new ConfiguracionDeVentasEnMemoria(),
     empresa: new DatosDeLaEmpresaEnMemoria(),
     destinos: new DestinosEnMemoria(),
