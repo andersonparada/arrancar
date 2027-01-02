@@ -42,7 +42,8 @@ interface Dependencias extends DependenciasDeLiquidaciones {
 
 /**
  * «Reflejar anulación de la SAT» (`docs/modulos/diseno-ventas-y-caja.md` §24.8-A): el DTE ya está anulado en la SAT y su
- * destino (la cartera) está desactivado, así que el libro lo anula sin avisarle. Solo se acepta si la bandeja trae ese
+ * destino (la cartera) está desactivado, así que el libro lo anula sin contar con él. El aviso `documento_por_anular` sale
+ * como en la anulación normal: no llega al módulo apagado, pero sí a quien ligó el documento. Solo se acepta si la bandeja trae ese
  * DTE como anulado: la fecha es la de la SAT, nunca se presume. Es la **única excepción** a que un documento de un
  * destino inactivo no se anule. No toca venta, cargo ni existencias; deja `anulacion_pendiente_en_destino_en` para que
  * el destino lo resuelva al reactivarse (mientras tanto ese cargo no admite cobros).
@@ -82,6 +83,8 @@ export class ReflejarAnulacionDeLaSat {
     const fecha = await this.fechaValida(operador, ficha);
     const avisosDelPeriodo = await revisarElPeriodo(control, ficha.periodo);
     await exigirQueLasNotasSigaCabiendo(repositorio, guardado);
+    // Antes de anular, como en la anulación normal: así los candados se toman en el mismo orden.
+    await this.avisarPorAnular(operador, ficha, motivo);
     await this.anular(operador, ficha, { motivo, fecha });
     const contrapartida = await this.liquidar(operador, ficha);
     const avisos = await retencionesDeLasBajas.alAnular(operador, ficha, motivo);
@@ -92,6 +95,12 @@ export class ReflejarAnulacionDeLaSat {
       quedoDineroAFavor: false,
     };
     return { salida, contrapartida };
+  }
+
+  /** Sin exigir el destino activo: aquí está apagado y los demás módulos deben enterarse. */
+  private async avisarPorAnular(operador: Operador, ficha: DocumentoDeVentaFichaDto, motivo: string): Promise<void> {
+    const aviso = { documentoId: ficha.id, destino: ficha.destino, motivo };
+    await this.dependencias.destinos.avisarPorAnular(operador, aviso);
   }
 
   /** La misma regla que al anular a mano; lo cobrado de contado queda «por clasificar». */

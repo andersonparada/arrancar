@@ -11,8 +11,10 @@ export class ClaveDeIdempotenciaReutilizada extends RecursoDuplicado {
 
 /** El mismo rechazo del Libro de ventas, dicho antes de revisar lo que a la factura ya guardada no le hace falta. */
 export class FacturaYaRegistrada extends RecursoDuplicado {
-  constructor() {
-    super('Ese documento ya está registrado en esta empresa.');
+  override readonly codigo = 'documento_repetido';
+
+  constructor(documentoId: string) {
+    super('Ese documento ya está registrado en esta empresa.', { documentoId });
   }
 }
 

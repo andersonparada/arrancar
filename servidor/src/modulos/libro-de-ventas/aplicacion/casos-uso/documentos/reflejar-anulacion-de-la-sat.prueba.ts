@@ -33,7 +33,7 @@ const bandejaConLaAnulacion = (cambios = {}) =>
   );
 
 describe('reflejar la anulación de la SAT', () => {
-  it('anula con la fecha de la SAT, sin avisar a la cartera, la deja pendiente en el destino y la audita', async () => {
+  it('anula con la fecha de la SAT, avisa que se anula, la deja pendiente en el destino y la audita', async () => {
     const documento = await facturaConCarteraYModuloApagado();
     await bandejaConLaAnulacion();
 
@@ -44,7 +44,8 @@ describe('reflejar la anulación de la SAT', () => {
       anulacion: { causa: 'fel_anulada_en_la_sat', fecha: '2026-04-10' },
       anulacionPendienteEnDestinoEn: expect.any(String),
     });
-    expect(e.destinos.avisosDeBaja).toEqual([]);
+    // El mediador no lo entrega a la cartera apagada; sí a quien ligó el documento.
+    expect(e.destinos.avisosDeBaja).toEqual([expect.objectContaining({ aviso: 'anular', documentoId: documento.id })]);
     expect(e.auditoria.entradas).toEqual([
       expect.objectContaining({
         recurso: 'libro-de-ventas.documentos',

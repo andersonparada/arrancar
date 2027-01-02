@@ -225,7 +225,9 @@ describe('«Registrar su factura» de lo vendido sin concepto de ingreso', () =>
 
     expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(201);
     expect(repetida.cuerpo.error, JSON.stringify(repetida.cuerpo)).toMatchObject({
+      codigo: 'documento_repetido',
       mensaje: 'Ese documento ya está registrado en esta empresa.',
+      detalles: { documentoId: expect.any(String) },
     });
     expect(nueva.cuerpo.error.mensaje).toContain('pida al dueño que lo haga');
   });

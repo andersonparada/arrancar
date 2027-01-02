@@ -31,8 +31,9 @@ export class OrdenesDeFacturaEnMediador
     return mediador.enviar(operador, 'libro-de-ventas.tipos_de_factura', { fecha });
   }
 
-  async estaRegistrada(operador: Operador, autorizacion: string) {
-    return (await mediador.enviar(operador, 'libro-de-ventas.buscar_autorizacion', { autorizacion })) !== null;
+  async facturaConAutorizacion(operador: Operador, autorizacion: string) {
+    const factura = await mediador.enviar(operador, 'libro-de-ventas.buscar_autorizacion', { autorizacion });
+    return factura?.documentoId ?? null;
   }
 
   registrar(operador: Operador, factura: FacturaDeUnaVenta) {

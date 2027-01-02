@@ -52,7 +52,7 @@ describe('la venta y su factura anotada con «Registrar su factura»', () => {
     await ligada(a, venta.porCartera);
 
     expect(await ofrecidos(b, LIBRO)).not.toContain(factura.referencia);
-    await ocupado(b, factura);
+    expect(await ocupado(b, factura)).toContain('regístrelas como una sola');
     const ficha = await e.cuenta.propietario.get(`${VENTAS}/${a}`);
     expect(ficha.cuerpo.documentoLigado).toMatchObject({ factura: factura.numero });
   });
@@ -188,5 +188,8 @@ describe('lo que no quita la protección', () => {
       codigo: 'documento_de_venta_ya_ligado',
       mensaje: expect.stringMatching(/^El documento ya respalda otra venta de ganado\. .*Ventas y cobros/),
     });
+    // Quien ve las dos fincas sabe cuál es, y no se le manda a juntarlas: el sistema no deja.
+    const mensaje = await ocupado(b, porLibro(factura.referencia));
+    expect(mensaje).toMatch(/la venta de ganado [0-9/]+\. Ligue cada una de las dos a su propia venta/);
   });
 });
