@@ -758,15 +758,35 @@ sola finca.
 | `ligada_en`, `ligada_por` | timestamptz, uuid | sí | Con el documento |
 | `estado` + anulación completa | | | |
 
-**Un mismo respaldo (VISTA-96-E).** Un documento respalda una sola venta de ganado (la venta de ganado agrupa los animales
-que hagan falta). La venta de Ventas y cobros y su factura del Libro de ventas (la de su certificación, la de «Registrar su
-factura», la que cubre varias ventas o la del día) son el mismo respaldo: ligada una, las otras no se ofrecen ni se
-aceptan, y al desligar, anular la venta de ganado o anular la factura vuelven a quedar libres. Se mira al ligar y al
-ofrecer, no solo al guardar la liga, porque la factura puede registrarse después: Ganadería lee los documentos ocupados
-con `ganaderia.respaldos_de_las_ventas()` (también de fincas que quien liga no ve; migración `0040`) y pregunta
-`ganaderia.facturas_de_las_ventas` a Ventas y cobros, que contesta también apagado
-(`cuentas_por_cobrar.facturas_de_ventas`, migración `0099`). A dos ligas simultáneas las detiene el único de
-`factura_del_documento_id`.
+**Un mismo respaldo (VISTA-98-B; sustituye a VISTA-96-E).**
+
+> **Respuesta del representante del usuario (2027-01-02).** Una venta de Ventas y cobros respalda una sola venta de ganado. Una factura que cubre varias de esas ventas, o la del día, puede respaldar varias ventas de ganado, cada una ligada a una venta distinta. La factura ligada directamente desde el Libro de ventas se usa entera: respalda una sola venta de ganado y ocupa todas las ventas que cubre; y con una de sus ventas ligada, la factura ya no se puede ligar. Da lo mismo si la factura se registró antes o después de ligar. Ligar no crea ingreso. No es configurable, porque impide que una venta sin factura parezca facturada. Sustituye en esto a VISTA-96-E. Pendiente: una factura del Libro, o una sola venta de Ventas y cobros, que cubre ganado de dos fincas o animales con arete junto con cabezas de lote.
+
+Cómo se hace (arquitecto de datos, 2027-01-02):
+
+- **Choque** (`dominio/mismo-respaldo.ts`): dos respaldos chocan si son el mismo documento, o si uno es una factura del
+  Libro y el otro una venta que esa factura cubre. Compartir solo la factura no es choque y no hay cierre transitivo. Al
+  ligar se piden solo los pares del candidato (`ganaderia.facturas_de_las_ventas`, que Ventas y cobros contesta también
+  apagado); al ofrecer, el Libro excluye las facturas ligadas y las de las ventas ligadas, y Ventas y cobros, las ventas
+  ligadas y las que cubren las facturas ligadas desde el Libro. Las dos consultas no se juntan.
+- **Lo ocupado** se lee con `ganaderia.respaldos_de_las_ventas()` (también de fincas que quien liga no ve). La migración
+  `0041` quita `factura_del_documento_id`, `ventas_factura_unica` y `ventas_factura_con_documento`, y vuelve a crear la
+  función sin la factura. Se conserva `ventas_documento_unico`.
+- **Candado** `ganaderia.respaldos:<empresa>` (de transacción, en una sentencia propia y antes de cualquier lectura; la
+  empresa sale de `contextoEnCurso()`): exclusivo al ligar, desligar y anular la venta de ganado; compartido al marcar un
+  documento anulado. Registrar la factura o la venta de ganado y ofrecer documentos no lo toman.
+- **Orden de candados:** `ganaderia.respaldos` va antes que las filas de Ganadería. Con `contabilidad.contabilizar` no
+  hay un orden fijo: la anulación de una factura (o de una venta de Ventas y cobros) bloquea su documento, avisa (ahí
+  Ganadería toma el compartido) y toma el de contabilizar cuando publica un evento con partida. No hay espera cruzada
+  porque quien toma el exclusivo no contabiliza (ningún evento de venta de ganado tiene partida). Con el exclusivo tomado,
+  los otros módulos solo se leen, sin `for update` ni `for share`. Si algún día un evento de venta de ganado se
+  contabiliza, hay que fijar el orden entre los dos candados en ligar, desligar, anular y en las anulaciones que avisan.
+- **Aislamiento:** READ COMMITTED (una prueba lo comprueba; con REPEATABLE READ el candado no protegería).
+
+El rechazo (VISTA-98-C) solo sugiere anular las dos y registrarlas como una si son de la misma finca y de la misma forma
+(arete o cabezas de lote); si no, ligar cada una a su venta de Ventas y cobros, cuando ese módulo está activo. «Reflejar
+anulación de la SAT» avisa `libro-de-ventas.documento_por_anular` igual que la anulación normal, así la venta de ganado
+queda marcada aunque Ventas y cobros esté apagado.
 
 La liga se valida con una orden al módulo dueño (§9.1). **GP-7** decide si en vez de ligar después, Ganadería abre la venta
 prellenada en Ventas y cobros. `documento_anulado` boolean `default false` y `documento_anulado_en` timestamptz nulo: los

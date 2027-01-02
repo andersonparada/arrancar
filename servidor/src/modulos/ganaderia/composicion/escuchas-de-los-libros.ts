@@ -10,6 +10,7 @@ import {
   MarcarVentaConDocumentoAnulado,
   RechazarDocumentoLigadoAUnaCompra,
 } from '../aplicacion/casos-uso/documentos/escuchas-de-los-libros.js';
+import { CandadoDeRespaldosDrizzle } from '../infraestructura/persistencia/candado-de-respaldos.drizzle.js';
 import {
   ComprasLigadasAlLibroDrizzle,
   MarcadorDeDocumentosAnuladosDrizzle,
@@ -37,6 +38,7 @@ function escucharAlLibroDeCompras(unidadDeTrabajo: UnidadDeTrabajo): void {
 function escucharALosModulosDeVentas(unidadDeTrabajo: UnidadDeTrabajo): void {
   const marcar = new MarcarVentaConDocumentoAnulado({
     unidadDeTrabajo,
+    candado: new CandadoDeRespaldosDrizzle(),
     marcador: new MarcadorDeDocumentosAnuladosDrizzle(),
   });
   const delLibro = (aviso: { documentoId: string }, operador: Operador) =>

@@ -28,8 +28,10 @@ export class AnularVenta {
    * @throws CambioSinEfecto si ya estaba anulada; MotivoMuyCorto si el motivo no sirve.
    */
   ejecutar(operador: Operador, { ventaId, solicitud }: Anulacion): Promise<FichaDeVentaDto> {
-    const { unidadDeTrabajo, repositorio, auditoria, cierre } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, auditoria, cierre, candado } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      // Sin él, ligar a la vez podría devolverla a vigente con sus bajas ya anuladas.
+      await candado.tomarExclusivo();
       const venta = await ventaExistente(repositorio, ventaId);
       await cierre.exigirAbierto(venta.instantanea().fecha);
       if (venta.tieneDocumentoVigente())

@@ -15,6 +15,8 @@ import { ConsultasDePartidasPorOrigenDrizzle } from '../infraestructura/persiste
 import { ConsultasDeSaldosDrizzle } from '../infraestructura/persistencia/consultas-de-saldos.drizzle.js';
 import { ConsultasDelAuxiliarDrizzle } from '../infraestructura/persistencia/consultas-del-auxiliar.drizzle.js';
 import { ConsultasDelDiarioDrizzle } from '../infraestructura/persistencia/consultas-del-diario.drizzle.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 import { ResolutorDeEnlacesDrizzle } from '../infraestructura/persistencia/resolutor-de-enlaces.drizzle.js';
 import { SaldosDeLosModulosEnMediador } from '../infraestructura/saldos-de-los-modulos-en-mediador.js';
 
@@ -30,6 +32,7 @@ export function rutasDeReportes() {
     modulos: new SaldosDeLosModulosEnMediador(),
     enlaces: new ResolutorDeEnlacesDrizzle(),
     nombresDeEventos: catalogoDeReglasDeContabilizacion().nombres,
+    ...{ inicios: new RepositorioIniciosDrizzle(), cargaInicial: new CargaInicialEnMediador() },
   };
   return rutasReportes(
     new ReportesControlador({

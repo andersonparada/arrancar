@@ -28,6 +28,8 @@ export interface Origen {
    * «Registrar», así que falta confirmar lo que allí se confirma; `false` deja la ventana abierta.
    */
   responder: (respuesta: RespuestaSobreLasVentas, desdeElAviso: boolean) => Promise<unknown>;
+  /** Desde el aviso se contestó «ninguna»: lo que se hubiera elegido antes ya no va. */
+  descartar?: () => void;
 }
 
 interface Abierta {
@@ -134,12 +136,16 @@ function usarContestar(eleccion: Eleccion, origen: Origen) {
 
 function usarListaDeOtras(eleccion: Eleccion, origen: Origen) {
   const buscando = ref(false);
-  async function traer(factura: FacturaQuePregunta, conPregunta: boolean): Promise<void> {
+  async function traer(factura: FacturaQuePregunta, conPregunta: boolean, marcadas: string[] = []): Promise<void> {
     buscando.value = true;
     eleccion.error.value = null;
     try {
       const halladas = await origen.buscar();
-      eleccion.empezar({ paso: 'elegir', conPregunta, factura, halladas }, []);
+      const siguen = ligables(halladas.ventas).filter(({ ventaId }) => marcadas.includes(ventaId));
+      eleccion.empezar(
+        { paso: 'elegir', conPregunta, factura, halladas },
+        siguen.map(({ ventaId }) => ventaId),
+      );
     } catch (error) {
       eleccion.error.value = mensajeDe(error);
     } finally {
@@ -184,12 +190,33 @@ function abrirPregunta(eleccion: Eleccion, delDia: VentasDelDia) {
   };
 }
 
+/**
+ * Lo elegido desde el aviso que el servidor rechazó al registrar: se abre la lista con ello marcado y el motivo, para
+ * corregirlo.
+ */
+const corregirLoElegido =
+  (eleccion: Eleccion) =>
+  (abierta: Pick<Abierta, 'factura' | 'halladas'>, ids: string[], error: unknown): void => {
+    eleccion.empezar({ paso: 'elegir', conPregunta: false, ...abierta }, ids);
+    anotarRechazo(eleccion, error);
+  };
+
+/** «No»: si salió al registrar, es otra venta; abierta desde el aviso, se cierra sin nada elegido. */
+const decirQueNo =
+  (eleccion: Eleccion, origen: Origen, { contestar, cerrar }: ReturnType<typeof usarContestar>) =>
+  () => {
+    if (eleccion.abierta.value?.conPregunta) return contestar({ esOtraVenta: true });
+    origen.descartar?.();
+    cerrar();
+  };
+
 /** El estado de la ventana «¿Es la factura de la venta…?»: la pregunta, elegir otras, el día y el mes del impuesto. */
 export function usarPreguntaDeVenta(origen: Origen) {
   const eleccion = usarEleccion();
   const delDia = usarVentasDelDia((dia) => origen.buscar(dia));
   const { buscando, traer } = usarListaDeOtras(eleccion, origen);
-  const { enviando, contestar, cerrar } = usarContestar(eleccion, origen);
+  const contestacion = usarContestar(eleccion, origen);
+  const { enviando, contestar, cerrar } = contestacion;
   const { abierta, ids } = eleccion;
 
   return {
@@ -199,12 +226,13 @@ export function usarPreguntaDeVenta(origen: Origen) {
     buscando,
     enviando,
     preguntar: abrirPregunta(eleccion, delDia),
-    elegir: (factura: FacturaQuePregunta) => traer(factura, false),
+    elegir: (factura: FacturaQuePregunta, marcadas?: string[]) => traer(factura, false, marcadas),
+    corregir: corregirLoElegido(eleccion),
     elegirOtras: () => traer(abierta.value!.factura, true),
     elegirDelDia: () => (abierta.value = { ...abierta.value!, paso: 'elegirDia' }),
     volverAlDia: () => (delDia.volver(), (abierta.value = { ...abierta.value!, paso: 'dia' })),
     escoger: (ventaId: string) => (ids.value = [ventaId]),
-    no: () => (abierta.value?.conPregunta ? contestar({ esOtraVenta: true }) : cerrar()),
+    no: decirQueNo(eleccion, origen, contestacion),
     cerrar,
     marcar: (ventaId: string) => (ids.value = alternar(ids.value, ventaId)),
   };

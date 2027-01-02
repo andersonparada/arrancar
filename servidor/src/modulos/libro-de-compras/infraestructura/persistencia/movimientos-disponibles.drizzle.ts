@@ -8,6 +8,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-pagos.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import { conPagoEnCuentasPorPagar } from '../pagos-en-cuentas-por-pagar.js';
 import { avisoDelCheque } from '../../dominio/aviso-del-cheque.js';
 
 const MAXIMO = 100;
@@ -86,7 +87,11 @@ export class MovimientosDisponiblesDrizzle implements MovimientosDisponibles {
          and m.monto > ${aplicado} ${queCoincida(buscar)}
        order by m.fecha desc, m.id
        limit ${MAXIMO + 1}`);
-    const movimientos = (rows as unknown as Fila[]).map(conSuAviso);
-    return { movimientos: movimientos.slice(0, MAXIMO), hayMas: movimientos.length > MAXIMO };
+    const filas = rows as unknown as Fila[];
+    // Lo que ya paga en Cuentas por pagar no se ofrece, aunque la cuenta ya no lo use.
+    const ids = filas.map(({ id }) => id);
+    const ocupados = sentido === 'pago' ? await conPagoEnCuentasPorPagar(busqueda.operador, ids) : new Set<string>();
+    const movimientos = filas.filter(({ id }) => !ocupados.has(id)).map(conSuAviso);
+    return { movimientos: movimientos.slice(0, MAXIMO), hayMas: filas.length > MAXIMO };
   }
 }

@@ -49,18 +49,23 @@ describe('escucha del Libro de compras', () => {
 });
 
 describe('escucha de los libros de ventas', () => {
-  it('marca las ventas ligadas al documento anulado', async () => {
-    const marcadas: string[] = [];
+  it('toma el candado compartido y después marca las ventas ligadas al documento anulado', async () => {
+    const pasos: string[] = [];
     const marcador: MarcadorDeDocumentosAnulados = {
       marcar: async (modulo, documentoId) => {
-        marcadas.push(`${modulo}:${documentoId}`);
+        pasos.push(`${modulo}:${documentoId}`);
         return ['v-1'];
       },
     };
-    const caso = new MarcarVentaConDocumentoAnulado({ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), marcador });
+    const candado = {
+      tomarExclusivo: async () => void pasos.push('exclusivo'),
+      tomarCompartido: async () => void pasos.push('compartido'),
+    };
+    const unidadDeTrabajo = new UnidadDeTrabajoEnMemoria();
+    const caso = new MarcarVentaConDocumentoAnulado({ unidadDeTrabajo, candado, marcador });
 
     await caso.ejecutar(operador, { modulo: 'libro-de-ventas', documentoId: 'd-9' });
 
-    expect(marcadas).toEqual(['libro-de-ventas:d-9']);
+    expect(pasos).toEqual(['compartido', 'libro-de-ventas:d-9']);
   });
 });

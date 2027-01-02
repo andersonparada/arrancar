@@ -18,6 +18,25 @@ export class ComprasSinPagar extends ReglaDeNegocioInfringida {
   }
 }
 
+export class NotasDePagoSinLigar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'notas_de_pago_sin_ligar';
+  constructor(notas: number) {
+    const [que, comoSeLiga, sinCompra] =
+      notas === 1
+        ? ['1 nota de débito «Pago a proveedores» que no paga ninguna compra', 'líguela a su', 'que ligarle, cámbiele']
+        : [
+            `${notas} notas de débito «Pago a proveedores» que no pagan ninguna compra`,
+            'líguelas a su',
+            'que ligarles, cámbieles',
+          ];
+    const noTiene = notas === 1 ? 'Si no tiene compra' : 'Si no tienen compra';
+    super(
+      `Hay ${que}. Antes de apagar la opción, ${comoSeLiga} compra en el Libro de compras. ` +
+        `${noTiene} ${sinCompra} en Bancos el concepto a «Anticipo a proveedores».`,
+    );
+  }
+}
+
 export class FaltaContestarSiSePago extends DatoInvalido {
   readonly codigo = 'falta_contestar_si_se_pago';
   constructor() {

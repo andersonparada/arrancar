@@ -67,7 +67,7 @@ export class ConsultarOpcionesDePago {
     const { bancos, cuentasPorPagar } = await modulosDelPago.activos(operador);
     const lista =
       bancos && verMovimientos
-        ? await disponibles.listar({ sentido, buscar, proveedorId, conCuentasPorPagar: cuentasPorPagar })
+        ? await disponibles.listar({ operador, sentido, buscar, proveedorId, conCuentasPorPagar: cuentasPorPagar })
         : { movimientos: [], hayMas: false };
     return { ...lista, sinAccesoAlBanco: bancos && !verMovimientos };
   }

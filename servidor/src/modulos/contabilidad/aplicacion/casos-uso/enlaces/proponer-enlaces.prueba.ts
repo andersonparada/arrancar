@@ -85,4 +85,21 @@ describe('proponer los enlaces de fábrica que faltan', () => {
 
     expect(await proponer()).toEqual([]);
   });
+
+  it('«Pago a proveedores» va a 1.1.19 y, si «Pagos por aplicar» ya tiene otra cuenta, a esa misma', async () => {
+    await grupo('1', 'Activo');
+    await grupo('1.1', 'Activo corriente');
+    const detalle = { naturaleza: 'deudora', rubro: 'cuentas_por_cobrar', claseDeFlujo: 'operacion' } as const;
+    await e.crearDetalle(
+      solicitudDeCuenta({ ...detalle, codigo: '1.1.19', nombre: 'Anticipos a proveedores y pagos por aplicar' }),
+    );
+    const otra = await e.crearDetalle(solicitudDeCuenta({ ...detalle, codigo: '1.1.20', nombre: 'Otros anticipos' }));
+    const pago = { llave: 'pago', nombre: 'Pago a proveedores', activo: true };
+
+    expect(await proponer(undefined, [pago])).toEqual([expect.objectContaining({ cuentaCodigo: '1.1.19' })]);
+
+    await e.guardar.ejecutar(operador, { rol: 'pagos_por_aplicar', solicitud: { llave: null, cuentaId: otra.id } });
+
+    expect(await proponer(undefined, [pago])).toEqual([expect.objectContaining({ cuentaId: otra.id })]);
+  });
 });

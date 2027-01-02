@@ -68,13 +68,17 @@ export class LigasDrizzle implements RepositorioDeLigas {
   }
 
   async visibles(ventaIds: readonly string[]): Promise<Set<string>> {
-    if (ventaIds.length === 0) return new Set();
+    return new Set((await this.cajasDe(ventaIds)).keys());
+  }
+
+  async cajasDe(ventaIds: readonly string[]): Promise<Map<string, string>> {
+    if (ventaIds.length === 0) return new Map();
     const filas = await transaccionEnCurso()
-      .select({ id: ventas.id })
+      .select({ id: ventas.id, cajaId: ventas.cajaId })
       .from(ventas)
       // Un solo parámetro con el arreglo: PostgreSQL no admite más de 65,535 en una consulta.
       .where(sql`${ventas.id} = any(${sql.param([...ventaIds])}::uuid[])`);
-    return new Set(filas.map(({ id }) => id));
+    return new Map(filas.map(({ id, cajaId }) => [id, cajaId]));
   }
 
   async delDia(dia: string, limiteCentavos: number): Promise<FilaDelDia[]> {

@@ -10,13 +10,11 @@ import { ModulosDeOrigenEnModulosActivos } from '../modulos-de-origen-en-modulos
 
 type FilaConsultada = Parameters<typeof mapeadorDeMovimiento.aDto>[0];
 
-/** Si la empresa de la petición paga sus compras sin Cuentas por pagar: entonces «Pago a proveedores» no marca. */
+/** Si la empresa de la petición anota sus compras como pagadas: entonces «Pago a proveedores» no marca. */
 export type SinMarcaDeProveedores = () => Promise<boolean>;
 
 export const sinMarcaDeLaEmpresa: SinMarcaDeProveedores = () =>
-  new ModulosDeOrigenEnModulosActivos(new ModulosActivosDeLaCuentaEnRegistro()).pagaComprasSinCuentasPorPagar(
-    contextoEnCurso(),
-  );
+  new ModulosDeOrigenEnModulosActivos(new ModulosActivosDeLaCuentaEnRegistro()).pagaComprasEnElLibro(contextoEnCurso());
 
 /** Una nota que ya paga una factura del libro de compras no espera en Cuentas por pagar. */
 const pagaUnaCompra = (ligas: MovimientoDto['ligas'] | undefined): boolean =>

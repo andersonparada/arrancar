@@ -54,6 +54,22 @@ describe('«Venta con factura»', () => {
     expect(await regularizacionesDe(venta.id)).toEqual([{ vigente: true }]);
   });
 
+  it('si la venta ya lleva esta misma factura, dice que ya quedó registrada y no que lleva otra', async () => {
+    const venta = await unQuintal(e);
+    const pedido = alVender(venta.id);
+    const primera = await e.dueno.post(REGISTRAR_CON_FACTURA, pedido);
+    expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(201);
+
+    // Como al registrarla en la ficha de la venta, en otra pestaña: otra autorización, la misma serie y número.
+    const otraVez = await e.dueno.post(REGISTRAR_CON_FACTURA, { ...alVender(venta.id), numero: pedido.numero });
+
+    expect(otraVez.cuerpo.error, JSON.stringify(otraVez.cuerpo)).toMatchObject({
+      codigo: 'documento_repetido',
+      mensaje: expect.stringContaining(`${pedido.serie}-${pedido.numero} ya quedó registrada`),
+      detalles: { ventaId: venta.id },
+    });
+  });
+
   it.each(['fechaDelImpuesto', 'motivoDelImpuesto'])('sin ligar, rechaza %s diciéndolo', async (campo) => {
     const pedido = conFactura(e, { [campo]: campo === 'fechaDelImpuesto' ? HOY : 'Porque sí' });
 

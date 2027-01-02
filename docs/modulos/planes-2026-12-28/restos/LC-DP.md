@@ -1478,3 +1478,83 @@ Pendientes de LC-DP-11:
 - En el worktree quedó un enlace `.env` al del repositorio principal (ignorado por git), creado para generar migraciones y correr pruebas.
 - La suite completa la corre el coordinador al integrar.
 - La base de pruebas con prefijo t_lcdp11 queda para que la borre el coordinador.
+
+## VISTA-98 (2027-01-02): los pendientes contables de LC-DP-11, según el contador
+
+Reemplaza a los tres pendientes de LC-DP-11 (salvo el del navegador).
+
+- **Enlaces.** Las plantillas traen «Pago a proveedores» en 1.1.19 (no en 2.1.01), «Propuesta 10». La propuesta de
+  «Enlaces contables» ofrece la cuenta de «Pagos por aplicar» si la empresa ya eligió otra, con su advertencia. No se
+  cambia ningún enlace existente ni hay migración. La guía dice cómo reenlazar (partida del contador primero).
+- **Saldo de bodega.** Sin apertura armada no cuenta en el total de «Hechos sin partida»: va aparte
+  (`esperanLaApertura`). Armada sin Inventarios, se dice como faltante, también en la revisión del mes (pide motivo), y
+  «Volver a procesar al armar» no lo da por resuelto.
+- **Nota sin ligar.** La opción no se apaga con notas de débito «Pago a proveedores» sin ligar
+  (`notas_de_pago_sin_ligar`). Con la opción encendida la nota nunca se marca, ni con Cuentas por pagar (que no la
+  ofrece ni la liga, salvo la que ya tiene un pago suyo); el Libro de compras la ofrece salvo esa.
+
+Decisiones al programar:
+
+- Con Bancos apagado no se revisan las notas al apagar la opción (no habría dónde ligarlas ni reclasificarlas, y el
+  mensaje nombraría un módulo apagado).
+- «Restablecer» la opción pasa por la misma revisión (`restablecer-valor.ts` usa el mismo rastro).
+- El aviso del faltante dice «Enciéndalo» aunque Inventarios siga apagado: es la forma de corregirlo.
+- `esperanLaApertura` cuenta registros del saldo (también el de quitarlo).
+
+Pendientes:
+
+- El representante del usuario aprueba los textos de las reglas 2.4, 2.5, 2.7 y 3.2, y que apagar se bloquee en lugar de
+  avisar (se programó como recomienda el contador).
+- Antes de publicar: consultar si hay notas «Pago a proveedores» sin ligar en empresas con Cuentas por pagar activo cuya
+  partida no usó el rol `pagos_por_aplicar`.
+- No se programó: enlazar «Pago a proveedores de activo fijo» (sigue en 1.1.24, regla 1.3); bloquear por el cheque sin
+  ligar (no se marca, queda en 1.1.19); la nota que queda libre al quitar su pago con la opción ya apagada.
+- Sin prueba por API del recorrido completo hasta aplicar en Cuentas por pagar la nota reclasificada (regla 3.8 d), ni
+  de un saldo con fecha del inicio o posterior, o con error, en «Hechos sin partida».
+- Sin ver en el navegador.
+
+## VISTA-98: puntos bajos y lo que el contador dejó por confirmar (2027-01-02)
+
+- Los dos hallazgos eran el mismo y quedó corregido en su causa. `abiertosDeLaEmpresa` pide las notas con `enElLibro: false`, así que ya no lee la opción recién guardada en la misma transacción; los reportes y las listas siguen filtrando por la opción. La prueba nueva de `libro-de-compras-compras-pagadas-notas-sin-ligar.api.prueba.ts` marca una nota de débito sin aplicar y espera `cuentas_por_pagar_con_pendientes`. En ese escenario no hay facturas en Cuentas por pagar y la otra nota ya paga una compra, por lo que sin el arreglo el conteo daría cero y la prueba fallaría. Conclusión por lectura del código; no corrí pruebas.
+- Carrera poco probable (vista leyendo, sin reproducirla): `exigirMarcaPosible` lee la opción y `alCambiarLasComprasPagadas` cuenta las notas, y en lo que revisé no hay un candado común. Si alguien marca una nota en el mismo instante en que soporte enciende o apaga la opción, la nota podría quedar del lado equivocado. Basta con anotarlo.
+- `movimientos-disponibles.drizzle.ts` quita los movimientos ya pagados en Cuentas por pagar después de aplicar el límite de 101 filas. La lista puede mostrar menos de 100 con `hayMas` en verdadero. Es solo de presentación: no esconde el dato ni permite un pago doble.
+- Resueltos los dos hallazgos medios (son el mismo defecto), comprobado leyendo el código, sin correr pruebas. En /home/aparada/proyectos/arrancar/.claude/worktrees/wf_cf98188f-55b-4/servidor/src/modulos/cuentas-por-pagar/infraestructura/persistencia/abiertos-de-la-empresa.drizzle.ts, `abiertosDeLaEmpresa` pasa `enElLibro: false`, así que el freno al encender ya no lee el valor recién guardado. Los reportes siguen leyendo la opción. `abiertos_de_la_empresa` solo lo pregunta el cambio de la opción, de modo que no altera otra lectura.
+- La prueba nueva sí fallaría sin el arreglo: servidor/src/pruebas-api/libro-de-compras-compras-pagadas-notas-sin-ligar.api.prueba.ts, «marcada para Cuentas por pagar y sin aplicar, impide volver a encender la opción». En ese escenario no hay documentos en Cuentas por pagar y la primera nota ya paga una compra; lo único abierto es la nota marcada. La prueba solo comprueba el código del error, no la cantidad.
+- Sigue sin prueba por API el recorrido completo de la regla 3.8 d: nota reclasificada a «Anticipo a proveedores», marcada y aplicada en Cuentas por pagar, con el concepto en 1.1.19 y en 2.1.01. Está anotado en docs/modulos/planes-2026-12-28/restos/LC-DP.md.
+- Regla 2.9: faltan pruebas por API de un saldo de bodega con error, o con fecha igual o posterior al inicio, en «Hechos sin partida». En el código la condición es correcta: el hecho `con_error` no se aparta y solo se aparta la fecha anterior al inicio. También está anotado en LC-DP.md.
+- Antes de publicar: consultar si hay notas «Pago a proveedores» sin ligar en empresas con Cuentas por pagar activo cuya partida no usó `pagos_por_aplicar`. El representante del usuario debe aprobar los textos 2.4, 2.5, 2.7 y 3.2, y que apagar la opción se bloquee en lugar de solo avisar.
+- Supuesto: ninguna empresa real hizo ya el cambio de «Compras ya pagadas» a Cuentas por pagar. Antes de publicar, consultar si hay notas «Pago a proveedores» sin ligar en empresas con Cuentas por pagar activo cuya partida no usó el rol `pagos_por_aplicar`.
+- Supuesto: «restablecer» la opción pasa por la misma revisión que apagarla. No lo comprobé.
+- Supuesto: cambiar el concepto de una nota de un mes conciliado o contable cerrado funciona como salida de la regla 3.2. Vi que la conciliación no lo impide en las acciones ofrecidas; no seguí el caso del mes contable cerrado.
+- Supuesto: si «Anticipo a proveedores» está inactivo o renombrado en la empresa, sirve otro concepto enlazado a 1.1.19. Programación decide si el mensaje debe decirlo.
+- Caso raro sin resolver: con la opción ya apagada, alguien quita el pago de una compra y su nota queda libre y marcada. Con el concepto en la misma cuenta de `pagos_por_aplicar` no duplica; con 2.1.01 sí, y lo corrige el contador. Recomiendo solo anotarlo.
+- Un cheque «Pago a proveedores» sin ligar no se marca ni se aplica en Cuentas por pagar, así que no duplica por esta vía. Queda en 1.1.19 hasta que el contador lo explique. No lo incluí en el bloqueo.
+- Para el representante del usuario: aprobar los textos de 2.4, 2.5, 2.7 y 3.2, y que apagar la opción se bloquee en lugar de solo avisar. Recomiendo bloquear, igual que ya se hace al encenderla.
+- Para arquitecto-de-datos o seguridad: la regla 3.1 lee notas de Bancos y pagos de Cuentas por pagar desde el Libro de compras. Este módulo ya lee tablas de Bancos; lo de Cuentas por pagar debe preguntarse por el mediador, también con ese módulo apagado.
+- La cita del párrafo 2.52 viene de resultados de búsqueda que reproducen el texto, y el art. 368 se vio solo en fragmento. Ninguna regla de programación depende de ellos.
+
+## VISTA-98-B: la respuesta sobre los textos de VISTA-98 (2027-01-02)
+
+> **Respuesta del representante del usuario (2027-01-02).**
+> 1. Apagar «Compras ya pagadas» se bloquea con notas de débito «Pago a proveedores» sin ligar. Es un control de dinero, igual que el de facturas sin pagar, y no lleva opción por empresa. Se aprueban también las decisiones sobre Bancos apagado, «Restablecer» y los cheques sin ligar.
+> 2. `notas_de_pago_sin_ligar` dice dónde se hace cada cosa: se liga en el Libro de compras y el concepto se cambia en Bancos.
+> 3. Saldo de bodega que espera la apertura: con la carga abierta, el texto queda igual. Con la carga cerrada manda a «Inicio de la contabilidad», con «Armar las aperturas», y si no se puede, a «Enlaces contables».
+> 4. Faltante por Inventarios apagado: se quita «Enciéndalo». Se pide a soporte que lo active si sigue apagado, y se reabre y cierra la carga inicial. Si no se puede reabrir, el contador hace la partida. Nunca las dos cosas.
+> 5. Se corrige «lígela» por «líguela» en el error de Bancos.
+>
+> Reemplaza la decisión «El aviso del faltante dice «Enciéndalo» aunque Inventarios siga apagado» y cierra el pendiente de aprobación de los textos.
+
+Programado en VISTA-98-B. La prueba `contabilidad-saldo-de-bodega-antes-de-contabilidad.api.prueba.ts` comprueba que,
+con la apertura armada sin Inventarios, activarlo y reabrir y cerrar la carga inicial mete el saldo y quita el aviso.
+
+Anotado sin programar:
+
+- ~~Comprobar que a una nota de un mes contable cerrado se le puede cambiar el concepto a «Anticipo a proveedores».~~
+  Comprobado en VISTA-98-C: sí se puede, también conciliada; la partida de la reclasificación cae en un mes abierto y la
+  opción se apaga (`libro-de-compras-compras-pagadas-nota-de-mes-cerrado.api.prueba.ts`). Solo se probó dentro del mismo
+  año.
+- Contador: si él hace la partida a mano, el aviso del faltante sigue saliendo y pidiendo motivo cada mes, porque solo
+  mira cómo se armó la apertura. Decir si basta el motivo o conviene poder darlo por atendido.
+- Ver los cuatro avisos en el navegador, también en celular (el del faltante es largo).
+- Antes de publicar: la consulta ya anotada sobre notas «Pago a proveedores» sin ligar en empresas con Cuentas por pagar
+  activo.

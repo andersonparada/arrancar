@@ -61,7 +61,7 @@ export function detallesDeDesglose(nota: Pick<Movimiento, 'desglose' | 'moneda'>
   }));
 }
 
-/** La casilla «Para Cuentas por pagar» solo sale al registrar una nota de débito con el módulo activo. */
+/** La casilla «Para Cuentas por pagar» solo sale al registrar una nota de débito que pueda marcarse. */
 export const ofreceCasillaDeMarca = (edicion: Pick<EdicionDeNota, 'id' | 'tipo'>, activo: boolean): boolean =>
   activo && edicion.id === null && edicion.tipo === 'debito';
 

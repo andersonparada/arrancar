@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { proveedoresEnCuentasPorPagar } from '../conceptos/compras-pagadas-en-el-libro';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiConceptos, type Concepto } from '../../servicios/conceptos.api';
@@ -28,7 +29,7 @@ export function usarConceptosDelPosfechado() {
   const opciones = computed(() =>
     opcionesDeConceptoDeCheque(
       liberarReservados(conceptos.value, sesion.moduloActivo),
-      sesion.moduloActivo('cuentas-por-pagar'),
+      proveedoresEnCuentasPorPagar(sesion),
     ),
   );
   return { opciones, cargar };

@@ -42,6 +42,14 @@ describe('«Falta decir qué se vendió»', () => {
     expect(faltaDeConceptos(productos, elegidosAlAbrir(productos))).toBe('Diga el concepto de ingreso de «Maíz».');
   });
 
+  it('sin ningún concepto que elegir no pide elegirlo', () => {
+    const productos = [producto({ propuestoId: null, conceptos: [] })];
+
+    expect(faltaDeConceptos(productos, elegidosAlAbrir(productos))).toBe(
+      'No hay un concepto de ingreso que elegir para «Maíz».',
+    );
+  });
+
   it('al volver a traer la lista conserva lo elegido que todavía se ofrece', () => {
     const maiz = producto({ propuestoId: null });
     const sacos = producto({ productoId: 'p2', propuestoId: 'c1', conceptos: [producto().conceptos[0]!] });

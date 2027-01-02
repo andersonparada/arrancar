@@ -272,3 +272,165 @@ Hecho lo de arriba. Texto **decidido por el coordinador**, solo en la ficha: «E
 - Revisar si el dueño quiere que una factura del día que cubre varias ventas pueda respaldar más de una venta de ganado; hoy sirve a una sola.
 - En «Venta con factura» con un producto sin concepto, si se contesta «es otra venta», el servidor rechaza y pide asignar el concepto.
 - La tarjeta de ganado dice una sola factura por venta.
+
+## La factura de varias ventas (2027-01-02): programada en VISTA-98-B
+
+> **Respuesta del representante del usuario (2027-01-02).** Una venta de Ventas y cobros respalda una sola venta de ganado. Una factura que cubre varias de esas ventas, o la del día, puede respaldar varias ventas de ganado, cada una ligada a una venta distinta. La factura ligada directamente desde el Libro de ventas se usa entera: respalda una sola venta de ganado y ocupa todas las ventas que cubre; y con una de sus ventas ligada, la factura ya no se puede ligar. Da lo mismo si la factura se registró antes o después de ligar. Ligar no crea ingreso. No es configurable, porque impide que una venta sin factura parezca facturada. Sustituye en esto a VISTA-96-E. Pendiente: una factura del Libro, o una sola venta de Ventas y cobros, que cubre ganado de dos fincas o animales con arete junto con cabezas de lote.
+
+Antes de VISTA-98-B el código seguía la regla de VISTA-96-E (la factura que cubre varias ventas servía a una sola venta de ganado) y el
+resultado dependía del orden.
+
+Reglas (programadas):
+
+1. Una venta de Ventas y cobros respalda como máximo una venta de ganado vigente.
+2. Dos ventas distintas cubiertas por la misma factura (de varias ventas o del día) pueden respaldar dos ventas de ganado: se ofrecen y se aceptan.
+3. La factura ligada desde el Libro de ventas respalda una sola venta de ganado y deja ocupadas las ventas que cubre.
+4. Ligada cualquiera de sus ventas, la factura no se ofrece ni se acepta; las demás ventas siguen libres.
+5. Dos respaldos chocan si el documento ligado es el mismo, o uno es la factura o una venta que la factura del otro cubre. Compartir solo la factura no es choque.
+6. El resultado es el mismo si la factura se registra antes o después de ligar.
+7. Desligar, anular la venta de ganado o anular la factura liberan lo mismo que hoy; las ligas hechas no se tocan.
+8. El único `ventas_factura_unica` se quita con una migración nueva y lo sustituye un candado por empresa al ligar, que revisa después de tomarlo (cierra también la carrera de tres personas). El único del documento se conserva. La forma, con `arquitecto-de-datos`.
+9. La tarjeta y la ficha muestran el número y el total de la venta ligada y, aparte, el número de su factura; nunca el total de la factura como si fuera de esa venta.
+10. Rechazo, si se ve la otra venta: «El documento ya respalda la venta de ganado 3/2027. Si cubre las dos y los animales son de la misma finca, desligue y anule las dos ventas de ganado y regístrelas como una sola. Si cada una tiene su venta en Ventas y cobros, ligue esa». Si no se ve, «otra venta de ganado». Ventas y cobros solo se nombra si está activo.
+11. Pruebas: cambiar «ligada una de sus ventas, ni la factura ni la otra» (la otra sí, la factura no); conservar «ligada la factura, ninguna de sus ventas»; agregar ligar antes y después de la factura, dos personas con dos ventas de la misma factura (entran las dos) y una con la factura y otra con una venta (entra una).
+
+### Opinión del experto ganadero (2027-01-02), anotada sin programar
+
+Veredicto: la regla es correcta, con ajustes. No hay cifras publicadas; las frecuencias son su opinión: lo normal es una
+venta, una finca y una factura; es poco común una factura con reses de dos fincas o con arete y cabezas de lote (esto
+último, algo más probable en una finca a medio aretear).
+
+- Una venta de ganado sale de una sola finca y lleva animales con arete **o** cabezas de lote: una carga mixta siempre
+  son dos ventas de ganado. Conviene conservar una venta de ganado por finca, porque el origen importa para la guía.
+- **Corregido en VISTA-98-C** (era «por corregir»): el mensaje de la regla 10 manda a anular las dos y registrarlas como una si son de
+  la misma finca, pero con arete y cabezas el sistema no deja juntarlas y la persona quedaría trabada después de anular.
+  Sugerir juntarlas solo si son de la misma finca **y** las dos por arete o las dos por cabezas; si no, ligar cada una a
+  su propia venta de Ventas y cobros (si el módulo está activo).
+- Pendiente ampliado: una factura del Libro, o una sola venta de Ventas y cobros, que cubre dos fincas o arete con
+  cabezas.
+- Guía de uso, mientras tanto: antes de facturar, anotar en Ventas y cobros una venta por finca y por forma (arete o
+  cabezas), y luego una factura que las cubra. No ligar un documento ajeno ni inventar una venta para quitar el aviso; si
+  la factura ya se registró entera, ligarla a una venta y escribir su número en las observaciones de la otra.
+- Deja de poder esperar si el primer cliente tiene dos o más fincas y factura junto, o vende juntas reses por arete y por
+  cabezas, sobre todo sin Ventas y cobros. Cuando toque: ligar por línea de la factura, con reparto de cabezas si trae un
+  solo renglón, sin pasar del total facturado.
+
+Por confirmar: preguntar al primer cliente si tiene más de una finca y factura junto, si vende juntas reses con arete y
+por cabeza, si su factura lleva un renglón por grupo o uno solo, y si usará Ventas y cobros; el texto oficial de los
+Acuerdos Ministeriales 119-2026 y 120-2026 (guía con un solo establecimiento de origen); con el contador, si una factura
+por ganado de dos fincas necesita algún detalle por establecimiento; si conviene juntar dos ventas de ganado sin anular;
+y ver en el navegador, a 390 px, claro y oscuro, la lista de documentos para ligar, el mensaje, dos tarjetas con la misma
+factura y la factura de varias ventas elegidas a mano («Elegir otras ventas»).
+
+Pendientes técnicos: comprobar READ COMMITTED en una instalación real; y, visto leyendo el código sin reproducirlo,
+`reflejar-anulacion-de-la-sat.ts` (Libro de ventas) anula una factura con Ventas y cobros apagado sin enviar
+`documento_por_anular`, así que la venta de ganado ligada no queda marcada «documento anulado».
+
+## VISTA-98: rendimiento de la lista y la ficha de ventas de ganado
+
+El punto de «cada venta con documento ligado hace 4 consultas» quedó resuelto en VISTA-96-B y se volvió a comprobar: los
+documentos se piden juntos (una pregunta, que lee los módulos de la cuenta una vez; una consulta por módulo dueño) y los
+permisos de montos se leen una sola vez (`documento-ligado.prueba.ts`). No se cambió código.
+
+## Vista en el navegador de VISTA-96-D y E (2027-01-02)
+
+Funciona; cifras y partidas correctas. Tres detalles bajos, **corregidos en VISTA-98-B** (sin ver en el navegador):
+el rechazo del concepto dice «asígneselo en Productos o pida al dueño que lo haga»; una factura ya registrada se dice
+antes de revisar los conceptos; y sin conceptos que elegir, bajo el botón ya no se pide elegir uno.
+
+- **Baja.** «Venta con factura» con un producto sin concepto deja el botón «Registrar la venta» habilitado aunque la factura no pueda ser de ninguna venta anotada. El servidor la rechaza con «El producto «Flete al pueblo» no tiene concepto de ingreso: asígnele uno», y Oficina no tiene permiso para editar productos. Se esperaba el botón deshabilitado, o «pida al dueño que se lo asigne». La causa es que el cliente lo habilita con cualquier venta sin factura del cliente o sin cliente (usar-liga-de-la-venta.ts, `hayAlguna`). El pendiente ya anotado solo cubre el caso de contestar «No, es otra venta»; aquí no sale ninguna pregunta. _Pasos:_ 1. Como Oficina, con un producto sin concepto y ventas anteriores sin factura, abrir «Venta con factura». 2. Escribir una factura de Q 999.00 con ese producto y elegir el cliente Colegio Vereda. 3. El botón está habilitado; pulsar «Registrar la venta» y confirmar. 4. No hay pregunta, sale el rechazo. Captura vcf-999b.png.
+- **Baja.** Si se sigue el enlace «Abrir la venta» y se registra allí la factura, al volver a la primera pestaña e intentar de nuevo el mensaje dice «El producto no tiene concepto de ingreso: asígnele uno». No dice que la factura ya quedó registrada, y quien lo lee puede creer que no se guardó. Con el producto ya con concepto, el mismo intento sí dice «Ese documento ya está registrado en esta empresa». No se duplicó nada. _Pasos:_ 1. Como Oficina, vender un flete sin concepto. 2. En «Venta con factura», escribir la factura A1B2-950 con el mismo total, contestar «Sí, es la misma venta» y pulsar «Abrir la venta en otra pestaña». 3. Allí, «Registrar su factura» con A1B2-950. 4. Volver a la primera pestaña, cerrar la pregunta o contestar «No», y pulsar «Registrar la venta».
+- **Baja.** Cuando no hay ningún concepto activo, «Registrar su factura» explica «No hay conceptos de ingreso para servicios…», pero bajo el botón deshabilitado sigue diciendo «Diga el concepto de ingreso de «Flete al pueblo».», que no se puede hacer. En el caso del concepto inactivo esa línea sí es correcta («Falta reactivar el concepto»). _Pasos:_ 1. Inactivar los tres conceptos de servicio. 2. Abrir «Registrar su factura» en una venta de un servicio hecha sin concepto. Captura ninguno-md.png.
+
+Sin probar:
+
+- Factura nacida de la certificación FEL de la venta (no hay certificador); solo probé «Registrar su factura» y la factura del día.
+- Factura de varias ventas elegidas a mano («Elegir otras ventas») ligada a ganado. La variante de varias ventas que probé fue la factura del día.
+- El aviso «S.A.» en «Ya se pagó» y en «aclarar» en esta ronda; solo lo vi al registrar y al corregir.
+- Ligas simultáneas, la liga con Ventas y cobros apagado y la venta de ganado de una finca que el usuario no ve.
+- VISTA-96-D: conservar lo elegido cuando el servidor rechaza un concepto con la ventana abierta, y el aviso «Cambió el proveedor» al cambiar de proveedor con un cheque elegido.
+- Exportar e imprimir. No eran parte de estos cambios.
+- Cada caso en las cuatro combinaciones de tamaño y tema; las repartí entre los casos.
+- No juzgado, fuera de este alcance: en régimen general, una «Venta con factura» de Q 224.00 se registró como venta nueva sin preguntar, habiendo dos ventas de Q 112.00 sin factura y sin cliente del mismo día. La factura del día solo aplica a pequeño contribuyente y no revisé si el diseño lo quiere así.
+- Ya anotado como pendiente y visto igual: al abrir «Corregir el pago», el cheque que el pago ya tiene no trae aviso aunque esté a nombre de otro.
+
+Por confirmar de la factura que cubre varias ventas:
+
+- Con `experto-ganadero`: qué tan frecuente es que una sola factura cubra reses de dos fincas, o animales con arete junto con cabezas de lote. Si es común, diseñar la liga por línea de la factura del Libro, como en compras; mientras tanto queda pendiente.
+- Con `arquitecto-de-datos`: la forma del candado por empresa y la migración que quita `ventas_factura_unica`.
+- Juntar dos ventas de ganado ya registradas exige anularlas; si su fecha está dentro del cierre de Ganadería, antes hay que reabrirlo. Ver en la práctica si conviene una acción para juntarlas sin anular.
+- Ver en el navegador, a 390 px y en claro y oscuro: la lista de documentos para ligar, el mensaje nuevo y dos tarjetas con la misma factura.
+
+## VISTA-98-B: puntos bajos y por confirmar (2027-01-02)
+
+- `FacturaYaRegistrada` (servidor/src/modulos/cuentas-por-cobrar/aplicacion/errores-de-ventas.ts) dice el mismo texto que el rechazo del Libro, pero responde con el código genérico `duplicado` y sin `detalles.documentoId`, mientras el Libro da `documento_repetido` con el id. En «Venta con factura» no encontré ninguna pantalla que lo use hoy, pero el mismo problema sale con dos códigos según el momento. Conviene igualar el código.
+- El mensaje de `documentoYaLigado` (servidor/src/modulos/ganaderia/dominio/errores-de-salidas.ts) manda a desligar y anular las dos ventas de ganado si son de la misma finca. Si una es por arete y la otra por cabezas de lote, el sistema no deja juntarlas y la persona queda trabada después de anular. Ya está anotado en QA-21-FINCA.md; conviene corregir el texto pronto.
+- El candado es uno por empresa: si alguien tarda más de 5 segundos ligando o anulando una venta de ganado grande, los demás que ligan, desligan o anulan, y también quien anula una factura o una venta de Ventas y cobros, reciben el rechazo por espera (`lock_timeout`) y deben repetir. No se pierde nada; es poco probable con el uso de una finca.
+- El orden escrito en los documentos («módulos de ventas, contabilizar, respaldos») no es el que sigue la anulación de una factura: el aviso `documento_por_anular` toma el candado compartido de respaldos antes de publicar el evento que se contabiliza. No hay traba hoy, porque quien tiene el exclusivo no pide el de contabilizar (Contabilidad no atiende eventos de Ganadería) y los compartidos no chocan entre sí. Conviene corregir el comentario de candado-de-respaldos.ts y el diseño para que nadie se apoye en un orden que no se cumple.
+- `reflejar-anulacion-de-la-sat.ts` (Libro de ventas) anula una factura con Ventas y cobros apagado sin enviar `documento_por_anular`: la venta de ganado ligada no queda marcada «documento anulado». Es anterior a esta rama y ya está anotado como pendiente.
+- La base ya no respalda el choque entre una venta y su factura: con `ventas_factura_unica` quitado, esa regla depende solo de que todo el que ligue tome el candado. Hoy lo toman ligar, desligar y anular; una ruta nueva que escriba la liga tendrá que tomarlo también. `ventas_documento_unico` sigue protegiendo el mismo documento dos veces.
+- Las pruebas de dos personas con `Promise.all` en ganaderia-salidas-venta-y-su-factura.api.prueba.ts no fijan el orden, así que podrían pasar por casualidad sin el candado. Las de ganaderia-salidas-respaldos-a-la-vez.api.prueba.ts sí lo fijan con la fila retenida y, leyendo el código, fallarían sin el cambio (no las corrí).
+- Programación: comprobar con una prueba que, con la apertura armada sin Inventarios, activarlo y reabrir y cerrar la carga inicial mete el saldo de bodega y quita el aviso. Lo deduje leyendo el código.
+- Programación: comprobar que a una nota de un mes contable cerrado se le puede cambiar el concepto a «Anticipo a proveedores». Si no se puede y tampoco tiene compra, la opción no se podría apagar.
+- Contador: si él hace la partida a mano, el aviso del faltante parece seguir saliendo y pidiendo motivo cada mes, porque solo mira cómo se armó la apertura. Decir si basta el motivo o conviene poder darlo por atendido.
+- Ver los cuatro avisos en el navegador, también en celular: el del faltante es largo.
+- Antes de publicar: la consulta ya anotada en LC-DP.md sobre notas «Pago a proveedores» sin ligar en empresas con Cuentas por pagar activo.
+- Frecuencia real: no hay cifra publicada encontrada; lo dicho es opinión. Preguntar al primer cliente: ¿tiene más de una finca y factura junto?, ¿vende en la misma carga reses con arete y reses por cabeza?, ¿su factura lleva un renglón por grupo o uno solo por el total?, ¿usará Ventas y cobros o solo el Libro?
+- Texto oficial de los Acuerdos Ministeriales 119-2026 y 120-2026: si la guía admite un solo establecimiento de origen y desde cuándo obliga al productor. Solo se leyó la nota de prensa.
+- Dato de AGN de 34,357 bovinos identificados en 2025: visto solo en el resumen del buscador.
+- Con contador-guatemala: si una sola factura por ganado de dos fincas de la misma empresa necesita algún detalle por establecimiento.
+- Ver en el navegador la factura de varias ventas elegidas a mano («Elegir otras ventas») ligada a ganado; QA-21-FINCA.md dice que no se ha probado, y es el camino que se recomienda mientras tanto.
+- La base de producción: el nivel READ COMMITTED se comprobó en el código, en `infra/` y en la base de desarrollo, no en una instalación real.
+- El número `0041`: no está usado en los worktrees de esta máquina, pero hay que revisarlo otra vez al programar.
+- Hueco encontrado fuera de este encargo: `reflejar-anulacion-de-la-sat.ts` (libro-de-ventas) anula una factura con Ventas y cobros apagado sin enviar `documento_por_anular`. La venta de ganado ligada a esa factura no queda marcada «documento anulado». Se dedujo leyendo el código, sin reproducirlo; conviene anotarlo como pendiente aparte.
+- El error de ligar mientras se anula la misma venta de ganado (puede volver a quedar vigente) también se dedujo del código; la prueba del paso 1 debe reproducirlo antes de corregirlo.
+- Con `experto-ganadero`, ya anotado: si es común una sola factura del Libro por reses de dos fincas. Este diseño no lo resuelve; pediría ligar por línea de la factura.
+
+## Vista en el navegador de VISTA-98 (2027-01-02)
+
+Funciona; cifras y partidas cuadran a mano. Cuatro detalles bajos, **corregidos en VISTA-98-D** (sin ver en el navegador):
+
+- **Baja.** En 'Venta con factura', si las ventas se eligen desde el aviso (sin haber pulsado 'Registrar la venta'), el botón 'Usar las elegidas' registra la factura de inmediato, sin confirmación. La anota para el IVA y lleva al comprobante. El otro botón de la misma ventana dice 'Ninguna: volver al formulario', así que se espera que el primero también vuelva al formulario o que se pida confirmar, como hace 'Registrar la venta'. Deshacerlo exige anular el registro. _Pasos:_ 1. Como Oficina (390 px), abrir 'Venta con factura' y llenar A1B2-942 por Q 179.20 con dos renglones. 2. Elegir el cliente Herrería Platanar, que tiene ventas sin factura. 3. Pulsar 'Elegir las ventas' en el aviso 'Este cliente tiene 16 ventas sin factura'. 4. Marcar CV-000100 y CV-000101 y pulsar 'Usar las elegidas'. Esperado: confirmar antes de registrar. Obtenido: la factura queda registrada y se abre el comprobante de CV-000101.
+- **Baja.** 'Elegir las ventas de la factura' deja marcar dos ventas sin cliente, muestra 'Suma ... (cuadra)' y habilita 'Usar las elegidas'; solo después se rechaza con 'Sin cliente solo se puede ligar una venta por factura'. El encabezado dice 'Sin cliente, una sola', pero las filas no dicen qué ventas no tienen cliente y se mezclan con las del cliente. _Pasos:_ 1. Vender dos veces a 'Cliente de mostrador' (Q 112.00 y Q 67.20). 2. En 'Venta con factura', factura por Q 179.20 con cliente Herrería Platanar. 3. 'Elegir las ventas', marcar CV-000097 y CV-000098 y 'Usar las elegidas'. Obtenido: POST /api/cuentas-por-cobrar/ventas/con-factura responde 422 venta_no_se_puede_ligar. Capturas vcf-elegidas-390c.png y vcf-con-elegidas-390c.png.
+- **Baja.** Tras registrar la factura desde 'Abrir la venta en otra pestaña', al volver y pulsar 'Sí, es la misma venta' se lee 'La venta n.º CV-000099 no se puede ligar: ya está ligada a otra factura'. Es la misma factura que se está escribiendo, no otra. Quien lo lee puede creer que quedó con una factura equivocada. Con 'No, es otra venta' sí dice 'Ese documento ya está registrado en esta empresa'. _Pasos:_ 1. Como Oficina, vender un flete sin concepto (CV-000099, Q 224.00). 2. En 'Venta con factura', escribir A1B2-960 por Q 224.00 con ese producto, registrar y contestar 'Sí, es la misma venta'. 3. 'Abrir la venta en otra pestaña' y allí 'Registrar su factura' con A1B2-960. 4. Volver a la primera pestaña y pulsar otra vez 'Sí, es la misma venta'.
+- **Baja.** Con la apertura armada sin Inventarios, 'Hechos sin partida' muestra el mismo saldo dos veces: el aviso del faltante y '1 caso sin partida: Inventarios · saldo inicial registrado, Sin procesar, 02/01/2027'. Al pulsar 'Volver a procesar' el caso desaparece ('0 entraron, 0 siguen con error y 1 es anterior al inicio') y queda solo el aviso, que no menciona ese botón. No genera partida ni duplica, pero confunde: parece una tercera forma de resolverlo. _Pasos:_ 1. Cuenta con Inventarios y Contabilidad, saldo inicial de bodega (10 por Q 500.00) y contabilidad iniciada. 2. Soporte apaga Inventarios; cerrar la carga inicial; encender Inventarios. 3. Abrir 'Hechos sin partida' y 'Ver reporte'. 4. Pulsar 'Volver a procesar'. Captura hechos-b3-faltante-390c.png.
+
+Sin probar:
+
+- (a) Los rechazos de dos fincas y de arete contra cabezas no se vieron en pantalla, solo la respuesta de la API; la pantalla no ofrece un documento ya ocupado.
+- (a) Rechazo con Ventas y cobros apagado, anulación desde la SAT, y desligar o anular después de dos ventas de ganado con la misma factura.
+- (a) Factura del día que cubre varias ventas: solo probé la factura de varias ventas elegidas a mano.
+- (b) Restablecer la opción 'Compras ya pagadas'; apagarla con Bancos apagado; cambiar el concepto de una nota a 'Anticipo a proveedores'; cheque sin ligar; encender después Cuentas por pagar.
+- (b) Enlace propuesto cuando la empresa ya tiene 'Pagos por aplicar' en una cuenta distinta de 1.1.19.
+- (b) Cerrar de verdad el mes con el motivo: solo abrí la revisión.
+- (c) Producto sin concepto contestando 'No, es otra venta' cuando hay una venta candidata; el caso sin ningún concepto activo.
+- No vi todas las pantallas en las cuatro combinaciones de ancho y tema: cada flujo se vio en una o dos.
+- Imprimir, exportar, doble clic y recargar a mitad del proceso.
+- Pruebas automáticas: no escribí ni corrí ninguna.
+
+## VISTA-98-C: puntos bajos
+
+- servidor/src/modulos/ganaderia/dominio/errores-de-salidas.ts (sePuedenJuntar): solo compara finca y forma. Si las dos ventas son de compradores o fechas distintas, o una cae dentro del cierre de Ganadería, igual sugiere «desligue y anule las dos… regístrelas como una sola», aunque en el mes cerrado no se pueda rehacer. Lo atenúa el «Si cubre las dos».
+- servidor/src/modulos/ganaderia/aplicacion/casos-uso/ventas/respaldos-ocupados.ts (formaDe): deduce «por lotes» de las bajas vigentes que el operador ve. La tabla de bajas filtra por el alcance del lote o del animal. Si no ve ninguna (por ejemplo, el lote pasó después a una finca que no ve), la venta se toma como «por arete» y puede sugerir juntar lo que no se puede. Caso raro; solo afecta al texto.
+- servidor/src/modulos/ganaderia/aplicacion/casos-uso/ventas/respaldos-ocupados.ts: si la venta que se quiere ligar ya está anulada y el documento está ocupado, sale el mensaje de documento ocupado y no «La venta está anulada». El orden ya era así antes del cambio.
+- Con dos ventas que no se pueden juntar y Ventas y cobros apagado, el mensaje solo dice cuál venta ocupa el documento, sin salida. Es una decisión anotada en la lista; conviene que la confirme el representante del usuario.
+- servidor/src/modulos/libro-de-ventas/aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.ts: si Ventas y cobros se activa entre `exigirDestinoDesactivado` y el aviso, la cartera lo atendería y el documento quedaría igual con `anulacion_pendiente_en_destino_en`. Ventana de milisegundos, y el manejador es idempotente.
+- servidor/src/modulos/libro-de-ventas/aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.ts: el resultado de `avisarPorAnular` se descarta. Hoy no se pierde nada porque solo lo llena la cartera, que está apagada; si otro módulo llega a contestar avisos, no se mostrarían.
+- servidor/src/pruebas-api/ganaderia-salidas-anulacion-reflejada.api.prueba.ts: comprueba la marca en la venta de ganado, pero no que las partidas queden iguales ni que la cartera apagada no cambie. Por lectura del código, el evento publicado es el mismo de antes y el mediador no llama a módulos apagados.
+- servidor/src/pruebas-api/ventas-su-factura-sin-concepto.api.prueba.ts: revisa `documentoId` con `expect.any(String)`; sería más firme compararlo con el id real de la factura registrada.
+- El código anterior de la factura repetida era `conflicto`. En el cliente solo lo miran el alta de cliente nuevo, la de beneficiario y la confirmación de duplicados de Terceros, que son otras peticiones. «Venta con factura» muestra el mensaje tal cual, así que ninguna pantalla se rompe, pero tampoco aprovecha `documentoId` para abrir la factura.
+- Factura del Libro, o una sola venta de Ventas y cobros, que cubre ganado de dos fincas o arete junto con cabezas de lote.
+- La reclasificación de la nota a «Anticipo a proveedores» solo se probó dentro del mismo año; falta el caso de un ejercicio anterior.
+- Ver el mensaje nuevo del rechazo en el navegador.
+- Si algún día un evento de venta de ganado se contabiliza, habrá que fijar el orden entre contabilizar y el candado de respaldos.
+
+## VISTA-98-D: puntos bajos
+
+- Libro de ventas (cliente/src/modulos/libro-de-ventas/composables/documentos/usar-registro-de-documento.ts:91-93): «Usar las elegidas» desde el aviso todavía registra la factura sin el resumen de confirmación; solo pregunta por el tipo. Ya era así antes del cambio y está anotado como pendiente en lista-primer-cliente-finca.md. Conviene igualarlo a «Venta con factura».
+- cliente/.../venta-con-factura/usar-liga-de-la-venta.ts (registrarElegidas → corregir): tras un rechazo se reabre la lista con las ventas que se habían traído antes, sin volver a consultarlas. Si otra persona ya ligó una, sigue saliendo como elegible hasta cerrar y pulsar «Cambiar las ventas». El servidor la rechaza, así que no hay doble registro.
+- servidor/.../ligas/preparar-liga.ts (exigirQueNoEsteRegistrada): «ya quedó registrada» manda el ventaId, y la ventana ofrece «Abrir la venta en otra pestaña», aunque el usuario no tenga cuentas-por-cobrar.ventas.ver. El enlace no le serviría; no se filtran datos, porque la ruta exige el permiso.
+- servidor/.../dominio/liga-de-factura.ts (esLaMismaFactura): basta la misma autorización o la misma serie y número. Si una venta ya está ligada a otra factura con serie y número iguales pero distinta autorización (un error al escribir), el mensaje diría que es la misma. No cambia el resultado, porque esa venta se rechaza de todos modos.
+- servidor/.../reportes/ver-hechos-sin-partida.ts: con la apertura armada sin Inventarios se apartan también los eventos corregidos y eliminados de saldos anteriores al inicio, pero solo mientras quede algún saldo vigente fuera. Si se eliminan todos, esos eventos vuelven a salir como «Sin procesar». No esconde nada, solo es inconsistente a la vista. Además, contarApartados hace dos conteos cuyo resultado se descarta en ese caso.
+- Pruebas: «el que tiene error o es de fecha posterior al inicio sí sale como caso» (contabilidad-saldo-de-bodega-antes-de-contabilidad) pasaría también sin el cambio; protege de esconder de más. La que falla sin el cambio es la de total 0 y elementos vacíos.
+- Pruebas: no hay una de usarVentaConFactura que compruebe que «Registrar la factura» con ventas elegidas pide la confirmación y que cancelar no registra. Solo se prueba que «Usar las elegidas» no registra y que registrarElegidas sí. Leído el código, confirmarYLigar lo cumple.
+- Falta verlo en el navegador (celular, claro y oscuro), como ya dice el documento.

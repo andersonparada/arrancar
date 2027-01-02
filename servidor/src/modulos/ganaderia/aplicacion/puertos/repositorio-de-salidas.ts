@@ -26,7 +26,6 @@ export interface RespaldoUsado {
   ventaId: string;
   modulo: ModuloDeDocumentoDeVenta;
   documentoId: string;
-  facturaId: string | null;
 }
 
 /** Guarda y recupera las bajas. La seguridad por empresa y por la finca del animal (RLS) limita lo que se ve. */

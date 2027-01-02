@@ -6,7 +6,7 @@ import type { ModuloDeDocumentoDeVenta } from '../../../dominio/tipos-de-salida.
 import type { DocumentosParaLigarDto } from '../../dto/venta.dto.js';
 import { ventaExistente, type DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { PERMISO_DE_LOS_MONTOS } from './permiso-de-los-montos.js';
-import { respaldosOcupados } from './respaldos-ocupados.js';
+import { excluidosParaLigar } from './respaldos-ocupados.js';
 
 /** De otros clientes, solo los documentos de estos días antes de la venta de ganado en adelante. */
 export const DIAS_DE_DOCUMENTOS_RECIENTES = 60;
@@ -40,11 +40,11 @@ export class ListarDocumentosParaLigar {
     const { unidadDeTrabajo, repositorio, documentosDeVenta, permisos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { clienteId, fecha } = (await ventaExistente(repositorio, ventaId)).instantanea();
-      const { usados } = await respaldosOcupados(this.dependencias, operador, { ventaId });
+      const excluir = await excluidosParaLigar(this.dependencias, operador, { ventaId, modulo });
       const documentos = await documentosDeVenta.paraLigar(operador, modulo, {
         clienteId,
         desde: sumarDias(fecha, -DIAS_DE_DOCUMENTOS_RECIENTES),
-        excluir: [...new Set(usados.flatMap(({ ids }) => [...ids]))],
+        excluir,
         limite: MAXIMO_DE_DOCUMENTOS_PARA_LIGAR,
       });
       const conMontos = await permisos.tiene(operador, PERMISO_DE_LOS_MONTOS[modulo]);

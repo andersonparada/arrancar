@@ -10,6 +10,7 @@ import type { VentaLigadaSinAcceso } from '../../servicios/tipos-de-venta-con-fa
 import { apiVentas, type Venta } from '../../servicios/ventas.api';
 import type { FacturaEnEdicion } from './edicion-de-factura';
 import { facturaDeVentasAnotadas, faltaParaElegirVentas, type DondeSeRegistra } from './factura-ligada';
+import { usarVentasElegidas } from './usar-ventas-elegidas';
 
 /** Lo que el envío de siempre comparte con la ventana de la venta ya anotada. */
 export function crearEnlaceDeLiga() {
@@ -29,8 +30,6 @@ interface Partes {
   enlace: EnlaceDeLiga;
   /** Vuelve a enviar lo de la pantalla como una venta nueva. */
   repetir: () => Promise<unknown>;
-  /** La misma confirmación del tipo de factura que al registrar; `false` si prefiere corregirlo. */
-  confirmarElTipo: () => Promise<boolean>;
   alLigar: (registrada: Venta | VentaLigadaSinAcceso) => unknown;
 }
 
@@ -90,17 +89,25 @@ const buscarPara =
     return apiLigas.porLigar(clienteId()!, fechaDeEmision, { dia, localidadId });
   };
 
-/** La pregunta de la venta ya anotada en «Venta con factura»: con «sí» no se crea venta ni se cobra. */
-export function usarLigaDeLaVenta(partes: Partes) {
+/** Desde el aviso las ventas solo quedan elegidas; al registrar, «sí» las liga y «otra venta» repite el envío. */
+function usarPregunta(partes: Partes, elegidas: ReturnType<typeof usarVentasElegidas>) {
   const pregunta = usarPreguntaDeVenta({
     buscar: buscarPara(partes),
+    descartar: elegidas.quitar,
     responder: async (respuesta, desdeElAviso) => {
-      if (desdeElAviso && !(await partes.confirmarElTipo())) return false;
+      if (desdeElAviso) return elegidas.guardar(respuesta, pregunta.abierta.value!.halladas);
       if (!respuesta.esOtraVenta) return ligar(partes, respuesta);
       partes.enlace.otra.value = respuesta;
       void partes.repetir();
     },
   });
+  return pregunta;
+}
+
+/** La pregunta de la venta ya anotada en «Venta con factura»: con «sí» no se crea venta ni se cobra. */
+export function usarLigaDeLaVenta(partes: Partes) {
+  const elegidas = usarVentasElegidas(partes.factura, partes.clienteId, (respuesta) => ligar(partes, respuesta));
+  const pregunta = usarPregunta(partes, elegidas);
   partes.enlace.preguntar = (halladas) => pregunta.preguntar(halladas, facturaQuePregunta(partes.factura()));
   olvidarLoContestado(partes);
   const delCliente = usarVentasDelCliente(partes);
@@ -113,7 +120,15 @@ export function usarLigaDeLaVenta(partes: Partes) {
     ventasDelCliente: delCliente.cuantas,
     puedeEstarAnotada: delCliente.hayAlguna,
     falta,
-    elegir: () => pregunta.elegir(facturaQuePregunta(partes.factura())),
+    elegidas: elegidas.elegidas,
+    enviando: elegidas.enviando,
+    quitar: elegidas.quitar,
+    /** Registra las elegidas, ya confirmado; si el servidor las rechaza, se abren con el motivo. */
+    registrarElegidas: () =>
+      elegidas.registrar(({ halladas, ids }, error) => {
+        pregunta.corregir({ factura: facturaQuePregunta(partes.factura()), halladas }, ids, error);
+      }),
+    elegir: () => pregunta.elegir(facturaQuePregunta(partes.factura()), elegidas.elegidas.value?.ids),
   };
 }
 

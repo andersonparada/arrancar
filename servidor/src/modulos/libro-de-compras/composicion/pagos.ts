@@ -44,15 +44,18 @@ import {
 import { InicioDeLaContabilidadEnMediador } from '../infraestructura/inicio-de-la-contabilidad-en-mediador.js';
 import { EfectivoDelPago } from '../aplicacion/casos-uso/pagos/efectivo-del-pago.js';
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
+import { ComprasPagadasEnConfiguracion } from '../infraestructura/compras-pagadas-en-configuracion.js';
+import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
 import { SaldosDeComprasPagadasDrizzle } from '../infraestructura/persistencia/saldos-de-compras-pagadas.drizzle.js';
 
 export const modulosDelPago = {
-  async activos({ cuentaId }: { cuentaId: string }) {
-    const activos = await new ModulosActivosDeLaCuentaEnRegistro().activosPara(cuentaId);
+  async activos(empresa: ContextoEmpresa) {
+    const activos = await new ModulosActivosDeLaCuentaEnRegistro().activosPara(empresa.cuentaId);
     return {
       bancos: activos.has('bancos'),
       ventas: activos.has('cuentas-por-cobrar'),
-      cuentasPorPagar: activos.has('cuentas-por-pagar'),
+      cuentasPorPagar:
+        activos.has('cuentas-por-pagar') && !(await new ComprasPagadasEnConfiguracion().activas(empresa)),
     };
   },
 };

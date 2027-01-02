@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AvisoDeVentaSinConfirmar from '../componentes/AvisoDeVentaSinConfirmar.vue';
 import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
-import CuadreDeFactura from '../componentes/venta-con-factura/CuadreDeFactura.vue';
+import DetalleDeLaFactura from '../componentes/venta-con-factura/DetalleDeLaFactura.vue';
 import EstadoDeLaFactura from '../componentes/venta-con-factura/EstadoDeLaFactura.vue';
 import LigaEnVentaConFactura from '../componentes/venta-con-factura/LigaEnVentaConFactura.vue';
-import PagoDeFactura from '../componentes/venta-con-factura/PagoDeFactura.vue';
-import RenglonesDeFactura from '../componentes/venta-con-factura/RenglonesDeFactura.vue';
 import RequisitosDeLaFactura from '../componentes/venta-con-factura/RequisitosDeLaFactura.vue';
 import TarjetaDeLaFactura from '../componentes/venta-con-factura/TarjetaDeLaFactura.vue';
 import { usarBloqueosDeLaFactura } from '../composables/venta-con-factura/usar-bloqueos-de-la-factura';
@@ -17,22 +14,8 @@ import type { AccionConMonto } from '../servicios/autorizaciones.api';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const venta = usarVentaConFactura();
-const {
-  catalogo,
-  puesto,
-  lectura,
-  factura,
-  localidades,
-  lineas,
-  cliente,
-  pago,
-  problema,
-  cobro,
-  errores,
-  registrada,
-  vuelta,
-  tipo,
-} = venta;
+const { catalogo, puesto, lectura, factura, localidades, lineas, cliente } = venta;
+const { cobro, errores, registrada, vuelta, tipo } = venta;
 // Aquí no se ofrecen lotes vencidos: toda autorización que se pida lleva un monto.
 const porAutorizar = computed(() => cobro.autorizacionPedida.value as AccionConMonto | null);
 const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
@@ -74,41 +57,7 @@ const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
           :caja-fija="cobro.sinConfirmar.value"
         />
         <LigaEnVentaConFactura :liga="venta.liga" />
-        <TarjetaBase>
-          <h2 class="mb-3 font-semibold">Lo que dice la factura</h2>
-          <RenglonesDeFactura
-            v-model="lineas.lineas.value"
-            :productos="lineas.ofrecidos.value"
-            :carrito="lineas.carrito.value"
-            :detalles="lineas.detalles.value"
-            :elegibles="lineas.opciones"
-            :errores="errores.lineas.value"
-            @agregar="lineas.agregar"
-            @quitar="lineas.quitar"
-            v-on="{ producto: lineas.elegirProducto, lotes: lineas.cambiarLotes }"
-          />
-        </TarjetaBase>
-        <PagoDeFactura
-          v-model:condicion="factura.condicion"
-          v-model:pagos="pago.pagos.value"
-          :condiciones="pago.condiciones.value"
-          :medios="pago.medios.value"
-          :total="lineas.totales.value.total"
-          :pagado="pago.pagado.value"
-          :sin-salida="pago.sinSalida.value"
-          :aviso-de-efectivo="pago.avisoDeEfectivo.value"
-          @agregar="pago.agregar"
-        />
-        <TarjetaBase>
-          <CuadreDeFactura
-            :total-impreso="factura.total"
-            :empezada="lineas.lineas.value.some((linea) => !!linea.cantidad.trim())"
-            :totales="lineas.totales.value"
-            :problema="sinTurno ? 'La caja no tiene turno abierto.' : problema"
-            :rechazo="errores.rechazo.value"
-            :enviando="cobro.cobrando.value"
-          />
-        </TarjetaBase>
+        <DetalleDeLaFactura :venta="venta" :sin-turno="sinTurno" />
       </form>
     </template>
     <VentanaDeAutorizacion

@@ -17,7 +17,7 @@ export interface HechosDeUnMovimiento {
   esDeOtroModulo: boolean;
   /** La clave de su concepto si es de sistema; con las demás condiciones de `moduloMarcado`, decide si es una nota marcada. */
   claveDelConcepto: string | null;
-  /** «Pago a proveedores» no la marca: la empresa paga sus compras sin Cuentas por pagar, o la nota ya paga una. */
+  /** «Pago a proveedores» no la marca: la empresa anota sus compras como pagadas, o la nota ya paga una. */
   sinMarcaDeProveedores?: boolean;
   /** Su fecha cae en un mes ya conciliado (autorizado) de su cuenta. */
   mesConciliado: boolean;
@@ -132,7 +132,12 @@ function accionesDeBaja(hechos: HechosDeUnMovimiento) {
 function accionesDeMarca(hechos: HechosDeUnMovimiento) {
   const vigente = esVigente(hechos);
   return {
-    puedeMarcar: esNotaSuelta(hechos) && hechos.tipo === 'debito' && vigente && !estaMarcada(hechos),
+    puedeMarcar:
+      esNotaSuelta(hechos) &&
+      hechos.tipo === 'debito' &&
+      vigente &&
+      !estaMarcada(hechos) &&
+      !hechos.sinMarcaDeProveedores,
     puedeDesmarcar: estaMarcada(hechos) && vigente,
   };
 }

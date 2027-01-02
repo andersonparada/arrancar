@@ -38,6 +38,7 @@ concepto_bancario;Pago de préstamo;2.1.20
 concepto_bancario;Comisiones bancarias;5.1.15
 concepto_bancario;Intereses ganados;4.2.02
 concepto_bancario;Anticipo a proveedores;1.1.19
+concepto_bancario;Pago a proveedores;1.1.19
 isr_sobre_intereses;;6.1.02
 fondos_en_transito;;1.1.21
 clientes;;1.1.03
@@ -90,4 +91,6 @@ export const ADVERTENCIAS_DE_CONCEPTOS: Readonly<Record<string, string>> = {
   'Retiro de socios': DE_UNA_PERSONA,
   'Préstamo recibido': 'Si el préstamo es a largo plazo, su contador lo pasa a la cuenta que corresponde.',
   'Pago de préstamo': 'Los intereses y el préstamo a largo plazo los separa su contador con una partida.',
+  'Pago a proveedores':
+    'Si ya hay pagos a proveedores anotados en el banco y sin ligar a su compra, su contador debe pasar antes ese saldo de la cuenta anterior a esta.',
 };

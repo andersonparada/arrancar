@@ -5,11 +5,13 @@ import { useRoute } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import AvisosDeSaldosDeBodega from '../../componentes/reportes/AvisosDeSaldosDeBodega.vue';
 import BotonVerMas from '../../componentes/reportes/BotonVerMas.vue';
 import CamposDeRango from '../../componentes/reportes/CamposDeRango.vue';
 import ListaDeHechos from '../../componentes/reportes/ListaDeHechos.vue';
 import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
 import VentanaDeResolucion from '../../componentes/reportes/VentanaDeResolucion.vue';
+import { textoSinCasos, tituloSinCasos } from '../../composables/reportes/saldos-de-bodega';
 import { faltanPorTraer, lineasDelRango } from '../../composables/reportes/filtros-de-reporte';
 import { usarReporteDeHechos } from '../../composables/reportes/usar-reportes-de-control';
 import { usarReprocesoDeHechos } from '../../composables/reportes/usar-reproceso-de-hechos';
@@ -67,14 +69,15 @@ const lineas = computed(() => {
     </template>
 
     <div v-if="r.reporte.value">
+      <AvisosDeSaldosDeBodega :reporte="r.reporte.value" />
       <EstadoVacio
         v-if="!r.reporte.value.elementos.length"
         :icono="CircleCheck"
-        :titulo="r.filtros.codigo ? 'Ningún movimiento espera una cuenta' : 'No falta nada por contabilizar'"
+        :titulo="r.filtros.codigo ? 'Ningún movimiento espera una cuenta' : tituloSinCasos(r.reporte.value)"
         :descripcion="
           r.filtros.codigo
             ? 'Pulse «Ver todos» para revisar lo que esté sin partida por otro motivo.'
-            : 'Todo lo que los módulos registraron en este rango ya tiene su partida.'
+            : textoSinCasos(r.reporte.value)
         "
       />
       <template v-else>

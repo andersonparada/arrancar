@@ -31,6 +31,17 @@ export class CuentasPorPagarInactivo extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Con «Compras ya pagadas» encendida la nota se liga a su compra, no a Cuentas por pagar. */
+export class NotaNoSeMarcaConComprasPagadas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_no_se_marca_con_compras_pagadas';
+
+  constructor() {
+    super(
+      'Con «Compras ya pagadas» encendida la nota no se marca para Cuentas por pagar: líguela a su compra en el Libro de compras.',
+    );
+  }
+}
+
 /** Solo una nota de débito suelta (sin origen, ni de transferencia, ni inverso) y vigente se marca o se desmarca. */
 export class NotaNoMarcable extends ReglaDeNegocioInfringida {
   readonly codigo = 'nota_no_marcable';

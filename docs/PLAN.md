@@ -9651,3 +9651,25 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pago sigue en la lista al corregirlo, «Venta con factura» sin concepto llega a preguntar si es de una venta anotada y
   enlaza la venta, y los conceptos inactivos se pueden reactivar. Migraciones `0099` de Ventas y cobros y `0040` de
   Ganadería; sin permisos ni rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-E).
+- **2027-01-02 · VISTA-98 (pendientes contables de LC-DP-11).** «Pago a proveedores» se enlaza a 1.1.19 en las
+  plantillas; el saldo de bodega que espera la apertura se avisa aparte en «Hechos sin partida» y lo que quedó fuera de
+  una apertura sin Inventarios se dice como faltante; «Compras ya pagadas» no se apaga con notas «Pago a proveedores» sin
+  ligar y, encendida, la nota no se marca para Cuentas por pagar. Anotada sin programar la respuesta del representante
+  sobre la factura que cubre varias ventas de ganado. Sin migraciones, permisos ni rutas. Pendientes en
+  `docs/modulos/planes-2026-12-28/restos/LC-DP.md` (VISTA-98).
+- **2027-01-02 · VISTA-98-B (factura de varias ventas y textos de VISTA-98).** Una factura que cubre varias ventas puede
+  respaldar varias ventas de ganado, cada una ligada a una venta distinta; ligar, desligar, anular la venta de ganado y
+  marcar el documento anulado toman un candado por empresa, que además corrige que ligar y anular a la vez dejaran la
+  venta vigente sin bajas o borraran la liga. Textos aprobados de las notas sin ligar y del saldo de bodega, y tres
+  detalles de la vista de VISTA-96-D y E. Migración `0041` de Ganadería; sin permisos ni rutas. Decisiones y pendientes
+  en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-B).
+- **2027-01-02 · VISTA-98-C (remates de VISTA-98-B).** El rechazo de un documento ya ligado solo sugiere juntar las ventas
+  de ganado cuando se puede; «Reflejar anulación de la SAT» marca la venta de ganado también con Ventas y cobros apagado;
+  la factura repetida responde `documento_repetido` con su id; se corrigió el orden de candados escrito y se comprobó que
+  una nota de un mes cerrado y conciliado sí se puede pasar a «Anticipo a proveedores». Sin migraciones, permisos ni
+  rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-C).
+- **2027-01-02 · VISTA-98-D (cuatro detalles de la vista de VISTA-98).** En «Venta con factura», las ventas elegidas desde
+  el aviso vuelven al formulario y se registran con la misma confirmación; la lista dice cuáles no tienen cliente y no deja
+  juntar las que el servidor rechaza; si la venta ya lleva esa misma factura, se dice que ya quedó registrada; el saldo de
+  bodega fuera de la apertura ya no sale además como caso de «Hechos sin partida». Sin migraciones, permisos ni rutas.
+  Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-D).

@@ -24,7 +24,6 @@ const nueva = (): Venta =>
 const documento = {
   modulo: 'cuentas-por-cobrar',
   documentoId: 'doc-1',
-  facturaId: null,
   por: 'usuario',
   en: new Date(),
 } as const;

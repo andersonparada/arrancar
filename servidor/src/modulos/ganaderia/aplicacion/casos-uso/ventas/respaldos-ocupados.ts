@@ -1,38 +1,83 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { idsDelRespaldo, type Respaldo } from '../../../dominio/mismo-respaldo.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-anio.js';
+import { documentoYaLigado, sePuedenJuntar } from '../../../dominio/errores-de-salidas.js';
+import {
+  chocan,
+  excluidosDe,
+  paresDelCandidato,
+  porPreguntar,
+  porPreguntarParaOfrecer,
+  type Respaldo,
+} from '../../../dominio/mismo-respaldo.js';
+import type { Venta } from '../../../dominio/venta.js';
 import type { ModuloDeDocumentoDeVenta } from '../../../dominio/tipos-de-salida.js';
 import type { RespaldoUsado } from '../../puertos/repositorio-de-salidas.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 
-interface Consulta {
-  /** La venta de ganado que se está ligando: lo suyo no cuenta. */
-  ventaId: string;
-  candidato?: Respaldo & { modulo: ModuloDeDocumentoDeVenta };
+/** Lo ligado a las otras ventas de ganado: lo de la venta que se está ligando no cuenta. */
+async function ligadosAOtras({ repositorio }: DependenciasDeVentas, ventaId: string): Promise<RespaldoUsado[]> {
+  return (await repositorio.respaldosUsados()).filter((usado) => usado.ventaId !== ventaId);
 }
 
-/** De un grupo de documentos, los ids de ventas de Ventas y cobros y los de facturas. */
-function porPedir(respaldos: readonly (Respaldo & { modulo: ModuloDeDocumentoDeVenta })[]) {
-  const ventaIds = respaldos.filter((r) => r.modulo === 'cuentas-por-cobrar').map((r) => r.documentoId);
-  const facturaIds = respaldos.flatMap((r) => (r.modulo === 'libro-de-ventas' ? r.documentoId : (r.facturaId ?? [])));
-  return { ventaIds, facturaIds };
+function paresDe(
+  { documentosDeVenta }: DependenciasDeVentas,
+  operador: Operador,
+  pedido: { ventaIds: string[]; facturaIds: string[] },
+) {
+  if (pedido.ventaIds.length + pedido.facturaIds.length === 0) return Promise.resolve([]);
+  return documentosDeVenta.facturasDe(operador, pedido);
 }
 
 /**
- * Lo que ya respalda otras ventas de ganado, con la venta y su factura como un mismo respaldo: se mira al ligar y no al
- * guardar la liga, porque la factura de una venta se puede registrar después.
+ * La otra venta de ganado que ya respalda el candidato, si la hay. Se mira al ligar y no al guardar la liga, porque la
+ * factura de una venta se puede registrar después.
  */
-export async function respaldosOcupados(
-  { repositorio, documentosDeVenta }: DependenciasDeVentas,
+async function ventaQueChoca(
+  dependencias: DependenciasDeVentas,
   operador: Operador,
-  { ventaId, candidato }: Consulta,
-): Promise<{ usados: (RespaldoUsado & { ids: Set<string> })[]; delCandidato: Set<string> }> {
-  const otros = (await repositorio.respaldosUsados()).filter((usado) => usado.ventaId !== ventaId);
-  const pares =
-    otros.length === 0
-      ? []
-      : await documentosDeVenta.facturasDe(operador, porPedir(candidato ? [...otros, candidato] : otros));
-  return {
-    usados: otros.map((usado) => ({ ...usado, ids: idsDelRespaldo(usado, pares) })),
-    delCandidato: candidato ? idsDelRespaldo(candidato, pares) : new Set(),
-  };
+  { ventaId, candidato }: { ventaId: string; candidato: Respaldo },
+): Promise<RespaldoUsado | null> {
+  const otros = await ligadosAOtras(dependencias, ventaId);
+  if (otros.length === 0) return null;
+  const todos = await paresDe(dependencias, operador, porPreguntar([candidato]));
+  const pares = paresDelCandidato(candidato, todos);
+  return otros.find((otro) => chocan(candidato, otro, pares)) ?? null;
+}
+
+async function formaDe({ repositorioDeBajas }: DependenciasDeVentas, venta: Venta) {
+  const bajas = await repositorioDeBajas.vigentesDeLaVenta(venta.id.valor);
+  const porLotes = bajas.some((baja) => baja.instantanea().loteId !== null);
+  return { localidadId: venta.instantanea().localidadId, porLotes };
+}
+
+/**
+ * Un documento no respalda dos ventas de ganado (`mismo-respaldo.ts`). De la otra solo se dice el número si el operador
+ * la ve; si no la ve es de otra finca y no se pueden juntar. Con el candado exclusivo tomado, nadie más está ligando.
+ * @throws DocumentoDeVentaYaLigado
+ */
+export async function exigirRespaldoLibre(
+  dependencias: DependenciasDeVentas,
+  operador: Operador,
+  { venta, candidato }: { venta: Venta; candidato: Respaldo },
+): Promise<void> {
+  const otro = await ventaQueChoca(dependencias, operador, { ventaId: venta.id.valor, candidato });
+  if (!otro) return;
+  const visible = await dependencias.repositorio.buscar(Identificador.desde(otro.ventaId));
+  const cual = visible ? numeroConAnio(visible.instantanea().numero, visible.instantanea().anioDeNumero, '/') : null;
+  const juntables =
+    visible !== null && sePuedenJuntar(await formaDe(dependencias, venta), await formaDe(dependencias, visible));
+  const activos = await dependencias.modulos.activosPara(operador.cuentaId);
+  throw documentoYaLigado(cual, { juntables, conVentasYCobros: activos.has('cuentas-por-cobrar') });
+}
+
+/** Los documentos de la lista de un módulo que ya respaldan otras ventas de ganado. */
+export async function excluidosParaLigar(
+  dependencias: DependenciasDeVentas,
+  operador: Operador,
+  { ventaId, modulo }: { ventaId: string; modulo: ModuloDeDocumentoDeVenta },
+): Promise<string[]> {
+  const ligados = await ligadosAOtras(dependencias, ventaId);
+  const pares = await paresDe(dependencias, operador, porPreguntarParaOfrecer(modulo, ligados));
+  return excluidosDe(modulo, ligados, pares);
 }

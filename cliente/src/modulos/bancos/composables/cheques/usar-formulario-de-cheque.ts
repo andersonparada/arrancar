@@ -1,4 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
+import { proveedoresEnCuentasPorPagar } from '../conceptos/compras-pagadas-en-el-libro';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiCheques } from '../../servicios/cheques.api';
@@ -21,7 +22,7 @@ function usarConceptosDeCheque(edicion: Ref<EdicionDeCheque>) {
   const opcionesDeConceptos = computed(() =>
     opcionesDeConceptoDeCheque(
       liberarReservados(conceptos.value, sesion.moduloActivo),
-      sesion.moduloActivo('cuentas-por-pagar'),
+      proveedoresEnCuentasPorPagar(sesion),
     ),
   );
   const { sugerencia } = usarSugerenciaAlCapturar({

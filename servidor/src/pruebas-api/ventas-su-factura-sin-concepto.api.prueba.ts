@@ -9,7 +9,12 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_HECHOS } from './soporte/escenario-de-hechos-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { crearProducto, type EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
-import { prepararConFactura, type EscenarioConFactura } from './ventas-con-factura.soporte.js';
+import {
+  conFactura,
+  prepararConFactura,
+  REGISTRAR_CON_FACTURA,
+  type EscenarioConFactura,
+} from './ventas-con-factura.soporte.js';
 import { anularFactura, conceptoDelMaiz, unQuintal } from './ventas-ligadas.soporte.js';
 import { P } from './ventas-y-cobros.soporte.js';
 
@@ -199,6 +204,32 @@ describe('«Registrar su factura» de lo vendido sin concepto de ingreso', () =>
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
     expect(pedido).toMatchObject([{ propuestoId: conceptos.sacos, esElDeHoy: false }]);
+  });
+
+  it('la «Venta con factura» de una factura ya registrada lo dice, antes que pedir el concepto', async () => {
+    const { ventaId, productoId } = await ventaSinConcepto();
+    const autorizacion = randomUUID();
+    const hecha = await oficina.post(ruta(ventaId, 'registrar-factura'), {
+      ...{ tipoDte: 'FACT', serie: 'SC', numero: '950', autorizacion, fechaDeEmision: HOY },
+      conceptos: [{ productoId, conceptoDeIngresoId: conceptos.maiz }],
+    });
+    const pedir = (otra: string) =>
+      e.vendedor.post(REGISTRAR_CON_FACTURA, {
+        ...conFactura(e, { autorizacion: otra, total: '112.00' }),
+        lineas: [{ productoId, cantidad: '1', precioUnitario: '112.00' }],
+        esOtraVenta: true,
+      });
+
+    const repetida = await pedir(autorizacion);
+    const nueva = await pedir(randomUUID());
+
+    expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(201);
+    expect(repetida.cuerpo.error, JSON.stringify(repetida.cuerpo)).toMatchObject({
+      codigo: 'documento_repetido',
+      mensaje: 'Ese documento ya está registrado en esta empresa.',
+      detalles: { documentoId: expect.any(String) },
+    });
+    expect(nueva.cuerpo.error.mensaje).toContain('pida al dueño que lo haga');
   });
 
   it('una venta que ya decía su concepto no pide nada', async () => {

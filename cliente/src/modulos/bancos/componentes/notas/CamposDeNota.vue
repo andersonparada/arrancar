@@ -12,6 +12,7 @@ import SugerenciaAlCapturar from '../sugerencias/SugerenciaAlCapturar.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import { monedaDeLaCuenta } from '../../composables/comunes/moneda-de-la-cuenta';
+import { proveedoresEnCuentasPorPagar } from '../../composables/conceptos/compras-pagadas-en-el-libro';
 import { ofreceCasillaDeMarca } from '../../composables/notas/marca-de-nota';
 import { OPCIONES_DE_TIPO } from '../../composables/notas/edicion-de-nota';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
@@ -30,7 +31,7 @@ const props = defineProps<{
 const edicion = defineModel<EdicionDeNota>({ required: true });
 const sesion = usarSesion();
 const moneda = computed(() => monedaDeLaCuenta(props.referencias.cuentaBancariaId, edicion.value.cuentaBancariaId));
-const conCasilla = computed(() => ofreceCasillaDeMarca(edicion.value, sesion.moduloActivo('cuentas-por-pagar')));
+const conCasilla = computed(() => ofreceCasillaDeMarca(edicion.value, proveedoresEnCuentasPorPagar(sesion)));
 </script>
 
 <template>
