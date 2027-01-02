@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { movimientos } from '../../../inventarios/infraestructura/persistencia/movimientos.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
@@ -69,7 +69,8 @@ export class RepositorioDeFacturasDrizzle implements RepositorioDeFacturas {
       .select({ id: documentos.id })
       .from(documentos)
       .where(inArray(documentos.id, [...documentoIds]))
-      .orderBy(documentos.id)
+      // Primero las notas y después sus facturas, como al anular en el Libro de compras: al revés se traban en cruz.
+      .orderBy(isNull(documentos.documentoAfectadoId), documentos.id)
       .for('update');
   }
 

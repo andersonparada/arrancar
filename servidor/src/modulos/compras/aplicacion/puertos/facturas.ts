@@ -101,7 +101,7 @@ export interface RepositorioDeFacturas {
   /** Toma el candado de la clave y devuelve lo que ya se ligó con ella. */
   porClave(clave: string): Promise<(EnvioConAvisos & { ligaId: string }) | null>;
   documento(documentoId: string): Promise<DocumentoDeCompra | null>;
-  /** `for update`, por id: el primer candado de todo lo que cambia un cotejo. */
+  /** `for update`, primero las notas y después las facturas, por id: el primer candado de todo lo que cambia un cotejo. */
   bloquearDocumentos(documentoIds: readonly string[]): Promise<void>;
   /** Lo ligado de cada línea del Libro en todas las órdenes; se llama con el documento tomado. */
   ligado(lineaDeDocumentoIds: readonly string[]): Promise<Map<string, Ligado>>;

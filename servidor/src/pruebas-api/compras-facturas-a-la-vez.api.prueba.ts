@@ -138,7 +138,7 @@ describe('ligar una nota de crédito mientras se anula', () => {
     const [antes, tarde] = await enFila(dos.documentoId, [dos.anular, dos.ligar]);
 
     expect([ligada!.estado, anulada!.estado, antes!.estado]).toEqual([201, 200, 200]);
-    expect(tarde!.estado).toBe(422);
+    expect(tarde!.estado, JSON.stringify(tarde!.cuerpo)).toBe(422);
     expect(await o.ligasVigentes(uno.documentoId)).toBe(0);
     expect(await o.ligasVigentes(dos.documentoId)).toBe(0);
   });
