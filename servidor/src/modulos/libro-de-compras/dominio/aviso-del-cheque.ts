@@ -16,5 +16,7 @@ export function avisoDelCheque({ tipo, beneficiario, proveedor, delMismoNombre }
   if (!beneficiario?.trim()) {
     return 'Este cheque no tiene beneficiario anotado. Revise que sea el de esta compra; si lo es, puede guardar.';
   }
-  return `El cheque está a nombre de ${beneficiario}, no de ${proveedor}. Revise que sea el correcto; si lo es, puede guardar.`;
+  // «…, S.A.» ya trae su punto.
+  const punto = proveedor.endsWith('.') ? '' : '.';
+  return `El cheque está a nombre de ${beneficiario}, no de ${proveedor}${punto} Revise que sea el correcto; si lo es, puede guardar.`;
 }

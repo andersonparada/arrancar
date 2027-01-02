@@ -59,8 +59,12 @@ function comoRegistrarla({ suFactura, libro }: VentanasDeQuienFactura): string {
   return 'pida a la persona que administra la empresa o a su contador que registre su factura.';
 }
 
-const sinConcepto = (numero: string, ventanas: VentanasDeQuienFactura) =>
-  new VentaNoSePuedeLigar(`La venta ${numero} se hizo sin concepto de ingreso: ${comoRegistrarla(ventanas)}`);
+/** Con «Registrar su factura» al alcance, el error lleva la venta para abrirla desde la pantalla. */
+const sinConcepto = ({ numero, ventaId }: { numero: string; ventaId: string }, ventanas: VentanasDeQuienFactura) =>
+  new VentaNoSePuedeLigar(
+    `La venta ${numero} se hizo sin concepto de ingreso: ${comoRegistrarla(ventanas)}`,
+    ventanas.suFactura ? { ventaId } : undefined,
+  );
 
 /**
  * Los renglones de la factura salen de lo vendido, juntos por concepto, clase fiscal y bien o servicio; de un combo, sus
@@ -68,9 +72,11 @@ const sinConcepto = (numero: string, ventanas: VentanasDeQuienFactura) =>
  */
 function lineasDe(ventas: readonly VentaLigada[], ventanas: VentanasDeQuienFactura): FacturaDeUnaVenta['lineas'] {
   const juntas = new Map<string, FacturaDeUnaVenta['lineas'][number]>();
-  const vendido = ventas.flatMap(({ numero, lineas }) => lineas.filter(vaEnLaFactura).map((l) => ({ ...l, numero })));
-  for (const { numero, conceptoDeIngresoId, claseFiscal, totalCentavos, ...linea } of vendido) {
-    if (!conceptoDeIngresoId) throw sinConcepto(numero, ventanas);
+  const vendido = ventas.flatMap(({ numero, ventaId, lineas }) =>
+    lineas.filter(vaEnLaFactura).map((l) => ({ ...l, venta: { numero, ventaId } })),
+  );
+  for (const { venta, conceptoDeIngresoId, claseFiscal, totalCentavos, ...linea } of vendido) {
+    if (!conceptoDeIngresoId) throw sinConcepto(venta, ventanas);
     const tipo = tipoDeIngresoDe(linea.tipo);
     const llave = `${conceptoDeIngresoId}|${claseFiscal}|${tipo}`;
     const total = (juntas.get(llave)?.totalCentavos ?? 0) + totalCentavos;

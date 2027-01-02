@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProductoDelMostrador } from '../../servicios/mostrador.api';
 import { catalogoDe } from '../existencias-del-mostrador';
-import { problemaDeConcepto } from './concepto-de-los-renglones';
+import { conceptoQueImpide, problemaDeConcepto } from './concepto-de-los-renglones';
 import { lineaVacia } from './edicion-de-factura';
 
 const producto = (id: string, nombre: string, conceptoDeIngresoId?: string | null) =>
@@ -23,5 +23,12 @@ describe('el concepto de ingreso de los renglones', () => {
 
     expect(texto).toContain('pida al dueño');
     expect(texto).not.toContain('asígneselo en Productos.');
+  });
+
+  it('no impide registrar si puede ser de una venta ya anotada: primero se pregunta', () => {
+    const problema = problemaDeConcepto([renglon('a')], catalogo, false);
+
+    expect(conceptoQueImpide(problema, true)).toBeNull();
+    expect(conceptoQueImpide(problema, false)).toBe(problema);
   });
 });

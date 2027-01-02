@@ -9549,3 +9549,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   inactivo con que se vendió y quién lo reactiva, y conserva lo elegido si el servidor rechaza un concepto; el aviso del
   cheque no queda con el proveedor anterior; y «Venta con factura» solo manda a ventanas que la persona puede abrir. Sin
   migraciones, permisos ni rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-D).
+- **2027-01-01 · VISTA-96-E (hallazgos de la última vista).** La venta de Ventas y cobros y su factura del Libro de ventas
+  son el mismo respaldo de una venta de ganado (también con «Registrar su factura», varias ventas o la del día, en los dos
+  órdenes y con el módulo apagado), y la tarjeta dice la factura. Además: aviso del cheque sin doble punto, el cheque del
+  pago sigue en la lista al corregirlo, «Venta con factura» sin concepto llega a preguntar si es de una venta anotada y
+  enlaza la venta, y los conceptos inactivos se pueden reactivar. Migraciones `0099` de Ventas y cobros y `0040` de
+  Ganadería; sin permisos ni rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-E).

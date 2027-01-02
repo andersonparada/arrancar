@@ -364,6 +364,7 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 | VISTA-96-B | Hecho (2027-01-01) | Remates de VISTA-96. La lista de Ventas de ganado pide los documentos ligados juntos (una pregunta entre módulos, `ganaderia.documentos_ligados`, que lee los módulos de la cuenta una vez) y los permisos una sola vez; quién ve qué no cambia. En los saldos del SAT, el enlace al mes anterior dice solo «Abrir diciembre de 2026» y el de escribir sale solo si el mes ya terminó. La ficha de la venta dice la factura una sola vez. El aviso del conteo ya no se quita comparando textos: registrar responde además `avisosSinElDelConteo`. **Texto decidido por el coordinador**, solo en la ficha: «Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.»; la ventana de anular y el error del servidor no cambian. Sin migraciones ni permisos nuevos | Ver abajo |
 | VISTA-96-C | Hecho (2027-01-01) | Los cinco hallazgos de la segunda vista. «Registrar su factura» pide el concepto de ingreso de lo vendido sin él y el bien o servicio sale de la venta; el documento de la venta se lee entero en la tarjeta; la ficha de la compra se vuelve a pedir al anotar su pago; el cheque a nombre de otro o sin beneficiario avisa sin bloquear; y se lee «Cheque 101» una sola vez. Sin migraciones ni permisos nuevos; una ruta nueva (`GET /cuentas-por-cobrar/ventas/:ventaId/conceptos-de-la-factura`). |  |
 | VISTA-96-D | Hecho (2027-01-01) | Puntos bajos de VISTA-96-C. Prueba por API: registrar la factura con un concepto de otra cuenta solo pasa el IVA pendiente a débito. Si el servidor rechaza un concepto, lo ya elegido que siga sirviendo se conserva. Al abrir se avisa del concepto inactivo con que se vendió: lo reactiva quien puede editar conceptos de ingreso; los demás lo piden. El aviso del cheque no nombra al proveedor anterior. «Venta con factura» sin concepto manda a «Registrar su factura», al Libro de ventas o a pedirlo, según lo que la persona pueda abrir. Pendientes mezclados ordenados. Sin migraciones, permisos ni rutas | Ver «Pendiente de VISTA-96-D» |
+| VISTA-96-E | Hecho (2027-01-01) | Los seis hallazgos de la última vista. La venta de Ventas y cobros y su factura del Libro (de su certificación, de «Registrar su factura», la de varias ventas o la del día) son el mismo respaldo de una venta de ganado; la tarjeta dice la factura; el aviso del cheque no pone dos puntos tras «S.A.»; al corregir un pago el cheque que tenía sigue en la lista; «Venta con factura» sin concepto deja registrar si puede ser de una venta anotada, y el rechazo trae el enlace a la venta; y «no hay conceptos» dice que se pueden reactivar. Migraciones `0099` (Ventas y cobros) y `0040` (Ganadería), dos funciones `security definer`; sin permisos ni rutas | Ver «Decisiones y pendientes de VISTA-96-E» |
 
 **Pendiente de QA-21-C**
 
@@ -418,6 +419,15 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 - Si alguien inactiva un concepto con que ya se vendió mientras la ventana está abierta, el Libro lo rechaza sin nombrarlo; al volver a abrirla sale el aviso.
 - Al cambiar de proveedor con un cheque que la lista nueva ya no trae, se pide revisarlo, sin comparar su beneficiario con el proveedor nuevo.
 - El resto de los puntos bajos de VISTA-96-C queda anotado en `planes-2026-12-28/restos/QA-21-FINCA.md`.
+
+**Decisiones y pendientes de VISTA-96-E**
+
+- Se sigue la regla de Ganadería: un documento respalda una sola venta de ganado (que agrupa los animales que hagan falta). Por eso una factura que cubre varias ventas, o la del día, sirve a **una** venta de ganado: ligada una de sus ventas, ni la factura ni las otras.
+- El mismo respaldo se mira al ofrecer y al ligar, no solo al guardar la liga, así que vale aunque la factura se registre después de ligar la venta. Si antes de registrar la factura ya había una venta de ganado con la venta y no existía la factura, no hay choque posible: la factura es nueva.
+- Se protege también con Ventas y cobros apagado (la pregunta se contesta igual) y cuando la otra venta de ganado es de una finca que no se ve (se rechaza sin decir cuál).
+- «Venta con factura» con un producto sin concepto: el botón solo se habilita si hay ventas sin factura que puedan ser las de esa factura. Si se contesta «es otra venta», el servidor rechaza pidiendo el concepto.
+- Pendiente: nada de esto se vio en el navegador (tarjeta de ganado, lista al corregir el pago, enlace «Abrir la venta», 390 px, claro y oscuro).
+- Pendiente: la tarjeta dice una sola factura por venta.
 
 ## Diez preguntas para el papá
 

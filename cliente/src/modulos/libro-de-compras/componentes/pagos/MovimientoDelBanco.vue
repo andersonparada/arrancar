@@ -27,7 +27,7 @@ watch(
 );
 const elegido = computed(() => recordado.value?.movimiento ?? null);
 const avisoDelCheque = computed(() => avisoDelElegido(recordado.value, props.opciones.proveedorDeLaLista));
-const lista = computed(() => opcionesDeMovimiento(props.opciones.movimientos, elegido.value));
+const lista = computed(() => opcionesDeMovimiento(props.opciones.movimientos, elegido.value, props.opciones.yaTiene));
 const aviso = computed(() => {
   const { buscado, movimientos, hayMas, falloDeBusqueda } = props.opciones;
   if (falloDeBusqueda) return textos.noSeBusco;

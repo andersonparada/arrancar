@@ -148,3 +148,20 @@ describe('el movimiento que se recuerda', () => {
     expect(recordarElegido('c', { movimientos: [] }, antes)).toBeNull();
   });
 });
+
+describe('al corregir un pago con cheque', () => {
+  it('el que el pago tenía sigue en la lista después de elegir otro', () => {
+    const lista = [movimiento('b'), movimiento('c')];
+
+    const valores = opcionesDeMovimiento(lista, movimiento('b'), movimiento('a')).map(({ valor }) => valor);
+
+    expect(valores).toEqual([null, 'a', 'b', 'c']);
+    expect(opcionesDeMovimiento(lista, movimiento('a'), movimiento('a'))).toHaveLength(4);
+  });
+
+  it('el aviso no pone dos puntos si el beneficiario termina en «S.A.»', () => {
+    const cheque = { ...movimiento('a'), tipo: 'cheque' as const, beneficiario: 'El Surco, S.A.' };
+
+    expect(avisoDelElegido({ movimiento: cheque, proveedorId: 'uno' }, 'dos')).toContain('El Surco, S.A. Revise');
+  });
+});

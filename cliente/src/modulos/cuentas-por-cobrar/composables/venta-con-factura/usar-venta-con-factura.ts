@@ -13,6 +13,7 @@ import { usarClienteDeLaVenta } from '../ventas/usar-cliente-de-la-venta';
 import { problemaDeLaFactura, renglonesQueDescargan, resumenDelRegistro, ventaConFactura } from './edicion-de-factura';
 import { dejarAvisosDeLaVenta } from './avisos-de-la-factura';
 import { despuesDeRegistrar, type FacturaRegistrada, type Salidas } from './despues-de-registrar';
+import { conceptoQueImpide } from './concepto-de-los-renglones';
 import { fijarLaCajaPendiente, otraFacturaSinConfirmar } from './factura-sin-confirmar';
 import { usarErroresDeFactura } from './usar-errores-de-factura';
 import { usarDatosDeFactura } from './usar-datos-de-factura';
@@ -42,7 +43,6 @@ function primerProblema({ factura, tipo, lineas, cliente, pago }: Partes): strin
       carrito: lineas.carrito.value,
       conCliente: !!cliente.clienteId.value,
     }) ??
-    lineas.sinConcepto.value ??
     lineas.problemaDeRenglones.value ??
     pago.problema()
   );
@@ -203,16 +203,19 @@ export function usarVentaConFactura() {
   usarSalidaSinConfirmar(cobro.sinConfirmar, () => !!formulario.factura.value.numero && !cobro.venta.value);
   const { salidas, ...despues } = usarDespuesDeRegistrar(formulario, cobro);
   const liga = usarLigaEnElFormulario(formulario, { cobro, enlace, salidas });
+  const bloqueo = computed(
+    () => problema.value ?? conceptoQueImpide(formulario.lineas.sinConcepto.value, liga.puedeEstarAnotada.value),
+  );
 
   return {
     ...formulario,
     ...despues,
     liga,
-    problema,
+    problema: bloqueo,
     cobro,
     errores,
     registrar: async () => {
-      if (!problema.value && !cobro.cobrando.value)
+      if (!bloqueo.value && !cobro.cobrando.value)
         await confirmarYRegistrar(formulario, cobro, liga.puedeEstarAnotada.value);
     },
   };

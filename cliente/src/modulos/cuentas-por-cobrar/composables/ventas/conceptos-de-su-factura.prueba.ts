@@ -72,7 +72,7 @@ describe('«Falta decir qué se vendió»', () => {
 
     expect(tiposSinConceptos(productos)).toEqual(['bien']);
     expect(avisoSinConceptos('bien', true)).toBe(
-      'No hay conceptos de ingreso para bienes. Cree uno y vuelva a esta venta.',
+      'No hay conceptos de ingreso para bienes. Si tiene alguno inactivo, reactívelo; si no, cree uno. Después vuelva a esta venta.',
     );
     expect(avisoSinConceptos('servicio', false)).toContain('Pida a la persona que administra la empresa');
   });

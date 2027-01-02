@@ -296,3 +296,17 @@ describe('el día que la pregunta propone sola', () => {
     expect(pregunta.delDia.propuesto.value).toBeNull();
   });
 });
+
+describe('el rechazo que manda a abrir una venta', () => {
+  it('guarda la venta para el enlace y la olvida al volver a preguntar', async () => {
+    const rechazo = Object.assign(new Error('Sin concepto.'), { detalles: { ventaId: 'v1' } });
+    const pregunta = usarPreguntaDeVenta({ buscar: async () => halladas, responder: () => Promise.reject(rechazo) });
+    pregunta.preguntar(halladas, factura);
+
+    await pregunta.no();
+
+    expect(pregunta.ventaPorAbrir.value).toBe('v1');
+    pregunta.preguntar(halladas, factura);
+    expect(pregunta.ventaPorAbrir.value).toBeNull();
+  });
+});
