@@ -45,16 +45,33 @@ export class DocumentoDeVentaYaLigado extends ReglaDeNegocioInfringida {
   readonly codigo = 'documento_de_venta_ya_ligado';
 }
 
+/** Lo que decide si dos ventas de ganado se pueden volver a registrar como una sola. */
+export interface FormaDeVentaDeGanado {
+  localidadId: string;
+  porLotes: boolean;
+}
+
+/** El sistema junta en una venta animales de una sola finca, y con arete o por cabezas de lote, nunca los dos. */
+export const sePuedenJuntar = (una: FormaDeVentaDeGanado, otra: FormaDeVentaDeGanado) =>
+  una.localidadId === otra.localidadId && una.porLotes === otra.porLotes;
+
 /**
  * Qué hacer cuando el documento ya respalda otra venta de ganado; `otra` es su número, o `null` si el operador no la
- * ve. Ventas y cobros solo se nombra si la cuenta lo tiene activo.
+ * ve. Solo se sugiere juntarlas si el sistema deja, y Ventas y cobros solo se nombra si la cuenta lo tiene activo.
  */
-export function documentoYaLigado(otra: string | null, { conVentasYCobros }: { conVentasYCobros: boolean }) {
-  const juntar =
-    'Si cubre las dos y los animales son de la misma finca, desligue y anule las dos ventas de ganado y regístrelas como una sola.';
-  const porSuVenta = conVentasYCobros ? ' Si cada una tiene su venta en Ventas y cobros, ligue esa.' : '';
+export function documentoYaLigado(
+  otra: string | null,
+  { juntables, conVentasYCobros }: { juntables: boolean; conVentasYCobros: boolean },
+) {
   const cual = otra ? `la venta de ganado ${otra}` : 'otra venta de ganado';
-  return new DocumentoDeVentaYaLigado(`El documento ya respalda ${cual}. ${juntar}${porSuVenta}`);
+  const frases = [`El documento ya respalda ${cual}.`];
+  if (juntables) {
+    frases.push('Si cubre las dos, desligue y anule las dos ventas de ganado y regístrelas como una sola.');
+    if (conVentasYCobros) frases.push('Si cada una tiene su venta en Ventas y cobros, ligue esa.');
+  } else if (conVentasYCobros) {
+    frases.push('Ligue cada una de las dos a su propia venta de Ventas y cobros.');
+  }
+  return new DocumentoDeVentaYaLigado(frases.join(' '));
 }
 
 /** La venta tiene un documento ligado: se desliga antes de anularla. */

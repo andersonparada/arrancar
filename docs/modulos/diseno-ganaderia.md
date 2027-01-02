@@ -775,10 +775,18 @@ Cómo se hace (arquitecto de datos, 2027-01-02):
 - **Candado** `ganaderia.respaldos:<empresa>` (de transacción, en una sentencia propia y antes de cualquier lectura; la
   empresa sale de `contextoEnCurso()`): exclusivo al ligar, desligar y anular la venta de ganado; compartido al marcar un
   documento anulado. Registrar la factura o la venta de ganado y ofrecer documentos no lo toman.
-- **Orden de candados:** módulos de ventas, `contabilidad.contabilizar`, `ganaderia.respaldos` y filas de Ganadería. Con
-  el exclusivo tomado, los otros módulos solo se leen, sin `for update` ni `for share`. Si algún día un evento de venta de
-  ganado se contabiliza, ligar y anular deberán tomar antes el de contabilizar.
+- **Orden de candados:** `ganaderia.respaldos` va antes que las filas de Ganadería. Con `contabilidad.contabilizar` no
+  hay un orden fijo: la anulación de una factura (o de una venta de Ventas y cobros) bloquea su documento, avisa (ahí
+  Ganadería toma el compartido) y toma el de contabilizar cuando publica un evento con partida. No hay espera cruzada
+  porque quien toma el exclusivo no contabiliza (ningún evento de venta de ganado tiene partida). Con el exclusivo tomado,
+  los otros módulos solo se leen, sin `for update` ni `for share`. Si algún día un evento de venta de ganado se
+  contabiliza, hay que fijar el orden entre los dos candados en ligar, desligar, anular y en las anulaciones que avisan.
 - **Aislamiento:** READ COMMITTED (una prueba lo comprueba; con REPEATABLE READ el candado no protegería).
+
+El rechazo (VISTA-98-C) solo sugiere anular las dos y registrarlas como una si son de la misma finca y de la misma forma
+(arete o cabezas de lote); si no, ligar cada una a su venta de Ventas y cobros, cuando ese módulo está activo. «Reflejar
+anulación de la SAT» avisa `libro-de-ventas.documento_por_anular` igual que la anulación normal, así la venta de ganado
+queda marcada aunque Ventas y cobros esté apagado.
 
 La liga se valida con una orden al módulo dueño (§9.1). **GP-7** decide si en vez de ligar después, Ganadería abre la venta
 prellenada en Ventas y cobros. `documento_anulado` boolean `default false` y `documento_anulado_en` timestamptz nulo: los

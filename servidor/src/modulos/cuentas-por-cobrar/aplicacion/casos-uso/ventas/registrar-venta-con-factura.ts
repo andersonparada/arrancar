@@ -107,7 +107,8 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
 
   /** Antes que los conceptos y el resto: quien la registró en otra pestaña debe saber que ya quedó guardada. */
   private async exigirFacturaNueva(operador: Operador, autorizacion: string): Promise<void> {
-    if (await this.dependencias.facturas.estaRegistrada(operador, autorizacion)) throw new FacturaYaRegistrada();
+    const documentoId = await this.dependencias.facturas.facturaConAutorizacion(operador, autorizacion);
+    if (documentoId) throw new FacturaYaRegistrada(documentoId);
   }
 
   private async ligarConLoAnotado(

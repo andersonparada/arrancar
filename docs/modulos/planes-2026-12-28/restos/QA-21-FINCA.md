@@ -302,7 +302,7 @@ venta, una finca y una factura; es poco común una factura con reses de dos finc
 
 - Una venta de ganado sale de una sola finca y lleva animales con arete **o** cabezas de lote: una carga mixta siempre
   son dos ventas de ganado. Conviene conservar una venta de ganado por finca, porque el origen importa para la guía.
-- **Por corregir (no se programó):** el mensaje de la regla 10 manda a anular las dos y registrarlas como una si son de
+- **Corregido en VISTA-98-C** (era «por corregir»): el mensaje de la regla 10 manda a anular las dos y registrarlas como una si son de
   la misma finca, pero con arete y cabezas el sistema no deja juntarlas y la persona quedaría trabada después de anular.
   Sugerir juntarlas solo si son de la misma finca **y** las dos por arete o las dos por cabezas; si no, ligar cada una a
   su propia venta de Ventas y cobros (si el módulo está activo).
