@@ -156,3 +156,9 @@ Leí los documentos y parte del código; no corrí pruebas. Todo queda **decidid
 ## Respuesta del contador: el IVA en la nota de la renta (2027-01-01)
 
 La renta en dinero también causa IVA (Ley del IVA, art. 3, numeral 4), así que la nota sale con cualquier renta pactada, en los dos lados, sin afirmar tasa ni régimen; sin renta no sale. La de especie queda solo con el valor de lo entregado y la permuta (numeral 1). Corregido en `servidor/src/modulos/parcelas/dominio/notas-de-contrato.ts`. Falta que una persona confirme los numerales 1 y 4 en el texto oficial: el contador los vio en copias no oficiales que coinciden. No se investigó el IVA de la aparcería ni el del usufructo.
+
+## VISTA-96: textos que cambiaron y lo que pide decisión (2027-01-01)
+
+- Punto 2: «escriba aquí el saldo de su formulario» pasa a «escriba el saldo de su formulario al declarar enero de 2027» (el mes que se ve), porque en el SAT-2237 no hay dónde escribir; debajo van los enlaces a los períodos.
+- Punto 1, ficha: «Su partida está en enero» pasa a «Su partida va en enero», porque puede estar todavía en «Hechos sin partida».
+- **Sin programar, decisión de producto:** «Esta compra ya tuvo un pago: se anula y queda en el historial…» fijo bajo una factura vigente se puede leer como que ya se anuló. Propuesta solo para la ficha: «Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial; después puede registrarla otra vez con el mismo número.»

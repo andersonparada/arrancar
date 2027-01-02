@@ -1,7 +1,7 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { FichaDeVenta } from '../../servicios/ventas.api';
+import type { Venta } from '../../servicios/ventas.api';
 
-type ConLigado = Pick<FichaDeVenta, 'documentoLigado' | 'moduloDelDocumento'>;
+type ConLigado = Pick<Venta, 'documentoLigado' | 'moduloDelDocumento'>;
 
 const tipoDe = ({ moduloDelDocumento }: ConLigado) =>
   moduloDelDocumento === 'cuentas-por-cobrar' ? 'Venta' : 'Factura';

@@ -7,7 +7,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import FiltrosDeSalidas from '../componentes/salidas/FiltrosDeSalidas.vue';
-import { detallesDeVenta, textoDelEstado, tituloDeVenta } from '../composables/salidas/detalles-de-salidas';
+import { detallesDeVentaEnLista, textoDelEstado, tituloDeVenta } from '../composables/salidas/detalles-de-salidas';
 import { insigniaDeVenta } from '../composables/salidas/insignias-de-salidas';
 import { usarVentas } from '../composables/salidas/usar-ventas';
 import { VENTANAS_GANADERIA } from '../textos';
@@ -49,7 +49,7 @@ const ventana = VENTANAS_GANADERIA.ventas;
       <li v-for="venta in l.registros.value" :key="venta.id">
         <TarjetaDeRegistro
           :titulo="tituloDeVenta(venta)"
-          :detalles="detallesDeVenta(venta, l.peso.value, l.nombreDeFinca(venta.localidadId))"
+          :detalles="detallesDeVentaEnLista(venta, l.peso.value, l.nombreDeFinca(venta.localidadId))"
           permiso="ganaderia.ventas.ligar"
           :insignia="textoDelEstado(venta.estado) ?? insigniaDeVenta(venta)"
           :destino="{ name: 'ganaderia.ventas.ficha', params: { ventaId: venta.id } }"

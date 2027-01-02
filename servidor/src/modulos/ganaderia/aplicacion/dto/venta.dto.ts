@@ -34,6 +34,8 @@ export interface VentaDto {
   observaciones: string | null;
   /** Vigente y sin documento que valga: la ley exige el documento al entregar el ganado (aparece desde el día siguiente). */
   sinDocumento: boolean;
+  /** Solo si la venta tiene documento y se pudo leer. */
+  documentoLigado?: DocumentoLigadoDto;
   /** Días desde la venta, si está sin documento. */
   diasSinDocumento: number | null;
   /** Pasó `ganaderia.ventas.dias_para_ligar_documento` sin documento. */
@@ -59,8 +61,6 @@ export interface DocumentoLigadoDto {
 }
 
 export interface FichaDeVentaDto extends VentaDto {
-  /** Solo si la venta tiene documento y se pudo leer. */
-  documentoLigado?: DocumentoLigadoDto;
   bajas: BajaDto[];
   documentos: DocumentoDeRespaldoDto[];
 }

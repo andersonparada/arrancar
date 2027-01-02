@@ -55,7 +55,7 @@ export const SECCION_DE_VENTAS = {
   porConfirmar: {
     titulo: 'Saldos por confirmar',
     ayuda:
-      'Sin el saldo con que cerró el mes anterior no se pueden calcular estas cifras. Escríbalo en «Remanente del mes anterior» al declarar este mes, con el dato del formulario presentado a la SAT.',
+      'Sin el saldo con que cerró el mes anterior no se pueden calcular estas cifras. El saldo no se escribe en esta pantalla: se escribe en Períodos, al abrir el mes y pulsar «Declarar» (cuando el mes ya terminó), con el dato del formulario presentado a la SAT.',
     valor: 'Por confirmar',
   },
   retenciones: {

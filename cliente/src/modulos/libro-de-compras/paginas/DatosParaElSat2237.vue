@@ -59,6 +59,7 @@ const { periodo, datos, cargando, descargando, opcionesDePeriodo, exportar } = u
           :remanentes="datos.remanentes"
           :aviso-de-saldos="datos.avisoDeSaldos"
           formulario="SAT-2237"
+          :periodo="periodo"
         />
       </template>
     </div>

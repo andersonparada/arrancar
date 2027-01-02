@@ -87,6 +87,9 @@ export const VENTANA_DE_DECLARACION = {
   numeroAyuda: 'Letras y números, sin espacios. Puede anotarlo después declarando de nuevo.',
   fecha: 'Fecha de presentación (opcional)',
   fechaAyuda: 'No puede ser anterior al mes siguiente al período.',
+  saldos: 'Saldos a favor del mes anterior',
+  dosSaldos:
+    'Son dos saldos aparte en el formulario: el de crédito fiscal y el de retenciones de IVA. Escriba cada uno en su campo.',
   remanente: 'Remanente de retenciones del mes anterior (opcional)',
   remanenteAyuda:
     'Escríbalo del formulario presentado a la SAT si Arrancar no lo tiene (primer mes, mes sin declarar o mes anterior sin ventas). Si Arrancar ya lo calculó, se usa ese y no se cambia aquí: para diferir, rectifique el mes anterior. Vacío no cambia nada y, si no hay otro dato, el saldo queda sin dato: nunca se toma como cero. Si no le quedó saldo, escriba 0.',
