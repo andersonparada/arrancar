@@ -363,6 +363,7 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 | VISTA-96 | Hecho (2027-01-01) | Lo visto en el navegador sobre la publicación 96. El SAT-2237 y el SAT-2046 ya no dicen «escriba aquí»: el aviso nombra el mes que se declara y hay enlaces a ese período y al anterior. La lista de Ventas de ganado muestra número, fecha, comprador y total de la factura ligada, y avisa si es de otra persona u otro monto. La nota de mes cerrado dice «Su partida va en enero» (antes «está», aunque no hubiera partida). La ficha de la hembra dice «1 día» y «1 mes». Al declarar, los dos saldos van juntos, con el crédito fiscal primero. La compra pagada antes del conteo dice el aviso una sola vez y, si falta aclarar, ya no dice «No queda nada pendiente» |
 | VISTA-96-B | Hecho (2027-01-01) | Remates de VISTA-96. La lista de Ventas de ganado pide los documentos ligados juntos (una pregunta entre módulos, `ganaderia.documentos_ligados`, que lee los módulos de la cuenta una vez) y los permisos una sola vez; quién ve qué no cambia. En los saldos del SAT, el enlace al mes anterior dice solo «Abrir diciembre de 2026» y el de escribir sale solo si el mes ya terminó. La ficha de la venta dice la factura una sola vez. El aviso del conteo ya no se quita comparando textos: registrar responde además `avisosSinElDelConteo`. **Texto decidido por el coordinador**, solo en la ficha: «Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.»; la ventana de anular y el error del servidor no cambian. Sin migraciones ni permisos nuevos | Ver abajo |
 | VISTA-96-C | Hecho (2027-01-01) | Los cinco hallazgos de la segunda vista. «Registrar su factura» pide el concepto de ingreso de lo vendido sin él y el bien o servicio sale de la venta; el documento de la venta se lee entero en la tarjeta; la ficha de la compra se vuelve a pedir al anotar su pago; el cheque a nombre de otro o sin beneficiario avisa sin bloquear; y se lee «Cheque 101» una sola vez. Sin migraciones ni permisos nuevos; una ruta nueva (`GET /cuentas-por-cobrar/ventas/:ventaId/conceptos-de-la-factura`). |  |
+| VISTA-96-D | Hecho (2027-01-01) | Puntos bajos de VISTA-96-C. Prueba por API: registrar la factura con un concepto de otra cuenta solo pasa el IVA pendiente a débito. Si el servidor rechaza un concepto, lo ya elegido que siga sirviendo se conserva. Al abrir se avisa del concepto inactivo con que se vendió: lo reactiva quien puede editar conceptos de ingreso; los demás lo piden. El aviso del cheque no nombra al proveedor anterior. «Venta con factura» sin concepto manda a «Registrar su factura», al Libro de ventas o a pedirlo, según lo que la persona pueda abrir. Pendientes mezclados ordenados. Sin migraciones, permisos ni rutas | Ver «Pendiente de VISTA-96-D» |
 
 **Pendiente de QA-21-C**
 
@@ -393,13 +394,15 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 
 **Pendiente de VISTA-96**
 
-- **Decisión de producto:** bajo una compra vigente que ya tuvo un pago queda fijo «Esta compra ya tuvo un pago: se anula y queda en el historial…», que se puede leer como que ya se anuló. Es el texto acordado; se propone, solo en la ficha, «Si hay que quitarla, se anula y queda en el historial».
-- La lista de Ventas de ganado pide cada documento ligado por separado; si una finca junta cientos de ventas, conviene pedirlos en una sola consulta.
+- **Decisión de producto:** bajo una compra vigente que ya tuvo un pago queda fijo «Esta compra ya tuvo un pago: se anula y queda en el historial…», que se puede leer como que ya se anuló. Es el texto acordado; se propone, solo en la ficha, «Si hay que quitarla, se anula y queda en el historial». _Resuelto en VISTA-96-B._
+- La lista de Ventas de ganado pide cada documento ligado por separado; si una finca junta cientos de ventas, conviene pedirlos en una sola consulta. _Resuelto en VISTA-96-B._
 - No se volvió a recorrer en el navegador.
 
 **Pendiente de VISTA-96-B**
 
 - Con esto queda resuelta la decisión de producto y la consulta de documentos de lo pendiente de VISTA-96.
+- El «mes ya terminó» del enlace de escribir se calcula con la fecha del equipo, no con la del servidor.
+- No se recorrió en el navegador (saldos del SAT, ficha y tarjetas de ventas de ganado, ficha de compra pagada).
 
 **Decisiones y pendientes de VISTA-96-C**
 
@@ -408,8 +411,13 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 - La venta «con factura» desde el principio, sin concepto, manda a «Registrar su factura» si es una sola venta, y al Libro de ventas si es la factura del día.
 - En la tanda de DTE con varias facturas no hay cheque que escoger; el aviso sale con una sola. Con proveedor nuevo, que aún no existe, no hay con quién comparar y no se avisa.
 - Falta ver las pantallas en el navegador (390 px, claro y oscuro).
-- El «mes ya terminó» del enlace de escribir se calcula con la fecha del equipo, no con la del servidor.
-- No se recorrió en el navegador (saldos del SAT, ficha y tarjetas de ventas de ganado, ficha de compra pagada).
+
+**Pendiente de VISTA-96-D**
+
+- Los cambios de pantalla (aviso del concepto inactivo, conceptos que se conservan y aviso del cheque al cambiar de proveedor) no se vieron en un navegador.
+- Si alguien inactiva un concepto con que ya se vendió mientras la ventana está abierta, el Libro lo rechaza sin nombrarlo; al volver a abrirla sale el aviso.
+- Al cambiar de proveedor con un cheque que la lista nueva ya no trae, se pide revisarlo, sin comparar su beneficiario con el proveedor nuevo.
+- El resto de los puntos bajos de VISTA-96-C queda anotado en `planes-2026-12-28/restos/QA-21-FINCA.md`.
 
 ## Diez preguntas para el papá
 
