@@ -59,6 +59,19 @@ const exigirElGrupo = (ventas: readonly VentaQueSeLiga[]) => {
   }
 };
 
+interface DatosDeLaFactura {
+  serie: string | null;
+  numero: string;
+  autorizacion: string | null;
+}
+
+const igual = (a: string | null, b: string | null) => !!a?.trim() && a.trim().toUpperCase() === b?.trim().toUpperCase();
+
+/** La misma factura aunque se haya anotado con otra fecha o autorización: la dicen su autorización o su serie y número. */
+export const esLaMismaFactura = (guardada: DatosDeLaFactura, escrita: DatosDeLaFactura): boolean =>
+  igual(guardada.autorizacion, escrita.autorizacion) ||
+  (igual(guardada.serie, escrita.serie) && igual(guardada.numero, escrita.numero));
+
 /** @throws VentaNoSePuedeLigar */
 export function exigirVentasLigables(
   ventas: readonly VentaQueSeLiga[],

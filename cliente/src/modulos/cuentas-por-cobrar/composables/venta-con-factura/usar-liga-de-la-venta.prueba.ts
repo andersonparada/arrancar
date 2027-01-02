@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, reactive, ref } from 'vue';
 import { apiLigas } from '../../servicios/ligas.api';
+import { apiVentas, type Venta } from '../../servicios/ventas.api';
 import type { FacturaEnEdicion } from './edicion-de-factura';
 import { crearEnlaceDeLiga, usarLigaDeLaVenta } from './usar-liga-de-la-venta';
 
@@ -25,7 +27,6 @@ describe('aviso de ventas sin factura en «Venta con factura»', () => {
         donde: () => ({ cajaId: 'caja', tipoConfirmado: false }),
         enlace: crearEnlaceDeLiga(),
         repetir: async () => {},
-        confirmarElTipo: async () => true,
         alLigar: () => {},
       }),
     )!;
@@ -47,7 +48,6 @@ const armar = (factura: () => FacturaEnEdicion, enlace = crearEnlaceDeLiga()) =>
       donde: () => ({ cajaId: 'caja', tipoConfirmado: false }),
       enlace,
       repetir: async () => {},
-      confirmarElTipo: async () => true,
       alLigar: () => {},
     }),
   )!;
@@ -78,7 +78,7 @@ describe('al cambiar lo escrito', () => {
       usarLigaDeLaVenta({
         ...{ factura: () => factura, clienteId: () => clienteId.value, enlace: crearEnlaceDeLiga() },
         ...{ donde: () => ({ cajaId: 'caja', tipoConfirmado: false }), repetir: async () => {} },
-        ...{ confirmarElTipo: async () => true, alLigar: () => {} },
+        alLigar: () => {},
       }),
     )!;
     clienteId.value = 'cliente';
@@ -90,5 +90,72 @@ describe('al cambiar lo escrito', () => {
     await nextTick();
 
     expect(liga.ventasDelCliente.value).toBe(2);
+  });
+});
+
+const lista = {
+  ...halladasDe(0),
+  ventas: ['a', 'b'].map((ventaId) => ({
+    ...{ ventaId, numero: ventaId, fecha: '2027-01-01', totalCentavos: 5000 },
+    ...{ condicion: 'contado' as const, motivo: null, sinCliente: false, cajaId: 'caja' },
+  })),
+};
+
+async function elegirDesdeElAviso() {
+  vi.spyOn(apiLigas, 'porLigar').mockResolvedValue(lista);
+  const registrar = vi.spyOn(apiVentas, 'registrarConFactura');
+  const factura = reactive({
+    ...{ tipoDte: 'FACT', serie: 'A', numero: '7', autorizacion: 'x', localidadId: 'l' },
+    ...{ fechaDeEmision: '2027-01-01', total: '100.00' },
+  }) as FacturaEnEdicion;
+  const liga = armar(() => factura);
+  await liga.elegir();
+  liga.pregunta.marcar('a');
+  liga.pregunta.marcar('b');
+  await liga.pregunta.si();
+  return { liga, registrar, factura };
+}
+
+describe('las ventas elegidas desde el aviso', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  it('«Usar las elegidas» no registra nada: quedan en el formulario', async () => {
+    const { liga, registrar } = await elegirDesdeElAviso();
+
+    expect(registrar).not.toHaveBeenCalled();
+    expect(liga.elegidas.value?.ids).toEqual(['a', 'b']);
+    expect(liga.pregunta.abierta.value).toBeNull();
+  });
+
+  it('se registran al confirmar y dejan de estar elegidas', async () => {
+    const { liga, registrar } = await elegirDesdeElAviso();
+    registrar.mockResolvedValue({ id: 'v', numero: '1' } as unknown as Venta);
+
+    await liga.registrarElegidas();
+
+    expect(registrar).toHaveBeenCalledWith(expect.objectContaining({ ventasAnotadas: ['a', 'b'] }));
+    expect(liga.elegidas.value).toBeNull();
+  });
+
+  it('si el servidor las rechaza, se abre la lista con ellas marcadas y el motivo', async () => {
+    const { liga, registrar } = await elegirDesdeElAviso();
+    registrar.mockRejectedValue(new Error('No se puede.'));
+
+    await liga.registrarElegidas();
+
+    expect(liga.pregunta.error.value).toBe('No se puede.');
+    expect(liga.pregunta.ids.value).toEqual(['a', 'b']);
+    expect(liga.elegidas.value).not.toBeNull();
+  });
+
+  it('se sueltan al cambiar el total y al contestar «ninguna»', async () => {
+    const { liga, factura } = await elegirDesdeElAviso();
+    factura.total = '50.00';
+    await nextTick();
+    expect(liga.elegidas.value).toBeNull();
+
+    const otra = await elegirDesdeElAviso();
+    await otra.liga.elegir();
+    otra.liga.pregunta.no();
+    expect(otra.liga.elegidas.value).toBeNull();
   });
 });

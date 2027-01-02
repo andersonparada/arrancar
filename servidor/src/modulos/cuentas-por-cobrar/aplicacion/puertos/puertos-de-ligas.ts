@@ -79,6 +79,8 @@ export interface RepositorioDeLigas {
   porLigar(filtro: FiltroDeVentasPorLigar): Promise<VentaHallada[]>;
   /** De esas ventas, las que el usuario ve por sus cajas. */
   visibles(ventaIds: readonly string[]): Promise<Set<string>>;
+  /** La caja de cada venta que el usuario ve; las demás no vienen. */
+  cajasDe(ventaIds: readonly string[]): Promise<Map<string, string>>;
   /** Las ventas sin factura de ese día que pueden ir en la factura del día, con el límite de ley en centavos. */
   delDia(dia: string, limiteCentavos: number): Promise<FilaDelDia[]>;
   /** Las de varios días en una sola consulta, cada día con su límite. */

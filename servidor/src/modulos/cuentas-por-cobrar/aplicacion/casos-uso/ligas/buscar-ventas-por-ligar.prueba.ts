@@ -28,6 +28,8 @@ function buscar(halladas: VentaHallada[], ocultas: string[] = [], cambios: Recor
   const ligas = {
     porLigar: async () => halladas,
     visibles: async (ids: readonly string[]) => new Set(ids.filter((id) => !ocultas.includes(id))),
+    cajasDe: async (ids: readonly string[]) =>
+      new Map(ids.filter((id) => !ocultas.includes(id)).map((id) => [id, 'caja'])),
     delDia: async () => filasDelDia(ocultas),
     deVariosDias: async (dias: { dia: string }[]) =>
       dias.flatMap(({ dia }) => filasDelDia(ocultas).map((fila) => ({ ...fila, dia }))),
@@ -59,6 +61,8 @@ describe('ventas por ligar para elegirlas', () => {
     expect(resultado).toMatchObject({ delCliente: 2, enOtraCaja: 1, mas: 0 });
     expect(resultado.ventas.map(({ ventaId }) => ventaId)).toEqual(['suya', 'devuelta', 'mostrador']);
     expect(resultado.ventas[0]).not.toHaveProperty('delCliente');
+    expect(resultado.ventas[0]).toMatchObject({ cajaId: 'caja', sinCliente: false });
+    expect(resultado.ventas[2]).toMatchObject({ sinCliente: true });
   });
 
   it('pone un tope a la lista y dice cuántas no caben', async () => {
