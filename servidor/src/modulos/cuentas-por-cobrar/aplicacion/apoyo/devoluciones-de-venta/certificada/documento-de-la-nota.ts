@@ -46,6 +46,7 @@ function lineasDelLibro(lineas: readonly LineaDeNota[]): LineaDeFacturaDeUnaVent
   const conClase = lineas.map(({ vendida }) => ({
     conceptoDeIngresoId: vendida.conceptoDeIngresoId,
     descripcion: vendida.descripcion,
+    tipo: vendida.tipo,
     claseFiscal: vendida.claseFiscal as LineaCalculada['claseFiscal'],
   }));
   return lineasParaElLibro(

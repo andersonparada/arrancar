@@ -89,16 +89,17 @@ function usarEnvio({ ficha, ventana, datos, alGuardar }: Envio) {
 }
 
 /** Las opciones del pago para la ventana abierta, con el movimiento que el pago corregido ya tiene. */
-function usarOpcionesDeLaVentana(ventana: { value: VentanaDePago }, conPagos: () => boolean) {
+function usarOpcionesDeLaVentana(ventana: { value: VentanaDePago }, ficha: Ficha, conPagos: () => boolean) {
   const opciones = usarOpcionesDePago(() => ventana.value.abierta || conPagos(), {
     sentido: () => (!ventana.value.abierta || esDevolucion(ventana.value) ? 'devolucion' : 'pago'),
     fecha: () => fechaDeLaConsulta(ventana.value),
+    proveedorId: () => ficha()?.proveedorId,
   });
   return computed(() => ({ ...opciones.value, yaTiene: ventana.value.pago?.movimiento }));
 }
 
 /** El estado de pago de la ficha y la ventana de «Ya se pagó», aclarar, corregir, quitar y devolver. */
-export function usarPagosDeLaFicha(ficha: Ficha) {
+export function usarPagosDeLaFicha(ficha: Ficha, refrescarLaFicha: () => Promise<void>) {
   const { conBancos, conVentas } = usarModulosDelPago();
   const { pagos, cargar } = usarPagos(ficha);
   const ventana = ref(ventanaCerrada());
@@ -106,8 +107,10 @@ export function usarPagosDeLaFicha(ficha: Ficha) {
     const actual = ficha();
     return actual && pagos.value ? factura(actual, ventana.value, Number(pagos.value.saldo)) : undefined;
   });
-  const envio = usarEnvio({ ficha, ventana, datos: () => datos.value, alGuardar: cargar });
-  const opciones = usarOpcionesDeLaVentana(ventana, () => !!pagos.value?.pagos.length);
+  // El pago cambia también lo que la factura deja hacer (p. ej. ya no se puede eliminar).
+  const alGuardar = async () => void (await Promise.all([cargar(), refrescarLaFicha()]));
+  const envio = usarEnvio({ ficha, ventana, datos: () => datos.value, alGuardar });
+  const opciones = usarOpcionesDeLaVentana(ventana, ficha, () => !!pagos.value?.pagos.length);
   const abrir = (accion: AccionDePago, pago: PagoDeCompra | null = null): void => {
     const actual = ficha();
     const retenciones = retencionesPorImpuesto(actual?.retenciones ?? []);

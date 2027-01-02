@@ -52,10 +52,12 @@ describe('un pago anterior al primer conteo', () => {
     const antes = await c.guardado();
 
     const opciones = await bien(c.g.dueno.get('/api/libro-de-compras/opciones-de-pago?fecha=2027-01-05'));
-    const { id, pagoId, avisos } = await c.registrar({ fecha: '2027-01-05' });
+    const { id, pagoId, avisos, avisosSinElDelConteo } = await c.registrar({ fecha: '2027-01-05' });
 
     expect(opciones.dineroGuardado).toMatchObject({ lleva: false, antesDelPrimerConteo: true });
     expect(avisos.join(' ')).toContain(AVISO);
+    // La ficha muestra estos otros cuando el pago ya dice el del conteo.
+    expect(avisosSinElDelConteo.join(' ')).not.toContain(AVISO);
     expect(await salidaDe(pagoId)).toBeUndefined();
     expect(await c.guardado()).toBe(antes);
     const { pagos } = await bien(c.g.dueno.get(`${RUTA_DOCUMENTOS}/${id}/pagos`));

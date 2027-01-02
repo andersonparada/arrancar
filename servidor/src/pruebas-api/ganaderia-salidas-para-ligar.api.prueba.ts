@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { configurarEmpresa, nitValido, instalarDestinoFalso } from './soporte/escenario-de-documentos.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
@@ -125,5 +126,56 @@ describe('la ficha dice qué factura se ligó', () => {
       otroMonto: false,
     });
     expect(ficha.cuerpo.documentoLigado.numero).toMatch(/^A-\d+$/);
+    const lista = await cuenta.propietario.get(VENTAS);
+    const enLaLista = (lista.cuerpo as { id: string }[]).find((venta) => venta.id === ganado);
+    expect(enLaLista).toMatchObject({ documentoLigado: ficha.cuerpo.documentoLigado });
+  });
+});
+
+interface EnLaLista {
+  id: string;
+  documentoDeVentaId: string | null;
+  documentoLigado?: { total: string | null; moneda: string | null; otroMonto: boolean };
+}
+
+const ventaEnLaLista = async (cliente: CuentaDePrueba['propietario'], ventaId: string): Promise<EnLaLista> => {
+  const lista = await cliente.get(VENTAS);
+  expect(lista.estado, JSON.stringify(lista.cuerpo)).toBe(200);
+  return (lista.cuerpo as EnLaLista[]).find((venta) => venta.id === ventaId)!;
+};
+
+const ventaConFactura = async (): Promise<string> => {
+  const ganado = await ventaDeGanado();
+  const ligada = await ligarFactura(ganado, (await facturaDeVenta()).autorizacionFel);
+  expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBeLessThan(300);
+  return ganado;
+};
+
+describe('quién ve qué de la factura ligada en la lista', () => {
+  it('sin permiso de ver los documentos del libro, sale la factura sin sus montos', async () => {
+    const ganado = await ventaConFactura();
+    const mirador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Mira',
+      apellidos: 'Ventas',
+      permisos: ['ganaderia.ventas.ver'],
+    });
+    const { id } = (await mirador.get('/api/sesion')).cuerpo.usuario;
+    await cuenta.propietario.put(`/api/empresas/localidades/accesos/${id}`, { localidadIds: [finca] });
+
+    const venta = await ventaEnLaLista(mirador, ganado);
+
+    expect(venta.documentoLigado).toMatchObject({ total: null, moneda: null, otroMonto: false });
+  });
+
+  it('con el Libro de ventas apagado, la venta sale sin los datos de su factura', async () => {
+    const ganado = await ventaConFactura();
+    const clave = [cuenta.cuentaId, 'libro-de-ventas'];
+    await comoPropietario('delete from core.cuenta_modulos where cuenta_id = $1 and modulo_clave = $2', clave);
+
+    const venta = await ventaEnLaLista(cuenta.propietario, ganado);
+
+    await comoPropietario('insert into core.cuenta_modulos (cuenta_id, modulo_clave) values ($1, $2)', clave);
+    expect(venta.documentoDeVentaId).not.toBeNull();
+    expect(venta.documentoLigado).toBeUndefined();
   });
 });

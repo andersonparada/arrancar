@@ -9,7 +9,7 @@ import type { Venta } from '../../../dominio/venta.js';
 import type { ConfiguracionDeVentas } from '../../puertos/configuracion-de-ventas.js';
 import type { ConsultasBajas, ConsultasVentas, DocumentosDeRespaldo } from '../../puertos/consultas-de-salidas.js';
 import type { DocumentosDeVenta } from '../../puertos/documentos-de-venta.js';
-import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
+import type { PermisosDelOperadorEnGrupo } from '../../puertos/eventos-de-jornadas.js';
 import type { LocalidadesVisibles, TercerosDeLaCuenta } from '../../puertos/referencias-de-establecimientos.js';
 import type { RepositorioAnimales } from '../../puertos/repositorio-animales.js';
 import type { RepositorioBajas, RepositorioVentas } from '../../puertos/repositorio-de-salidas.js';
@@ -43,7 +43,7 @@ export interface DependenciasDeVentas {
   documentos: DocumentosDeRespaldo;
   documentosDeVenta: DocumentosDeVenta;
   configuracion: ConfiguracionDeVentas;
-  permisos: PermisosDelOperador;
+  permisos: PermisosDelOperadorEnGrupo;
   correlativos: Correlativos;
   auditoria: Auditoria;
   reloj: Reloj;

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { operadorDePrueba } from '../../compartido/pruebas/dobles-compartidos.js';
 import { ManejadorDuplicadoParaLaOrden, ManejadorDuplicadoParaLaPregunta, ModuloNoDisponible } from './errores.js';
 import { Mediador } from './mediador.js';
@@ -173,6 +173,18 @@ describe('Mediador', () => {
       const respuestas = await mediador.preguntarATodos(operador, 'prueba.opinar', { tema: 'x' });
 
       expect(respuestas.map((r) => r.modulo)).toEqual(['uno']);
+    });
+
+    it('lee los módulos de la cuenta una sola vez por pregunta', async () => {
+      const modulosActivos = new ModulosActivosEnMemoria(new Set(['uno', 'dos']));
+      const lecturas = vi.spyOn(modulosActivos, 'activosPara');
+      const mediador = new Mediador({ modulosActivos });
+      mediador.responder('uno', 'prueba.opinar', async () => 'uno');
+      mediador.responder('dos', 'prueba.opinar', async () => 'dos');
+
+      await mediador.preguntarATodos(operador, 'prueba.opinar', { tema: 'x' });
+
+      expect(lecturas).toHaveBeenCalledOnce();
     });
 
     it('si nadie responde, devuelve una lista vacía', async () => {

@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
@@ -13,6 +12,7 @@ import {
 import type { FormularioDeDeclaracion } from '../../servicios/periodos.api';
 import { VENTANA_DE_DECLARACION as textos } from '../../textos-de-periodos';
 import MotivoDePendientes from './MotivoDePendientes.vue';
+import SaldosDelMesAnterior from './SaldosDelMesAnterior.vue';
 
 /**
  * Declarar un período (o rectificarlo): el formulario, el número y la fecha son opcionales. El resumen dice qué va a
@@ -75,28 +75,7 @@ const pideCredito = computed(() => !sinCreditoFiscal(edicion.value.formulario ||
         :ayuda="textos.fechaAyuda"
         :error="errores.fechaDePresentacion"
       />
-      <p
-        v-if="avisoDeSaldos"
-        class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-        role="status"
-      >
-        {{ avisoDeSaldos }}
-      </p>
-      <CampoNumero
-        v-model="edicion.remanenteAnterior"
-        :etiqueta="textos.remanente"
-        :ayuda="textos.remanenteAyuda"
-        :error="errores.remanenteDeRetencionesAnterior"
-        paso="0.01"
-      />
-      <CampoNumero
-        v-if="pideCredito"
-        v-model="edicion.creditoAnterior"
-        :etiqueta="textos.credito"
-        :ayuda="textos.creditoAyuda"
-        :error="errores.remanenteDeCreditoAnterior"
-        paso="0.01"
-      />
+      <SaldosDelMesAnterior v-model="edicion" :aviso="avisoDeSaldos" :con-credito="pideCredito" :errores="errores" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" :deshabilitado="enviando" @click="$emit('cerrar')">Cancelar</BotonBase>

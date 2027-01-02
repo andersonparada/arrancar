@@ -59,24 +59,69 @@ export function opcionesDeForma(
 
 const TIPOS = { cheque: 'Cheque', debito: 'Nota de débito', credito: 'Nota de crédito' };
 
-export function textoDelMovimiento(m: MovimientoDisponible): string {
-  const quien = m.beneficiario ? ` · ${m.beneficiario}` : '';
-  const queda = m.disponible === m.monto ? '' : ` (quedan ${formatearMonto(m.disponible)})`;
-  const numero = m.numero ? ` ${m.numero}` : '';
-  return `${formatearFecha(m.fecha)} · ${TIPOS[m.tipo]}${numero} · ${formatearMonto(m.monto)}${queda}${quien} · ${m.cuenta}`;
+/** «Cheque 101»: la referencia de Bancos ya puede decir qué es, y entonces no se repite. */
+function nombreDelMovimiento({ tipo, numero }: MovimientoDisponible): string {
+  const clase = TIPOS[tipo];
+  if (!numero) return clase;
+  return numero.toLowerCase().startsWith(clase.toLowerCase()) ? numero : `${clase} ${numero}`;
 }
 
-/** Al buscar, la lista trae solo lo que coincide; el que ya se eligió no se pierde de las opciones. */
+/** De un cheque se dice siempre a nombre de quién salió. */
+export function textoDelMovimiento(m: MovimientoDisponible): string {
+  const sinNombre = m.tipo === 'cheque' ? ' · sin beneficiario anotado' : '';
+  const quien = m.beneficiario ? ` · ${m.beneficiario}` : sinNombre;
+  const queda = m.disponible === m.monto ? '' : ` (quedan ${formatearMonto(m.disponible)})`;
+  return `${formatearFecha(m.fecha)} · ${nombreDelMovimiento(m)} · ${formatearMonto(m.monto)}${queda}${quien} · ${m.cuenta}`;
+}
+
+/**
+ * Al buscar, la lista trae solo lo que coincide; no se pierden de las opciones el que ya se eligió ni el que el pago que
+ * se corrige ya tiene (para volver a él).
+ */
 export function opcionesDeMovimiento(
   movimientos: readonly MovimientoDisponible[],
   elegido: MovimientoDisponible | null = null,
+  yaTiene?: MovimientoDisponible,
 ) {
-  const falta = elegido && !movimientos.some((m) => m.id === elegido.id);
-  const todos = falta ? [elegido, ...movimientos] : movimientos;
+  const fijos = [yaTiene, elegido?.id === yaTiene?.id ? null : elegido];
+  const faltan = fijos.filter(
+    (fijo): fijo is MovimientoDisponible => !!fijo && !movimientos.some((m) => m.id === fijo.id),
+  );
+  const todos = [...faltan, ...movimientos];
   return [
     { valor: null, texto: 'Elija el movimiento' },
     ...todos.map((m) => ({ valor: m.id as string | null, texto: textoDelMovimiento(m) })),
   ];
+}
+
+/** El movimiento elegido y el proveedor con que se trajo la lista donde se vio. */
+export interface MovimientoRecordado {
+  movimiento: MovimientoDisponible;
+  proveedorId: string | undefined;
+}
+
+/** Lo que se ve al recordar: la lista, su proveedor y el movimiento que el pago que se corrige ya tiene. */
+export interface ListaALaVista {
+  movimientos: readonly MovimientoDisponible[];
+  proveedorDeLaLista?: string | undefined;
+  yaTiene?: MovimientoDisponible | undefined;
+}
+
+/**
+ * El de la lista que se ve; si buscar otro lo quitó, el que ya se recordaba. El que el pago ya tiene se pudo recordar
+ * antes de que llegara la lista, sin proveedor: ese se toma de nuevo, o se avisaría de un cambio que no hubo.
+ */
+export function recordarElegido(
+  id: string | null,
+  vista: ListaALaVista,
+  anterior: MovimientoRecordado | null,
+): MovimientoRecordado | null {
+  const { movimientos, proveedorDeLaLista: proveedorId, yaTiene } = vista;
+  const enLaLista = movimientos.find((m) => m.id === id);
+  if (enLaLista) return { movimiento: enLaLista, proveedorId };
+  const elQueTiene = yaTiene && yaTiene.id === id ? { movimiento: yaTiene, proveedorId } : null;
+  const sirve = anterior?.movimiento.id === id && (anterior.proveedorId !== undefined || !elQueTiene);
+  return sirve ? anterior : elQueTiene;
 }
 
 /** Lo que se dice al pie de la lista: que está cortada o que la búsqueda no encontró nada. */
@@ -87,6 +132,26 @@ export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; h
     return `Se muestran solo los ${cantidad} más recientes. Escriba el número, el beneficiario o el monto para buscar los demás.`;
   }
   return buscado && !cantidad ? 'Ningún movimiento disponible coincide.' : null;
+}
+
+/**
+ * Lo que se dice del cheque elegido. Si cambió el proveedor y el cheque ya no vino en la lista, su aviso era del
+ * anterior: solo se pide revisar a nombre de quién está.
+ */
+export function avisoDelElegido(
+  recordado: MovimientoRecordado | null,
+  proveedorDeLaLista: string | undefined,
+): string | undefined {
+  if (!recordado) return undefined;
+  const { movimiento, proveedorId } = recordado;
+  if (proveedorId === proveedorDeLaLista) return movimiento.aviso;
+  if (movimiento.tipo !== 'cheque') return undefined;
+  const aNombre = movimiento.beneficiario?.trim()
+    ? `está a nombre de ${movimiento.beneficiario}`
+    : 'no tiene beneficiario anotado';
+  // «…, S.A.» ya trae su punto.
+  const punto = aNombre.endsWith('.') ? '' : '.';
+  return `Cambió el proveedor y este cheque ${aNombre}${punto} Revise que sea el de esta compra; si lo es, puede guardar.`;
 }
 
 // Los dos permisos: sin el de ver no se entra a la pantalla, y sin el otro no se puede anotar en ella.

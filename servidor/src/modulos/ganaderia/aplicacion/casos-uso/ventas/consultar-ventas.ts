@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { FichaDeVentaDto, FiltroDeVentas, VentaDto } from '../../dto/venta.dto.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { fichaDeVenta, ventaConSituacion } from './fichas-de-ventas.js';
-import { conDocumentoLigado } from './documento-ligado.js';
+import { conDocumentosLigados } from './documento-ligado.js';
 
 export class ListarVentas {
   constructor(private readonly dependencias: DependenciasDeVentas) {}
@@ -17,7 +17,8 @@ export class ListarVentas {
       const hoy = await reloj.hoy(operador);
       const dias = await configuracion.diasParaLigarDocumento(operador);
       const ventas = await consultas.listar({ ...filtro, hoy });
-      return ventas.map((venta) => ventaConSituacion(venta, hoy, dias));
+      const conSituacion = ventas.map((venta) => ventaConSituacion(venta, hoy, dias));
+      return conDocumentosLigados(this.dependencias, operador, conSituacion);
     });
   }
 }
@@ -29,7 +30,8 @@ export class ObtenerVenta {
   ejecutar(operador: Operador, ventaId: string): Promise<FichaDeVentaDto> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const ficha = await fichaDeVenta(this.dependencias, operador, ventaId);
-      return conDocumentoLigado(this.dependencias, operador, ficha);
+      const [conDocumento] = await conDocumentosLigados(this.dependencias, operador, [ficha]);
+      return conDocumento!;
     });
   }
 }

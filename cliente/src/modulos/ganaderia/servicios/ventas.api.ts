@@ -20,6 +20,8 @@ export interface Venta {
   cabezas: number;
   /** Fue de cabezas de lotes y no de animales con arete. */
   porLotes: boolean;
+  /** Solo si la venta tiene documento y se pudo leer. */
+  documentoLigado?: DocumentoLigado;
   pesoTotalKg: string | null;
   precioPorKg?: string | null;
   precioTotal?: string | null;
@@ -44,6 +46,8 @@ export interface Venta {
 /** El documento ligado y en qué no coincide con la venta; los montos son nulos sin permiso de verlos. */
 export interface DocumentoLigado {
   numero: string;
+  /** La factura de una venta de Ventas y cobros, si la tiene y su número es otro. */
+  factura?: string | null;
   fecha: string;
   cliente: string;
   total: string | null;
@@ -53,7 +57,6 @@ export interface DocumentoLigado {
 }
 
 export interface FichaDeVenta extends Venta {
-  documentoLigado?: DocumentoLigado;
   bajas: Baja[];
   documentos: DocumentoDeRespaldo[];
 }

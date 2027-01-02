@@ -2,6 +2,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
   DocumentoDeVentaParaLigar,
   DocumentoLigadoDescrito,
+  FacturaDeUnaVentaLigable,
   FiltroDeDocumentosParaLigar,
 } from '../../../core/contratos/documentos-para-ligar.contratos.js';
 import type { ModuloDeDocumentoDeVenta } from '../../dominio/tipos-de-salida.js';
@@ -24,12 +25,21 @@ export interface DocumentoDeVentaHallado {
  */
 export interface DocumentosDeVenta {
   buscar(operador: Operador, solicitud: SolicitudDeLigaDeVenta): Promise<DocumentoDeVentaHallado | null>;
-  /** El documento ya ligado; `null` si no se encuentra, no se ve o su módulo está apagado. */
+  /**
+   * Los documentos ya ligados, pedidos juntos. No vienen los que no se encuentran, no se ven o son de un módulo apagado.
+   */
   describir(
     operador: Operador,
-    modulo: ModuloDeDocumentoDeVenta,
-    documentoId: string,
-  ): Promise<DocumentoLigadoDescrito | null>;
+    ids: Partial<Record<ModuloDeDocumentoDeVenta, string[]>>,
+  ): Promise<DocumentoLigadoDescrito[]>;
+  /**
+   * Las facturas vigentes pedidas y las de las ventas pedidas, con las ventas que cubren. Se contesta también con
+   * Ventas y cobros apagado.
+   */
+  facturasDe(
+    operador: Operador,
+    pedido: { ventaIds: string[]; facturaIds: string[] },
+  ): Promise<FacturaDeUnaVentaLigable[]>;
   /** Los documentos del módulo que se ofrecen para ligar. */
   paraLigar(
     operador: Operador,

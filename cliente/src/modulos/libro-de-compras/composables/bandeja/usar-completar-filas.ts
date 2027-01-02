@@ -73,7 +73,7 @@ async function guardadoParaLaTanda(
 ): Promise<GuardadoDelPago | undefined> {
   if (pago.situacion !== 'pagada' || pago.forma !== 'efectivo') return undefined;
   const fecha = fechaDelGuardadoDeLaTanda(pago.fecha, filas);
-  const opciones = await apiPagos.opciones('pago', '', fecha).catch(() => null);
+  const opciones = await apiPagos.opciones('pago', '', { fecha }).catch(() => null);
   return opciones?.dineroGuardado;
 }
 

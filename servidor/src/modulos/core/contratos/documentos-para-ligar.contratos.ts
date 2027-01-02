@@ -1,5 +1,5 @@
 /**
- * Órdenes con que Ganadería pide la lista de documentos para ligar una venta del hato con su factura o su venta (ver
+ * Lo que Ganadería pregunta y ordena para ligar una venta del hato con su factura o su venta (ver
  * `mediador.contratos.ts`). Las atienden Libro de ventas y Ventas y cobros; solo leen.
  */
 import type { DocumentoDeVentaEncontrado } from './libro-de-ventas.contratos.js';
@@ -9,10 +9,8 @@ export interface FiltroDeDocumentosParaLigar {
   clienteId: string | null;
   /** `AAAA-MM-DD`: de los demás clientes, solo los de esta fecha en adelante. */
   desde: string;
-  /** Los ya ligados a otra venta de ganado. */
+  /** Los documentos que ya respaldan una venta de ganado, con sus facturas y las ventas que cubren. */
   excluir: string[];
-  /** Las facturas del Libro de ventas que ya respaldan una: no se ofrecen, ni ellas ni su venta. */
-  excluirFacturas: string[];
   limite: number;
 }
 
@@ -25,28 +23,49 @@ export interface DocumentoDeVentaParaLigar extends DocumentoDeVentaEncontrado {
   delCliente: boolean;
 }
 
-/** El documento ya ligado a una venta de ganado, para decir en su ficha cuál es. */
+/** Los módulos que tienen documentos de venta. */
+export type ModuloConDocumentosDeVenta = 'libro-de-ventas' | 'cuentas-por-cobrar';
+
+/** El documento ya ligado a una venta de ganado, para decir en su lista y su ficha cuál es. */
 export interface DocumentoLigadoDescrito {
+  documentoId: string;
   numero: string;
   fechaEmision: string;
   cliente: string;
   clienteId: string | null;
   totalCentavos: number;
   moneda: string;
+  /** El número de la factura de una venta de Ventas y cobros, si la tiene y es distinto del suyo. */
+  factura: string | null;
+}
+
+/** Una venta de Ventas y cobros y una factura vigente del Libro de ventas que la respalda. */
+export interface FacturaDeUnaVentaLigable {
+  ventaId: string;
+  facturaId: string;
+  numero: string;
 }
 
 declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    /**
+     * Los documentos ya ligados a ventas de ganado, todos juntos: cada módulo contesta por sus ids y omite los que ya no
+     * están (o son de una caja que no se ve). Con el módulo apagado no se le pregunta.
+     */
+    'ganaderia.documentos_ligados': {
+      datos: { ids: Partial<Record<ModuloConDocumentosDeVenta, string[]>> };
+      respuesta: DocumentoLigadoDescrito[] | null;
+    };
+    /**
+     * Las facturas pedidas y las de las ventas pedidas, con todas las ventas que cubre cada una: la venta y su factura
+     * son el mismo respaldo. La contesta Ventas y cobros también apagado (lo guardado sigue mandando).
+     */
+    'ganaderia.facturas_de_las_ventas': {
+      datos: { ventaIds: string[]; facturaIds: string[] };
+      respuesta: FacturaDeUnaVentaLigable[] | null;
+    };
+  }
   interface OrdenesEntreModulos {
-    /** La factura del Libro de ventas ligada a una venta de ganado; `null` si ya no está. */
-    'libro-de-ventas.describir_factura_ligada': {
-      datos: { documentoId: string };
-      respuesta: DocumentoLigadoDescrito | null;
-    };
-    /** La venta de Ventas y cobros ligada a una venta de ganado; `null` si no está o es de una caja que no se ve. */
-    'cuentas-por-cobrar.describir_venta_ligada': {
-      datos: { documentoId: string };
-      respuesta: DocumentoLigadoDescrito | null;
-    };
     /**
      * Las facturas de venta vigentes con autorización FEL que se pueden ofrecer para ligar: primero las del cliente y
      * después las recientes, de la más nueva a la más vieja.

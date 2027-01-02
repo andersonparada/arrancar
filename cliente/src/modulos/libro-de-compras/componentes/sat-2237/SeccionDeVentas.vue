@@ -9,6 +9,7 @@ import {
 } from '../../composables/sat-2237/lineas-de-ventas';
 import type { RemanentesDeRetenciones, RespuestaDeVentas } from '../../servicios/sat-2237.api';
 import { SECCION_DE_VENTAS as textos } from '../../textos-del-sat-2237';
+import DondeEscribirElSaldo from './DondeEscribirElSaldo.vue';
 import SeccionDelSat2237 from './SeccionDelSat2237.vue';
 
 /** Las cifras de ventas del mes y el remanente de retenciones; no se muestra si ningún módulo de ventas responde. */
@@ -18,6 +19,8 @@ const props = defineProps<{
   /** Si falta el saldo del mes anterior, las cifras del remanente se muestran «por confirmar». */
   avisoDeSaldos?: string | null;
   formulario?: RemanentesDeRetenciones['formulario'] | null;
+  /** El mes que se está viendo (`AAAA-MM`), para llevar a donde se escribe el saldo. */
+  periodo: string;
 }>();
 const cifras = computed(() => cifrasDeVentas(props.ventas, props.formulario));
 const retenciones = computed(() => encabezadoDeRemanentes(props.formulario ?? null));
@@ -50,6 +53,7 @@ const valorDe = (tipo: 'monto' | 'cantidad', valor: string): string =>
       >
         {{ avisoDeSaldos }}
       </p>
+      <DondeEscribirElSaldo :periodo="periodo" />
       <dl
         class="divide-y divide-tierra-100 rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:divide-tierra-700 dark:bg-tierra-800/60 dark:ring-tierra-700"
         :aria-label="textos.porConfirmar.titulo"

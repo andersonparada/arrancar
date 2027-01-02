@@ -232,9 +232,11 @@ describe('explicaciones de lo que no se ofrece', () => {
     expect(explicacionesDeAcciones(procesada)[0]).toContain('el destino ya la procesó');
   });
 
-  it('si tuvo pago, dice que se anula y queda en el historial, también al anular', () => {
+  it('si tuvo pago, la ficha dice que no se elimina y la ventana de anular, que queda en el historial', () => {
     const pagada = ficha({ puedeEliminar: false, tuvoPagos: true });
-    expect(explicacionesDeAcciones(pagada)[0]).toContain('se anula y queda en el historial');
+    expect(explicacionesDeAcciones(pagada)).toEqual([
+      'Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.',
+    ]);
     expect(resumenDeAnulacion(pagada)).toContain('registrarla otra vez con el mismo número');
   });
 

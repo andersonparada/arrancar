@@ -6,6 +6,7 @@ import { rutasDeCuentas } from './composicion/cuentas.js';
 import { rutasDeEjercicios } from './composicion/ejercicios.js';
 import { rutasDeEnlaces } from './composicion/enlaces.js';
 import { respuestaDeEstadoDeLaFecha } from './composicion/estado-de-la-fecha.js';
+import { respuestaDeConceptosConOtraCuenta } from './composicion/conceptos-con-otra-cuenta.js';
 import { respuestaDeVentasSinFactura } from './composicion/ventas-sin-factura.js';
 import { respuestaDeFechaDeInicio } from './composicion/fecha-de-inicio.js';
 import { respuestaDeLlavesPropias } from './composicion/llaves-de-enlace.js';
@@ -165,6 +166,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDeImpresiones(),
     respuestaDeEstadoDeLaFecha(),
     respuestaDeVentasSinFactura(),
+    respuestaDeConceptosConOtraCuenta(),
     respuestaDeRolesConEnlace(),
     respuestaDeConceptosQuePidenTercero(),
     respuestaDelGastoDeProduccion(),

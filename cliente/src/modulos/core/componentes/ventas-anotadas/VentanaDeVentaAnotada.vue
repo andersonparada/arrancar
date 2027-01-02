@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import BotonBase from '../BotonBase.vue';
 import VentanaModal from '../VentanaModal.vue';
 import type { PreguntaDeVenta } from '../../composables/usar-pregunta-de-venta';
@@ -71,6 +72,14 @@ const textoDeNo = computed(() => {
       />
       <p v-if="pregunta.error.value" role="alert" class="text-sm text-red-700 dark:text-red-300">
         {{ pregunta.error.value }}
+        <RouterLink
+          v-if="pregunta.ventaPorAbrir.value"
+          class="block font-medium underline"
+          :to="{ name: 'cuentas-por-cobrar.venta', params: { ventaId: pregunta.ventaPorAbrir.value } }"
+          target="_blank"
+        >
+          Abrir la venta en otra pestaña
+        </RouterLink>
       </p>
     </div>
     <template v-if="abierta" #pie>

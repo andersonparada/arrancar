@@ -26,7 +26,7 @@ import {
   tituloDeDocumento,
   tonoDeEstado,
 } from '../composables/documentos/detalles-de-documento';
-import { tomarAvisosDelRegistro } from '../composables/documentos/avisos-del-registro';
+import { avisosQueFaltanPorDecir, tomarAvisosDelRegistro } from '../composables/documentos/avisos-del-registro';
 import { explicacionesDeAcciones, resumenDeAnulacion } from '../composables/documentos/reglas-de-baja-de-documento';
 import { usarBajaDeDocumento } from '../composables/documentos/usar-baja-de-documento';
 import { usarFichaDeDocumento } from '../composables/documentos/usar-ficha-de-documento';
@@ -38,8 +38,8 @@ const props = defineProps<{ documentoId: string }>();
 const router = useRouter();
 // Si se llegó desde el registro, trae los avisos del servidor (se entregan una sola vez).
 const avisosDelRegistro = ref(tomarAvisosDelRegistro(props.documentoId));
-const { ficha, cargando, conceptos, reemplazar } = usarFichaDeDocumento(() => props.documentoId);
-const pago = usarPagosDeLaFicha(() => ficha.value);
+const { ficha, cargando, conceptos, reemplazar, refrescar } = usarFichaDeDocumento(() => props.documentoId);
+const pago = usarPagosDeLaFicha(() => ficha.value, refrescar);
 const baja = usarBajaDeDocumento(
   ficha,
   { anular: reemplazar, eliminar: () => router.replace({ name: 'libro-de-compras.documentos' }) },
@@ -74,7 +74,10 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-co
       </BotonBase>
     </EncabezadoPagina>
 
-    <AvisosDelRegistro :avisos="avisosDelRegistro" @cerrar="avisosDelRegistro = []" />
+    <AvisosDelRegistro
+      :avisos="avisosQueFaltanPorDecir(avisosDelRegistro, pago.pagos.value)"
+      @cerrar="avisosDelRegistro = { avisos: [], avisosSinElDelConteo: [] }"
+    />
     <EnlaceAPartida :key="ficha.estado" origen="libro-de-compras.documentos" :documento-id="documentoId" />
     <AvisoDePeriodoBloqueado v-if="baja.errores.value.periodo" :mensaje="baja.errores.value.periodo" />
     <p

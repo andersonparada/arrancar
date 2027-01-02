@@ -60,6 +60,47 @@ describe('ligar desde «Venta con factura»', () => {
     expect(facturas).toEqual([]);
   });
 
+  it('el mismo concepto en bien y en servicio va en dos renglones: el tipo sale de la venta', async () => {
+    const mixta = { ...conCombo, lineas: [linea('articulo', 7_000, 'maiz'), linea('servicio', 4_200, 'maiz')] };
+    const { liga, facturas } = armar(['v1'], mixta as unknown as VentaLigada);
+
+    await liga.ligar({} as Operador, pedido);
+
+    expect(facturas[0]!.lineas).toMatchObject([
+      { tipo: 'bien', totalCentavos: 7_000 },
+      { tipo: 'servicio', totalCentavos: 4_200 },
+    ]);
+  });
+
+  const sin = { ...conCombo, lineas: [linea('articulo', 11_200, null)] } as unknown as VentaLigada;
+  const ajena = { ...sin, oculta: true } as VentaLigada;
+
+  const SU_FACTURA = 'ábrala y use «Registrar su factura», que lo pide.';
+  const DESDE_EL_LIBRO = 'registre la factura desde el Libro de ventas, donde se elige.';
+  const A_OTRO = 'pida a la persona que administra la empresa o a su contador que registre';
+
+  it.each([
+    { caso: 'ambas ventanas', venta: sin, puede: { suFactura: true, libro: true }, texto: SU_FACTURA },
+    { caso: 'una venta que no ve', venta: ajena, puede: { suFactura: true, libro: true }, texto: DESDE_EL_LIBRO },
+    { caso: 'sin su factura', venta: sin, puede: { suFactura: false, libro: true }, texto: DESDE_EL_LIBRO },
+    { caso: 'ninguna ventana', venta: ajena, puede: { suFactura: true, libro: false }, texto: A_OTRO },
+  ])('sin concepto, con $caso, manda solo a donde puede entrar', async ({ venta, puede, texto }) => {
+    await expect(armar(['v1'], venta).liga.ligar({} as Operador, pedido, { puede })).rejects.toThrow(
+      `La venta V-1 se hizo sin concepto de ingreso: ${texto}`,
+    );
+  });
+
+  it('con «Registrar su factura» al alcance, el rechazo lleva la venta para abrirla', async () => {
+    const puede = { suFactura: true, libro: true };
+
+    await expect(armar(['v1'], sin).liga.ligar({} as Operador, pedido, { puede })).rejects.toMatchObject({
+      detalles: { ventaId: 'v1' },
+    });
+    await expect(armar(['v1'], ajena).liga.ligar({} as Operador, pedido, { puede })).rejects.toMatchObject({
+      detalles: undefined,
+    });
+  });
+
   it('dice si quien factura puede abrir la venta ligada', async () => {
     const ajena = await armar([]).liga.ligar({} as Operador, pedido);
 

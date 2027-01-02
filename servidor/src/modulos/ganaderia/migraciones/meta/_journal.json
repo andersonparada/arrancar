@@ -281,6 +281,13 @@
       "when": 1798503316139,
       "tag": "0039_gan_alta2_factura_del_documento",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798869756121,
+      "tag": "0040_vista96e_respaldos_de_las_ventas",
+      "breakpoints": true
     }
   ]
 }

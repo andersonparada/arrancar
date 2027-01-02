@@ -34,6 +34,8 @@ export interface VentaDto {
   observaciones: string | null;
   /** Vigente y sin documento que valga: la ley exige el documento al entregar el ganado (aparece desde el día siguiente). */
   sinDocumento: boolean;
+  /** Solo si la venta tiene documento y se pudo leer. */
+  documentoLigado?: DocumentoLigadoDto;
   /** Días desde la venta, si está sin documento. */
   diasSinDocumento: number | null;
   /** Pasó `ganaderia.ventas.dias_para_ligar_documento` sin documento. */
@@ -49,6 +51,8 @@ export type VentaResumidaDto = Pick<
 /** El documento ligado, como lo reconoce la persona, y en qué no coincide con la venta. */
 export interface DocumentoLigadoDto {
   numero: string;
+  /** La factura de una venta de Ventas y cobros, si la tiene y su número es otro. */
+  factura: string | null;
   fecha: string;
   cliente: string;
   /** Nulos sin permiso de ver las ventas del módulo dueño. */
@@ -59,8 +63,6 @@ export interface DocumentoLigadoDto {
 }
 
 export interface FichaDeVentaDto extends VentaDto {
-  /** Solo si la venta tiene documento y se pudo leer. */
-  documentoLigado?: DocumentoLigadoDto;
   bajas: BajaDto[];
   documentos: DocumentoDeRespaldoDto[];
 }

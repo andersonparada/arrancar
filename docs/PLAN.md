@@ -9627,3 +9627,27 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Planilla no sale sin trabajadores y el saldo inicial de bodega no cuenta en «Hechos sin partida». Decisiones y
   pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
 
+- **2027-01-01 · VISTA-96 (lo visto en el navegador sobre la publicación 96).** El aviso de saldos del SAT-2237 dice en qué
+  mes se escribe y lleva a los períodos; la lista de Ventas de ganado muestra la factura ligada y sus diferencias; la nota
+  de mes cerrado dice «va en», no «está en»; los dos saldos al declarar van agrupados; «1 día»; y la ficha de una compra
+  pagada no repite el aviso del conteo ni dice «No queda nada pendiente» si falta aclarar. Decisiones y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96).
+- **2027-01-01 · VISTA-96-B (remates de VISTA-96).** La lista de ventas de ganado pide los documentos ligados juntos y lee
+  módulos y permisos una vez, sin cambiar quién ve qué; los enlaces de los saldos del SAT ya no contradicen el aviso; la
+  ficha de la venta no repite la factura; el aviso del conteo no se quita comparando textos; y bajo una compra que tuvo
+  pago la ficha dice que no se puede eliminar y que, si hay que quitarla, se anula (decidido por el coordinador). Sin
+  migraciones ni permisos nuevos. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2027-01-01 · VISTA-96-C (la segunda vista).** «Registrar su factura» pide el concepto de ingreso de lo vendido sin él
+  (respuestas del contador y del representante); el documento de la venta se lee entero; la ficha de compra se refresca al
+  anotar el pago; un cheque a nombre de otro avisa sin bloquear; y «Cheque 101» se lee una vez. Decisiones y pendientes
+  en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-C).
+- **2027-01-01 · VISTA-96-D (puntos bajos de la segunda vista).** «Registrar su factura» avisa al abrir del concepto
+  inactivo con que se vendió y quién lo reactiva, y conserva lo elegido si el servidor rechaza un concepto; el aviso del
+  cheque no queda con el proveedor anterior; y «Venta con factura» solo manda a ventanas que la persona puede abrir. Sin
+  migraciones, permisos ni rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-D).
+- **2027-01-01 · VISTA-96-E (hallazgos de la última vista).** La venta de Ventas y cobros y su factura del Libro de ventas
+  son el mismo respaldo de una venta de ganado (también con «Registrar su factura», varias ventas o la del día, en los dos
+  órdenes y con el módulo apagado), y la tarjeta dice la factura. Además: aviso del cheque sin doble punto, el cheque del
+  pago sigue en la lista al corregirlo, «Venta con factura» sin concepto llega a preguntar si es de una venta anotada y
+  enlaza la venta, y los conceptos inactivos se pueden reactivar. Migraciones `0099` de Ventas y cobros y `0040` de
+  Ganadería; sin permisos ni rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-E).

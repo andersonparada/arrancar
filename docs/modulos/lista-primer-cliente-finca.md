@@ -360,6 +360,11 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 | QA-21-C | Hecho (2027-01-01) | **13:** los conceptos de Bancos se crean al preguntar por las llaves de enlace. **2:** nunca se supone cero: el mes anterior sin declarar se avisa, con lo anotado a favor, y el primer mes también pregunta. **1:** no se impide; se confirma antes de registrar (Libro de ventas, «Venta con factura» y «Registrar su factura») y el documento guarda dónde quedó la partida (`libro-de-ventas` 0016), que la ficha del libro dice siempre. **4:** la categoría no propone tipo. **3:** el recibo se recibe en bodega. **17:** el parto basta para proponer la categoría. **18:** se compara el total del documento, con IVA, contra el precio de la venta; se confirma y la ficha dice cuál es. **5:** Oficina suma `cuentas-por-cobrar.regularizaciones.crear` en la guía (107 y 114 permisos). **12 y 20:** con el mes cerrado se nombra el mes en lugar del año. **6, 8, 19, 22, 23 y 10 (parte):** textos; la muerte sin respaldo da un solo aviso, sin citar la ley (va en el reporte del contador) | Ver abajo |
 | QA-21-D | Hecho (2027-01-01) | **`seguridad`:** Oficina puede tener `regularizaciones.crear` (sin `.anular` ni anular documentos del Libro); el aviso de contraseña vuelve a decir cuándo se marcó y que alguien ya entró, y el del fin del alta dice qué hacer. **`experto-ganadero`:** un aborto no propone categoría (ni por edad); anular el parto advierte que la categoría no cambia sola; si la fecha no sirve para cambiarla se dice que el parto sí quedó. **Contador:** el aviso del año solo sin Contabilidad, sin su fecha de inicio o con la factura anterior a ella; los impuestos según el régimen (también exento de IVA); crédito fiscal y retenciones por separado; «acta notarial». La liga de ganado compara la moneda, la ficha de la venta dice el mes cerrado y van los puntos bajos de texto, código muerto y TSDoc. Sin migraciones ni permisos nuevos | Ver abajo |
 | QA-21-E | Hecho (2027-01-01) | **9:** en el tipo de documento de compra, cada recibo dice qué es (con FEL o de papel), lo derogado va al final en «Ya no se usan» y el recibo pide «Total del recibo». **10:** la localidad nueva propone `L-01`, `L-02`… y el ciclo, cultivo y año (`MAIZ-2027`); se pueden cambiar y, si otra persona tomó el propuesto, se guarda con el siguiente y se avisa (lo escrito a mano no se toca). El saldo inicial propone el lote «Cosecha anterior» solo con Cultivos y en un producto terminado por lotes; el título es «Datos para los impuestos»; las notas del contrato van plegadas en «Para su contador», la permuta solo si la renta es en especie y la renta contingente solo si es un porcentaje. **Ganadero, opción (b):** el parto del día del alta corrige la categoría del alta sin abrir otra. Sin migraciones ni permisos nuevos | Ver abajo |
+| VISTA-96 | Hecho (2027-01-01) | Lo visto en el navegador sobre la publicación 96. El SAT-2237 y el SAT-2046 ya no dicen «escriba aquí»: el aviso nombra el mes que se declara y hay enlaces a ese período y al anterior. La lista de Ventas de ganado muestra número, fecha, comprador y total de la factura ligada, y avisa si es de otra persona u otro monto. La nota de mes cerrado dice «Su partida va en enero» (antes «está», aunque no hubiera partida). La ficha de la hembra dice «1 día» y «1 mes». Al declarar, los dos saldos van juntos, con el crédito fiscal primero. La compra pagada antes del conteo dice el aviso una sola vez y, si falta aclarar, ya no dice «No queda nada pendiente» |
+| VISTA-96-B | Hecho (2027-01-01) | Remates de VISTA-96. La lista de Ventas de ganado pide los documentos ligados juntos (una pregunta entre módulos, `ganaderia.documentos_ligados`, que lee los módulos de la cuenta una vez) y los permisos una sola vez; quién ve qué no cambia. En los saldos del SAT, el enlace al mes anterior dice solo «Abrir diciembre de 2026» y el de escribir sale solo si el mes ya terminó. La ficha de la venta dice la factura una sola vez. El aviso del conteo ya no se quita comparando textos: registrar responde además `avisosSinElDelConteo`. **Texto decidido por el coordinador**, solo en la ficha: «Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.»; la ventana de anular y el error del servidor no cambian. Sin migraciones ni permisos nuevos | Ver abajo |
+| VISTA-96-C | Hecho (2027-01-01) | Los cinco hallazgos de la segunda vista. «Registrar su factura» pide el concepto de ingreso de lo vendido sin él y el bien o servicio sale de la venta; el documento de la venta se lee entero en la tarjeta; la ficha de la compra se vuelve a pedir al anotar su pago; el cheque a nombre de otro o sin beneficiario avisa sin bloquear; y se lee «Cheque 101» una sola vez. Sin migraciones ni permisos nuevos; una ruta nueva (`GET /cuentas-por-cobrar/ventas/:ventaId/conceptos-de-la-factura`). |  |
+| VISTA-96-D | Hecho (2027-01-01) | Puntos bajos de VISTA-96-C. Prueba por API: registrar la factura con un concepto de otra cuenta solo pasa el IVA pendiente a débito. Si el servidor rechaza un concepto, lo ya elegido que siga sirviendo se conserva. Al abrir se avisa del concepto inactivo con que se vendió: lo reactiva quien puede editar conceptos de ingreso; los demás lo piden. El aviso del cheque no nombra al proveedor anterior. «Venta con factura» sin concepto manda a «Registrar su factura», al Libro de ventas o a pedirlo, según lo que la persona pueda abrir. Pendientes mezclados ordenados. Sin migraciones, permisos ni rutas | Ver «Pendiente de VISTA-96-D» |
+| VISTA-96-E | Hecho (2027-01-01) | Los seis hallazgos de la última vista. La venta de Ventas y cobros y su factura del Libro (de su certificación, de «Registrar su factura», la de varias ventas o la del día) son el mismo respaldo de una venta de ganado; la tarjeta dice la factura; el aviso del cheque no pone dos puntos tras «S.A.»; al corregir un pago el cheque que tenía sigue en la lista; «Venta con factura» sin concepto deja registrar si puede ser de una venta anotada, y el rechazo trae el enlace a la venta; y «no hay conceptos» dice que se pueden reactivar. Migraciones `0099` (Ventas y cobros) y `0040` (Ganadería), dos funciones `security definer`; sin permisos ni rutas | Ver «Decisiones y pendientes de VISTA-96-E» |
 
 **Pendiente de QA-21-C**
 
@@ -388,6 +393,42 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 - La lista de localidades o de ciclos puede no traer las que el operador no ve: la propuesta se corrige al guardar.
 - Los cambios de pantalla no se vieron en un navegador.
 
+**Pendiente de VISTA-96**
+
+- **Decisión de producto:** bajo una compra vigente que ya tuvo un pago queda fijo «Esta compra ya tuvo un pago: se anula y queda en el historial…», que se puede leer como que ya se anuló. Es el texto acordado; se propone, solo en la ficha, «Si hay que quitarla, se anula y queda en el historial». _Resuelto en VISTA-96-B._
+- La lista de Ventas de ganado pide cada documento ligado por separado; si una finca junta cientos de ventas, conviene pedirlos en una sola consulta. _Resuelto en VISTA-96-B._
+- No se volvió a recorrer en el navegador.
+
+**Pendiente de VISTA-96-B**
+
+- Con esto queda resuelta la decisión de producto y la consulta de documentos de lo pendiente de VISTA-96.
+- El «mes ya terminó» del enlace de escribir se calcula con la fecha del equipo, no con la del servidor.
+- No se recorrió en el navegador (saldos del SAT, ficha y tarjetas de ventas de ganado, ficha de compra pagada).
+
+**Decisiones y pendientes de VISTA-96-C**
+
+- Al volver a ligar tras anular, se propone el concepto de la última factura anulada solo si es inequívoco (un único concepto de ese tipo no declarado por otra línea); si no, el del producto. No se agregó tabla para recordarlo por producto.
+- Una venta con factura ligada no se puede devolver sin anularla antes; anulada, la devolución usa lo de la línea de la venta, como su partida. Por eso no se cambió la devolución para tomar el concepto de una factura anulada.
+- La venta «con factura» desde el principio, sin concepto, manda a «Registrar su factura» si es una sola venta, y al Libro de ventas si es la factura del día.
+- En la tanda de DTE con varias facturas no hay cheque que escoger; el aviso sale con una sola. Con proveedor nuevo, que aún no existe, no hay con quién comparar y no se avisa.
+- Falta ver las pantallas en el navegador (390 px, claro y oscuro).
+
+**Pendiente de VISTA-96-D**
+
+- Los cambios de pantalla (aviso del concepto inactivo, conceptos que se conservan y aviso del cheque al cambiar de proveedor) no se vieron en un navegador.
+- Si alguien inactiva un concepto con que ya se vendió mientras la ventana está abierta, el Libro lo rechaza sin nombrarlo; al volver a abrirla sale el aviso.
+- Al cambiar de proveedor con un cheque que la lista nueva ya no trae, se pide revisarlo, sin comparar su beneficiario con el proveedor nuevo.
+- El resto de los puntos bajos de VISTA-96-C queda anotado en `planes-2026-12-28/restos/QA-21-FINCA.md`.
+
+**Decisiones y pendientes de VISTA-96-E**
+
+- Se sigue la regla de Ganadería: un documento respalda una sola venta de ganado (que agrupa los animales que hagan falta). Por eso una factura que cubre varias ventas, o la del día, sirve a **una** venta de ganado: ligada una de sus ventas, ni la factura ni las otras.
+- El mismo respaldo se mira al ofrecer y al ligar, no solo al guardar la liga, así que vale aunque la factura se registre después de ligar la venta. Si antes de registrar la factura ya había una venta de ganado con la venta y no existía la factura, no hay choque posible: la factura es nueva.
+- Se protege también con Ventas y cobros apagado (la pregunta se contesta igual) y cuando la otra venta de ganado es de una finca que no se ve (se rechaza sin decir cuál).
+- «Venta con factura» con un producto sin concepto: el botón solo se habilita si hay ventas sin factura que puedan ser las de esa factura. Si se contesta «es otra venta», el servidor rechaza pidiendo el concepto.
+- Pendiente: nada de esto se vio en el navegador (tarjeta de ganado, lista al corregir el pago, enlace «Abrir la venta», 390 px, claro y oscuro).
+- Pendiente: la tarjeta dice una sola factura por venta.
+
 ## Diez preguntas para el papá
 
 1. **¿Me presta su constancia del RTU, la hoja de la SAT? ¿La finca está a nombre suyo o de una sociedad?**
@@ -397,7 +438,7 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 3. **¿Cómo le pagan los compradores: efectivo, depósito o cheque? ¿Cuánto es lo más que recibe en efectivo en una venta?**
    _Fija el tope del cobro. Si recibe cheques seguido, CXC-5v entra en el primer mes._
 4. **¿Compra abono, veneno o diésel con el mismo efectivo de la venta? ¿Cada cuánto?**
-   _CXC-DG-G ya está programado (falta verlo en la aplicación). Si es cada semana o más, «Pagar de contado» sube al primer mes._
+   _CXC-DG-G ya está programado (falta verlo en la aplicación). Si es cada semana o más, «Pagar de contado» sube al primer mes. **Respuesta del dueño (02-01-2027): solo de vez en cuando; queda para después.**_
 5. **El día de pago, ¿de dónde sale el dinero: de la venta, del banco o de su bolsa? ¿Pone usted dinero propio seguido?**
    _Pagar con la venta ya queda cubierto. Si pone dinero cada semana, hay que poder anotarlo._
 6. **¿Tiene cuenta de banco solo para la finca y quiere llevarla en el sistema?**

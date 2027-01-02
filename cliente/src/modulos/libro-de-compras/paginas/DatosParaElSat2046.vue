@@ -38,6 +38,7 @@ const delSat2046 = computed(() => (datos.value?.formulario === 'SAT-2046' ? dato
           :remanentes="delSat2046.remanentes"
           :aviso-de-saldos="delSat2046.avisoDeSaldos"
           formulario="SAT-2046"
+          :periodo="periodo"
         />
         <p v-if="datos && !delSat2046" class="mt-3 text-sm text-tierra-600 dark:text-tierra-300" role="status">
           {{ textos.sinSat2046 }}

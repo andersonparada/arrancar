@@ -80,6 +80,7 @@ export function usarPagoDelRegistro(datos: Datos) {
   const opciones = usarOpcionesDePago(conPagos, {
     sentido: () => (esNota.value ? 'devolucion' : 'pago'),
     fecha: () => (esNota.value ? edicion.dinero.devolucion.fecha : edicion.pago.fecha),
+    proveedorId: () => edicion.proveedorId,
   });
   const pendientes = computed(() => {
     if (!conPagos.value) return [];

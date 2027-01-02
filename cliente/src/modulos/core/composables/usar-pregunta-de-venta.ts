@@ -58,6 +58,17 @@ const leido = (de: { [Clave in keyof LoElegido]-?: Readonly<Ref<LoElegido[Clave]
   ...{ hayQueElegir: de.hayQueElegir.value, deOtraCaja: de.deOtraCaja.value },
 });
 
+/** Lo que la ventana dice de un rechazo y la venta que manda a abrir, si la dice. */
+function usarRechazo() {
+  const error = ref<string | null>(null);
+  const ventaPorAbrir = ref<string | null>(null);
+  const olvidar = (): void => {
+    error.value = null;
+    ventaPorAbrir.value = null;
+  };
+  return { error, ventaPorAbrir, olvidar };
+}
+
 /** Lo que se elige en la ventana y lo que se deriva de ello. */
 function usarEleccion() {
   const abierta = ref<Abierta | null>(null);
@@ -65,7 +76,7 @@ function usarEleccion() {
   const mes = ref<EleccionDeMes>('corresponde');
   const motivo = ref('');
   const hayQueElegir = ref(false);
-  const error = ref<string | null>(null);
+  const rechazo = usarRechazo();
   const meses = computed(() => {
     if (!abierta.value) return null;
     return mesDeLasVentas(abierta.value.halladas.ventas, ids.value, abierta.value.factura.fecha);
@@ -80,10 +91,11 @@ function usarEleccion() {
     mes.value = 'corresponde';
     motivo.value = '';
     hayQueElegir.value = false;
-    error.value = null;
+    rechazo.olvidar();
   }
 
-  return { abierta, ids, mes, motivo, hayQueElegir, deOtraCaja, error, meses, falta, loElegido, empezar };
+  const elegido = { abierta, ids, mes, motivo, hayQueElegir, deOtraCaja };
+  return { ...elegido, ...rechazo, meses, falta, loElegido, empezar };
 }
 
 type Eleccion = ReturnType<typeof usarEleccion>;
@@ -91,6 +103,7 @@ type Eleccion = ReturnType<typeof usarEleccion>;
 /** Con servicios el sistema no propone el mes: se quita «como corresponde» y se elige. */
 function anotarRechazo(eleccion: Eleccion, error: unknown): void {
   eleccion.error.value = mensajeDe(error);
+  eleccion.ventaPorAbrir.value = (error as { detalles?: { ventaId?: string } })?.detalles?.ventaId ?? null;
   if ((error as { codigo?: string })?.codigo !== 'mes_del_impuesto_por_elegir') return;
   eleccion.hayQueElegir.value = true;
   eleccion.mes.value = '';
@@ -101,7 +114,7 @@ function usarContestar(eleccion: Eleccion, origen: Origen) {
   async function contestar(respuesta: RespuestaSobreLasVentas): Promise<void> {
     if (enviando.value) return;
     enviando.value = true;
-    eleccion.error.value = null;
+    eleccion.olvidar();
     try {
       const desdeElAviso = !eleccion.abierta.value?.conPregunta;
       if ((await origen.responder(respuesta, desdeElAviso)) !== false) eleccion.abierta.value = null;

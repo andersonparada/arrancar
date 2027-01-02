@@ -5,7 +5,7 @@ import { crearErrores, usarFormulario } from '@/modulos/core/composables/usar-fo
 import type { RetencionDeDocumento } from '../../servicios/documentos.api';
 import {
   apiRegistroDeDocumentos,
-  type RespuestaDeDocumento,
+  type RespuestaDeRegistro,
   type SolicitudDeDocumento,
 } from '../../servicios/registro-de-documentos.api';
 import { dejarAvisosDelRegistro } from './avisos-del-registro';
@@ -52,7 +52,7 @@ function mostrarElProblema(estado: EstadoDelEnvio, error: unknown): boolean {
  * cambio de régimen se confirma con el usuario y se reenvía. Los de validación por campo se relanzan.
  */
 function crearRegistrador(edicion: EdicionDeDocumento, avisos: Avisos, estado: EstadoDelEnvio) {
-  const intentar = async (cuerpo: SolicitudDeDocumento): Promise<RespuestaDeDocumento | null> => {
+  const intentar = async (cuerpo: SolicitudDeDocumento): Promise<RespuestaDeRegistro | null> => {
     try {
       return await apiRegistroDeDocumentos.registrar(cuerpo);
     } catch (error) {
@@ -74,7 +74,7 @@ function crearRegistrador(edicion: EdicionDeDocumento, avisos: Avisos, estado: E
  */
 function irAlDocumento(
   { router, avisos }: { router: Router; avisos: Avisos },
-  respuesta: RespuestaDeDocumento,
+  respuesta: RespuestaDeRegistro,
   volver: string | null,
 ): void {
   const { documento, avisos: delServidor } = respuesta;
@@ -89,7 +89,7 @@ function irAlDocumento(
     void router.push({ name: 'libro-de-compras.documentos' });
     return;
   }
-  dejarAvisosDelRegistro(salida.documentoId, delServidor);
+  dejarAvisosDelRegistro(salida.documentoId, respuesta);
   void router.push({ name: 'libro-de-compras.documentos.ficha', params: { documentoId: salida.documentoId } });
 }
 
@@ -123,7 +123,7 @@ export function usarEnvioDeDocumento(edicion: EdicionDeDocumento, retenciones: R
     const cuerpo = cuerpoParaRegistrar(edicion, retenciones.value, referencia);
     if (!cuerpo) return;
     estado.limpiar();
-    const respuesta = ref<RespuestaDeDocumento | null>(null);
+    const respuesta = ref<RespuestaDeRegistro | null>(null);
     await enviar(async () => (respuesta.value = await intentar(cuerpo)));
     if (!respuesta.value) return;
     registrado.value = true;

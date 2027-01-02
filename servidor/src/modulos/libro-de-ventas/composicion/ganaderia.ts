@@ -53,8 +53,7 @@ const COLUMNAS_PARA_LIGAR = {
 };
 
 /** Las facturas vigentes con FEL del cliente y las recientes, sin las ya ligadas; las del cliente primero. */
-function consultaParaLigar({ clienteId, desde, excluir, excluirFacturas, limite }: FiltroDeDocumentosParaLigar) {
-  const ligados = [...excluir, ...excluirFacturas];
+function consultaParaLigar({ clienteId, desde, excluir, limite }: FiltroDeDocumentosParaLigar) {
   const delCliente = clienteId ? eq(documentos.clienteId, clienteId) : undefined;
   const orden = delCliente ? [desc(sql`coalesce(${delCliente}, false)`)] : [];
   return transaccionEnCurso()
@@ -66,7 +65,7 @@ function consultaParaLigar({ clienteId, desde, excluir, excluirFacturas, limite 
         eq(documentos.estado, 'vigente'),
         inArray(documentos.tipo, FAMILIAS_DE_FACTURA_DE_VENTA),
         or(delCliente, gte(documentos.fechaEmision, desde)),
-        ligados.length > 0 ? notInArray(documentos.id, ligados) : undefined,
+        excluir.length > 0 ? notInArray(documentos.id, excluir) : undefined,
       ),
     )
     .orderBy(...orden, desc(documentos.fechaEmision), desc(documentos.id))
@@ -82,14 +81,17 @@ async function facturasParaLigar(filtro: FiltroDeDocumentosParaLigar) {
   }));
 }
 
-async function describirFactura({ documentoId }: { documentoId: string }) {
-  const [fila] = await transaccionEnCurso()
+async function describirFacturas(ids: string[]) {
+  if (ids.length === 0) return null;
+  const filas = await transaccionEnCurso()
     .select(COLUMNAS_PARA_LIGAR)
     .from(documentos)
-    .where(eq(documentos.id, documentoId));
-  if (!fila) return null;
-  const { numero, fechaEmision, cliente, clienteId, total, moneda } = fila;
-  return { numero, fechaEmision, cliente, clienteId, totalCentavos: aCentavos(total), moneda };
+    .where(inArray(documentos.id, ids));
+  return filas.map(({ documentoId, numero, fechaEmision, cliente, clienteId, total, moneda }) => ({
+    ...{ documentoId, numero, fechaEmision, cliente, clienteId, moneda },
+    factura: null,
+    totalCentavos: aCentavos(total),
+  }));
 }
 
 /**
@@ -111,6 +113,8 @@ export function atenderOrdenesDeGanaderia(): FastifyPluginAsync {
     };
   });
   mediador.atender('libro-de-ventas', 'libro-de-ventas.listar_facturas_para_ligar', facturasParaLigar);
-  mediador.atender('libro-de-ventas', 'libro-de-ventas.describir_factura_ligada', describirFactura);
+  mediador.responder('libro-de-ventas', 'ganaderia.documentos_ligados', ({ ids }) =>
+    describirFacturas(ids['libro-de-ventas'] ?? []),
+  );
   return async () => {};
 }

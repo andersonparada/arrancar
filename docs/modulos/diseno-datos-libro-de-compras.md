@@ -3333,3 +3333,7 @@ Mandan sobre las preguntas de la §16.
 13. **Auditar cambios de datos fiscales** (régimen, agente de retención) de empresas y
     proveedores: sí.
 
+
+## VISTA-96-C: el cheque a nombre de otro (2027-01-01)
+
+> **Respuesta del representante del usuario (2027-01-01), sujeta a revisión del dueño.** Al pagar una compra con un cheque a nombre de otro, o sin beneficiario, se avisa sin bloquear ni pedir motivo, como en los cheques de la carga inicial. Nada se escala al dueño.

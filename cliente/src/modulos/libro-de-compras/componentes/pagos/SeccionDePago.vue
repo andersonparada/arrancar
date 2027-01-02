@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { procedenciaDelGuardado } from '../../composables/pagos/dinero-guardado-del-pago';
+import { fraseDelSaldo } from '../../composables/pagos/frase-del-saldo';
 import { textoDelMovimiento } from '../../composables/pagos/opciones-del-pago';
 import { usarModulosDelPago } from '../../composables/pagos/usar-opciones-de-pago';
 import type { AccionDePago } from '../../composables/pagos/ventana-de-pago';
@@ -29,10 +30,7 @@ const procedencia = (pago: PagoDeCompra): string | null => {
 };
 const porAclarar = computed(() => props.pagos.pagos.find((pago) => pago.forma === 'por_aclarar') ?? null);
 const saldo = computed(() => Number(props.pagos.saldo));
-const frase = computed(() => {
-  if (saldo.value > 0) return `Falta por pagar ${formatearMonto(saldo.value)}.`;
-  return saldo.value < 0 ? `El proveedor le debe ${formatearMonto(-saldo.value)}.` : 'No queda nada pendiente.';
-});
+const frase = computed(() => fraseDelSaldo(saldo.value, !!porAclarar.value));
 const titulo = (pago: PagoDeCompra) =>
   `${pago.sentido === 'pago' ? 'Pago' : 'Devolución'} de ${formatearMonto(pago.monto)} · ${formatearFecha(pago.fecha)}`;
 </script>

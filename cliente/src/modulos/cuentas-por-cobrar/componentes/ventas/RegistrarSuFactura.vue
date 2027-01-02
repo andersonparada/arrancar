@@ -10,6 +10,8 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import { errorDeAutorizacion } from '../../composables/venta-con-factura/edicion-de-factura';
 import { usarSuFactura } from '../../composables/ventas/usar-su-factura';
 import type { Venta } from '../../servicios/ventas.api';
+import ConceptosDeSuFactura from './ConceptosDeSuFactura.vue';
+import ConceptosInactivos from './ConceptosInactivos.vue';
 import TipoDeFactura from '../venta-con-factura/TipoDeFactura.vue';
 
 /** «Registrar su factura»: la factura que se hizo fuera, de una venta ya anotada. Nada se vende ni se cobra otra vez. */
@@ -20,7 +22,8 @@ const formulario = usarSuFactura(
   () => props.venta,
   () => emit('registrada'),
 );
-const { abierta, factura, escogido, meses, tipo, falta, enviando, errores } = formulario;
+const { abierta, factura, escogido, meses, conceptos, tipo, falta, enviando, errores } = formulario;
+const { productos, inactivos, elegidos } = conceptos;
 const puede = computed(
   () => sesion.moduloActivo('libro-de-ventas') && sesion.puede('cuentas-por-cobrar.regularizaciones.crear'),
 );
@@ -40,6 +43,8 @@ const idDelFormulario = useId();
         Venta n.º {{ venta.numeroImpreso ?? venta.numero }} del {{ formatearFecha(venta.fecha) }} ·
         {{ venta.nombreDelCliente }} · <strong>{{ formatearMonto(venta.total) }}</strong>
       </p>
+      <ConceptosInactivos :inactivos="inactivos" />
+      <ConceptosDeSuFactura v-model:elegidos="elegidos" :productos="productos" :errores="errores" />
       <CampoTexto
         v-model="factura.fechaDeEmision"
         etiqueta="Fecha de emisión"

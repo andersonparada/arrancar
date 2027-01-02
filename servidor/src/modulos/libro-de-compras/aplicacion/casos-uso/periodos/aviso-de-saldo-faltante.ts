@@ -23,9 +23,10 @@ function loQueDeja({ creditoCentavos, retencionesCentavos }: SaldosDeInicioAnota
 /** El mes previo nunca se declaró: con movimientos se dice lo que dejaría; sin nada antes, se pregunta. */
 async function avisoSinDeclarar(periodos: RepositorioDePeriodos, pedido: PedidoDeRemanenteAnterior): Promise<string> {
   const previo = nombreDelPeriodo(sumarMeses(pedido.periodo, -1));
+  const actual = nombreDelPeriodo(pedido.periodo);
   const anotado = (await pedido.loAnotadoDelMesPrevio?.()) ?? null;
   if (anotado !== null) {
-    return `Falta declarar ${previo}.${loQueDeja(anotado)} Márquelo como declarado o escriba aquí el saldo de su formulario.`;
+    return `Falta declarar ${previo}.${loQueDeja(anotado)} Márquelo como declarado o escriba el saldo de su formulario al declarar ${actual}.`;
   }
   if (!(await periodos.hayDeclaracionesAntesDe(pedido.periodo))) return PRIMER_MES;
   return `Falta declarar ${previo}; escriba el saldo del formulario o declare ese mes.`;

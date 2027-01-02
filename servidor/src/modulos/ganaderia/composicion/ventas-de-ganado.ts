@@ -1,3 +1,4 @@
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import type { DependenciasDeBajas } from '../aplicacion/casos-uso/bajas/dependencias-de-bajas.js';
 import { SalidaPedidaDeLote } from '../aplicacion/casos-uso/bajas/salida-pedida-de-lote.js';
@@ -17,6 +18,7 @@ import {
   ConfiguracionDeVentasEnConfiguracion,
   DocumentosDeVentaEnMediador,
 } from '../infraestructura/documentos-de-venta-en-mediador.js';
+import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RepositorioVentasDrizzle } from '../infraestructura/persistencia/repositorios-de-salidas.drizzle.js';
 import { dependenciasDeAnimales } from './animales.js';
@@ -50,7 +52,7 @@ const dependenciasDeVentas = (): DependenciasDeVentas => {
     documentos: bajas.documentos,
     documentosDeVenta: new DocumentosDeVentaEnMediador(),
     configuracion: new ConfiguracionDeVentasEnConfiguracion(),
-    permisos: bajas.permisos,
+    permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
     correlativos: dependenciasCompartidas().correlativos,
   };
 };

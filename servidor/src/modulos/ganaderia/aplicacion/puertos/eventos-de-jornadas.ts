@@ -23,3 +23,9 @@ export interface FuenteDeEventosDeJornada {
 export interface PermisosDelOperador {
   tiene(operador: Operador, permiso: string): Promise<boolean>;
 }
+
+/** Para preguntar por varios permisos leyéndolos una sola vez. */
+export interface PermisosDelOperadorEnGrupo extends PermisosDelOperador {
+  /** De los permisos pedidos, los que el operador tiene. */
+  cuales(operador: Operador, permisos: readonly string[]): Promise<ReadonlySet<string>>;
+}
