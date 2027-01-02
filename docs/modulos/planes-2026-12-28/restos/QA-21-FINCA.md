@@ -423,3 +423,14 @@ Sin probar:
 - La reclasificación de la nota a «Anticipo a proveedores» solo se probó dentro del mismo año; falta el caso de un ejercicio anterior.
 - Ver el mensaje nuevo del rechazo en el navegador.
 - Si algún día un evento de venta de ganado se contabiliza, habrá que fijar el orden entre contabilizar y el candado de respaldos.
+
+## VISTA-98-D: puntos bajos
+
+- Libro de ventas (cliente/src/modulos/libro-de-ventas/composables/documentos/usar-registro-de-documento.ts:91-93): «Usar las elegidas» desde el aviso todavía registra la factura sin el resumen de confirmación; solo pregunta por el tipo. Ya era así antes del cambio y está anotado como pendiente en lista-primer-cliente-finca.md. Conviene igualarlo a «Venta con factura».
+- cliente/.../venta-con-factura/usar-liga-de-la-venta.ts (registrarElegidas → corregir): tras un rechazo se reabre la lista con las ventas que se habían traído antes, sin volver a consultarlas. Si otra persona ya ligó una, sigue saliendo como elegible hasta cerrar y pulsar «Cambiar las ventas». El servidor la rechaza, así que no hay doble registro.
+- servidor/.../ligas/preparar-liga.ts (exigirQueNoEsteRegistrada): «ya quedó registrada» manda el ventaId, y la ventana ofrece «Abrir la venta en otra pestaña», aunque el usuario no tenga cuentas-por-cobrar.ventas.ver. El enlace no le serviría; no se filtran datos, porque la ruta exige el permiso.
+- servidor/.../dominio/liga-de-factura.ts (esLaMismaFactura): basta la misma autorización o la misma serie y número. Si una venta ya está ligada a otra factura con serie y número iguales pero distinta autorización (un error al escribir), el mensaje diría que es la misma. No cambia el resultado, porque esa venta se rechaza de todos modos.
+- servidor/.../reportes/ver-hechos-sin-partida.ts: con la apertura armada sin Inventarios se apartan también los eventos corregidos y eliminados de saldos anteriores al inicio, pero solo mientras quede algún saldo vigente fuera. Si se eliminan todos, esos eventos vuelven a salir como «Sin procesar». No esconde nada, solo es inconsistente a la vista. Además, contarApartados hace dos conteos cuyo resultado se descarta en ese caso.
+- Pruebas: «el que tiene error o es de fecha posterior al inicio sí sale como caso» (contabilidad-saldo-de-bodega-antes-de-contabilidad) pasaría también sin el cambio; protege de esconder de más. La que falla sin el cambio es la de total 0 y elementos vacíos.
+- Pruebas: no hay una de usarVentaConFactura que compruebe que «Registrar la factura» con ventas elegidas pide la confirmación y que cancelar no registra. Solo se prueba que «Usar las elegidas» no registra y que registrarElegidas sí. Leído el código, confirmarYLigar lo cumple.
+- Falta verlo en el navegador (celular, claro y oscuro), como ya dice el documento.
