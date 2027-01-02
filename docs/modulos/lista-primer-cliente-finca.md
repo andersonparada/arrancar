@@ -362,6 +362,7 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 | QA-21-E | Hecho (2027-01-01) | **9:** en el tipo de documento de compra, cada recibo dice qué es (con FEL o de papel), lo derogado va al final en «Ya no se usan» y el recibo pide «Total del recibo». **10:** la localidad nueva propone `L-01`, `L-02`… y el ciclo, cultivo y año (`MAIZ-2027`); se pueden cambiar y, si otra persona tomó el propuesto, se guarda con el siguiente y se avisa (lo escrito a mano no se toca). El saldo inicial propone el lote «Cosecha anterior» solo con Cultivos y en un producto terminado por lotes; el título es «Datos para los impuestos»; las notas del contrato van plegadas en «Para su contador», la permuta solo si la renta es en especie y la renta contingente solo si es un porcentaje. **Ganadero, opción (b):** el parto del día del alta corrige la categoría del alta sin abrir otra. Sin migraciones ni permisos nuevos | Ver abajo |
 | VISTA-96 | Hecho (2027-01-01) | Lo visto en el navegador sobre la publicación 96. El SAT-2237 y el SAT-2046 ya no dicen «escriba aquí»: el aviso nombra el mes que se declara y hay enlaces a ese período y al anterior. La lista de Ventas de ganado muestra número, fecha, comprador y total de la factura ligada, y avisa si es de otra persona u otro monto. La nota de mes cerrado dice «Su partida va en enero» (antes «está», aunque no hubiera partida). La ficha de la hembra dice «1 día» y «1 mes». Al declarar, los dos saldos van juntos, con el crédito fiscal primero. La compra pagada antes del conteo dice el aviso una sola vez y, si falta aclarar, ya no dice «No queda nada pendiente» |
 | VISTA-96-B | Hecho (2027-01-01) | Remates de VISTA-96. La lista de Ventas de ganado pide los documentos ligados juntos (una pregunta entre módulos, `ganaderia.documentos_ligados`, que lee los módulos de la cuenta una vez) y los permisos una sola vez; quién ve qué no cambia. En los saldos del SAT, el enlace al mes anterior dice solo «Abrir diciembre de 2026» y el de escribir sale solo si el mes ya terminó. La ficha de la venta dice la factura una sola vez. El aviso del conteo ya no se quita comparando textos: registrar responde además `avisosSinElDelConteo`. **Texto decidido por el coordinador**, solo en la ficha: «Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.»; la ventana de anular y el error del servidor no cambian. Sin migraciones ni permisos nuevos | Ver abajo |
+| VISTA-96-C | Hecho (2027-01-01) | Los cinco hallazgos de la segunda vista. «Registrar su factura» pide el concepto de ingreso de lo vendido sin él y el bien o servicio sale de la venta; el documento de la venta se lee entero en la tarjeta; la ficha de la compra se vuelve a pedir al anotar su pago; el cheque a nombre de otro o sin beneficiario avisa sin bloquear; y se lee «Cheque 101» una sola vez. Sin migraciones ni permisos nuevos; una ruta nueva (`GET /cuentas-por-cobrar/ventas/:ventaId/conceptos-de-la-factura`). |  |
 
 **Pendiente de QA-21-C**
 
@@ -399,6 +400,14 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 **Pendiente de VISTA-96-B**
 
 - Con esto queda resuelta la decisión de producto y la consulta de documentos de lo pendiente de VISTA-96.
+
+**Decisiones y pendientes de VISTA-96-C**
+
+- Al volver a ligar tras anular, se propone el concepto de la última factura anulada solo si es inequívoco (un único concepto de ese tipo no declarado por otra línea); si no, el del producto. No se agregó tabla para recordarlo por producto.
+- Una venta con factura ligada no se puede devolver sin anularla antes; anulada, la devolución usa lo de la línea de la venta, como su partida. Por eso no se cambió la devolución para tomar el concepto de una factura anulada.
+- La venta «con factura» desde el principio, sin concepto, manda a «Registrar su factura» si es una sola venta, y al Libro de ventas si es la factura del día.
+- En la tanda de DTE con varias facturas no hay cheque que escoger; el aviso sale con una sola. Con proveedor nuevo, que aún no existe, no hay con quién comparar y no se avisa.
+- Falta ver las pantallas en el navegador (390 px, claro y oscuro).
 - El «mes ya terminó» del enlace de escribir se calcula con la fecha del equipo, no con la del servidor.
 - No se recorrió en el navegador (saldos del SAT, ficha y tarjetas de ventas de ganado, ficha de compra pagada).
 

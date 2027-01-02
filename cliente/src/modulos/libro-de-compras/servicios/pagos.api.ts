@@ -80,6 +80,14 @@ export interface MovimientoDisponible {
   concepto: string;
   monto: string;
   disponible: string;
+  /** El cheque no está a nombre del proveedor de la compra: se avisa y se deja guardar. */
+  aviso?: string;
+}
+
+/** El día del pago y el proveedor de la compra que se paga. */
+export interface DeLaCompra {
+  fecha?: string;
+  proveedorId?: string | undefined;
 }
 
 export interface OpcionesDePago {
@@ -160,8 +168,9 @@ export class ApiPagos {
     return this.http.crear<{ avisos: string[] }>(`${PAGOS}/${pagoId}/quitar`, { motivo });
   }
 
-  opciones(sentido: SentidoDelPago, buscar = '', fecha = '') {
-    const consulta = { sentido, buscar: buscar || undefined, fecha: fecha || undefined };
+  opciones(sentido: SentidoDelPago, buscar = '', de: DeLaCompra = {}) {
+    const { fecha, proveedorId } = de;
+    const consulta = { sentido, buscar: buscar || undefined, fecha: fecha || undefined, proveedorId };
     return this.http.obtener<OpcionesDePago>('/libro-de-compras/opciones-de-pago', consulta);
   }
 

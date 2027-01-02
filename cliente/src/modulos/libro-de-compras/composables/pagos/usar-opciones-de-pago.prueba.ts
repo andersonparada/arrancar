@@ -44,7 +44,7 @@ describe('lo que las preguntas del pago piden al servidor', () => {
     soltarLaVieja({ ...respuesta, hayMas: false });
     await flushPromises();
 
-    expect(pedir).toHaveBeenLastCalledWith('pago', 'cheque 7', '');
+    expect(pedir).toHaveBeenLastCalledWith('pago', 'cheque 7', { fecha: '' });
     expect(opciones.value).toMatchObject({ buscado: 'cheque 7', hayMas: true });
   });
 
@@ -59,7 +59,7 @@ describe('lo que las preguntas del pago piden al servidor', () => {
     await pasarLaEspera();
 
     expect(pedir).toHaveBeenCalledTimes(2);
-    expect(pedir).toHaveBeenLastCalledWith('pago', 'che', '');
+    expect(pedir).toHaveBeenLastCalledWith('pago', 'che', { fecha: '' });
   });
 
   it('si la búsqueda falla conserva lo que ya había y lo dice aparte', async () => {
@@ -74,7 +74,7 @@ describe('lo que las preguntas del pago piden al servidor', () => {
     expect(opciones.value).toMatchObject({ fallo: false, falloDeBusqueda: true, tipoDePersona: 'individual' });
     opciones.value.reintentar();
     await flushPromises();
-    expect(pedir).toHaveBeenLastCalledWith('pago', 'cheque', '');
+    expect(pedir).toHaveBeenLastCalledWith('pago', 'cheque', { fecha: '' });
     expect(opciones.value.falloDeBusqueda).toBe(false);
   });
 
@@ -87,7 +87,19 @@ describe('lo que las preguntas del pago piden al servidor', () => {
     fecha.value = '2027-01-05';
     await flushPromises();
 
-    expect(pedir).toHaveBeenLastCalledWith('pago', '', '2027-01-05');
+    expect(pedir).toHaveBeenLastCalledWith('pago', '', { fecha: '2027-01-05' });
+  });
+
+  it('vuelve a pedir con el proveedor de la compra cuando se cambia', async () => {
+    const pedir = vi.spyOn(apiPagos, 'opciones').mockResolvedValue(respuesta);
+    const proveedorId = ref('a');
+    effectScope().run(() => usarOpcionesDePago(true, { sentido: 'pago', proveedorId }));
+    await flushPromises();
+
+    proveedorId.value = 'b';
+    await flushPromises();
+
+    expect(pedir).toHaveBeenLastCalledWith('pago', '', { fecha: '', proveedorId: 'b' });
   });
 
   it('al cambiar entre pago y devolución no deja a la vista la lista de la otra', async () => {
@@ -101,6 +113,6 @@ describe('lo que las preguntas del pago piden al servidor', () => {
     await nextTick();
 
     expect(opciones.value.tipoDePersona).toBeUndefined();
-    expect(pedir).toHaveBeenLastCalledWith('devolucion', '', '');
+    expect(pedir).toHaveBeenLastCalledWith('devolucion', '', { fecha: '' });
   });
 });

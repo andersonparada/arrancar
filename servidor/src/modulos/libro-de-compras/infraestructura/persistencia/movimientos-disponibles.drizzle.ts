@@ -6,6 +6,9 @@ import type {
   MovimientoDisponibleDto,
   MovimientosDisponibles,
 } from '../../aplicacion/puertos/puertos-de-pagos.js';
+import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import { avisoDelCheque } from '../../dominio/aviso-del-cheque.js';
 
 const MAXIMO = 100;
 
@@ -32,6 +35,22 @@ const columnas = sql`m.id, m.fecha::text as fecha, m.tipo, coalesce(m.referencia
 /** Con Cuentas por pagar, «Pago a proveedores» espera allí: no paga una factura de este libro. */
 const sinLosDeCuentasPorPagar = sql`and c.clave_de_sistema is distinct from 'pago_a_proveedor'`;
 
+/** El nombre del proveedor y si el beneficiario es él, con el mismo criterio de Bancos (`nombre_para_comparar`). */
+function columnasDelProveedor(proveedorId: string | undefined): SQL {
+  if (!proveedorId) return sql``;
+  const nombre = sql`(select t.nombre_mostrar from ${proveedores} p
+    join ${terceros} t on t.id = p.tercero_id where p.id = ${proveedorId}::uuid)`;
+  return sql`, ${nombre} as proveedor,
+    coalesce(m.beneficiario_para_comparar = bancos.nombre_para_comparar(${nombre}), false) as del_mismo_nombre`;
+}
+
+type Fila = MovimientoDisponibleDto & { proveedor?: string | null; del_mismo_nombre?: boolean };
+
+function conSuAviso({ proveedor, del_mismo_nombre: delMismoNombre = false, ...movimiento }: Fila) {
+  const aviso = proveedor ? avisoDelCheque({ ...movimiento, proveedor, delMismoNombre }) : null;
+  return aviso ? { ...movimiento, aviso } : movimiento;
+}
+
 const origen = sql`bancos.movimientos m
   join bancos.cuentas_bancarias b on b.id = m.cuenta_bancaria_id
   join bancos.conceptos c on c.id = m.concepto_id`;
@@ -53,10 +72,12 @@ export class MovimientosDisponiblesDrizzle implements MovimientosDisponibles {
     return rows as unknown as MovimientoDisponibleDto[];
   }
 
-  async listar({ sentido, buscar, conCuentasPorPagar }: BusquedaDeDisponibles): Promise<ListaDeMovimientosDisponibles> {
+  async listar(busqueda: BusquedaDeDisponibles): Promise<ListaDeMovimientosDisponibles> {
+    const { sentido, buscar, conCuentasPorPagar, proveedorId } = busqueda;
     const tipos = sentido === 'pago' ? sql`('cheque', 'debito')` : sql`('credito')`;
     const { rows } = await transaccionEnCurso().execute(sql`
       select ${columnas}, (m.monto - ${aplicado})::numeric(14,2)::text as disponible
+             ${columnasDelProveedor(proveedorId)}
         from ${origen}
        where m.tipo in ${tipos} and m.moneda = 'GTQ' and m.anulado_en is null and m.revertido_en is null
          and m.modulo_de_origen is null and m.transferencia_id is null and m.revierte_a_id is null
@@ -65,7 +86,7 @@ export class MovimientosDisponiblesDrizzle implements MovimientosDisponibles {
          and m.monto > ${aplicado} ${queCoincida(buscar)}
        order by m.fecha desc, m.id
        limit ${MAXIMO + 1}`);
-    const movimientos = rows as unknown as MovimientoDisponibleDto[];
+    const movimientos = (rows as unknown as Fila[]).map(conSuAviso);
     return { movimientos: movimientos.slice(0, MAXIMO), hayMas: movimientos.length > MAXIMO };
   }
 }

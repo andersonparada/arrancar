@@ -16,6 +16,8 @@ export interface LineaDeFacturaDeUnaVenta {
   totalCentavos: number;
   /** Sin dato, `gravada`. */
   claseFiscal?: 'gravada' | 'exenta' | 'exportacion' | 'no_afecta' | null;
+  /** Bien o servicio según lo vendido; sin dato, el del concepto. */
+  tipo?: 'bien' | 'servicio' | null;
 }
 
 /** La factura tal como se transcribe desde la venta. */

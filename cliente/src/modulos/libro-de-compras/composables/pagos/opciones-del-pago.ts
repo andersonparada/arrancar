@@ -59,11 +59,19 @@ export function opcionesDeForma(
 
 const TIPOS = { cheque: 'Cheque', debito: 'Nota de débito', credito: 'Nota de crédito' };
 
+/** «Cheque 101»: la referencia de Bancos ya puede decir qué es, y entonces no se repite. */
+function nombreDelMovimiento({ tipo, numero }: MovimientoDisponible): string {
+  const clase = TIPOS[tipo];
+  if (!numero) return clase;
+  return numero.toLowerCase().startsWith(clase.toLowerCase()) ? numero : `${clase} ${numero}`;
+}
+
+/** De un cheque se dice siempre a nombre de quién salió. */
 export function textoDelMovimiento(m: MovimientoDisponible): string {
-  const quien = m.beneficiario ? ` · ${m.beneficiario}` : '';
+  const sinNombre = m.tipo === 'cheque' ? ' · sin beneficiario anotado' : '';
+  const quien = m.beneficiario ? ` · ${m.beneficiario}` : sinNombre;
   const queda = m.disponible === m.monto ? '' : ` (quedan ${formatearMonto(m.disponible)})`;
-  const numero = m.numero ? ` ${m.numero}` : '';
-  return `${formatearFecha(m.fecha)} · ${TIPOS[m.tipo]}${numero} · ${formatearMonto(m.monto)}${queda}${quien} · ${m.cuenta}`;
+  return `${formatearFecha(m.fecha)} · ${nombreDelMovimiento(m)} · ${formatearMonto(m.monto)}${queda}${quien} · ${m.cuenta}`;
 }
 
 /** Al buscar, la lista trae solo lo que coincide; el que ya se eligió no se pierde de las opciones. */

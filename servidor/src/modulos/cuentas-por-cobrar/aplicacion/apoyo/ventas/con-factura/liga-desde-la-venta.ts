@@ -7,6 +7,7 @@ import type {
   PeticionDeLiga,
   VentaLigada,
 } from '../../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
+import { tipoDeIngresoDe, vaEnLaFactura } from '../../../../dominio/conceptos-de-la-factura.js';
 import { VentaNoSePuedeLigar } from '../../../../dominio/liga-de-factura.js';
 import type { BuscarVentasPorLigar } from '../../../casos-uso/ligas/buscar-ventas-por-ligar.js';
 import type { PrepararLiga } from '../../../casos-uso/ligas/preparar-liga.js';
@@ -39,22 +40,28 @@ export interface DependenciasDeLaLigaDesdeLaVenta {
 /** La primera venta ligada; `sinAcceso` viene si quien factura no la puede abrir. */
 export type VentaRecienLigada = Omit<VentaLigadaSinAcceso, 'sinAcceso'> & { visible: boolean };
 
-/** Los renglones de la factura salen de lo vendido, juntos por concepto y clase fiscal; de un combo, sus componentes. */
-function lineasDe(ventas: readonly VentaLigada[]): FacturaDeUnaVenta['lineas'] {
+/** El concepto se pide en «Registrar su factura», que es de una venta; las demás se registran desde el Libro. */
+const sinConcepto = (numero: string, sePuedePedir: boolean) =>
+  new VentaNoSePuedeLigar(
+    sePuedePedir
+      ? `La venta ${numero} se hizo sin concepto de ingreso: ábrala y use «Registrar su factura», que lo pide.`
+      : `La venta ${numero} se hizo sin concepto de ingreso: registre la factura desde el Libro de ventas, donde se elige.`,
+  );
+
+/**
+ * Los renglones de la factura salen de lo vendido, juntos por concepto, clase fiscal y bien o servicio; de un combo, sus
+ * componentes.
+ */
+function lineasDe(ventas: readonly VentaLigada[], sePuedePedir: boolean): FacturaDeUnaVenta['lineas'] {
   const juntas = new Map<string, FacturaDeUnaVenta['lineas'][number]>();
-  // La línea del combo repite el total que ya reparten sus componentes, y lo que suma cero no va en la factura.
-  const vendido = ventas
-    .flatMap((venta) => venta.lineas)
-    .filter(({ tipo, totalCentavos }) => tipo !== 'combo' && totalCentavos > 0);
-  for (const linea of vendido) {
-    const { conceptoDeIngresoId, claseFiscal, totalCentavos } = linea;
-    if (!conceptoDeIngresoId) {
-      throw new VentaNoSePuedeLigar('La venta no dice el concepto de ingreso: registre la factura en el Libro.');
-    }
-    const llave = `${conceptoDeIngresoId}|${claseFiscal}`;
+  const vendido = ventas.flatMap(({ numero, lineas }) => lineas.filter(vaEnLaFactura).map((l) => ({ ...l, numero })));
+  for (const { numero, conceptoDeIngresoId, claseFiscal, totalCentavos, ...linea } of vendido) {
+    if (!conceptoDeIngresoId) throw sinConcepto(numero, sePuedePedir);
+    const tipo = tipoDeIngresoDe(linea.tipo);
+    const llave = `${conceptoDeIngresoId}|${claseFiscal}|${tipo}`;
     const total = (juntas.get(llave)?.totalCentavos ?? 0) + totalCentavos;
     juntas.set(llave, {
-      ...{ conceptoDeIngresoId, totalCentavos: total, descripcion: null },
+      ...{ conceptoDeIngresoId, totalCentavos: total, descripcion: null, tipo },
       claseFiscal: claseFiscal as 'gravada',
     });
   }
@@ -90,7 +97,7 @@ function conLaDiferencia(
 function renglonesDe(factura: FacturaPorLigar, { ventas, delDia }: LigaPreparada): FacturaDeUnaVenta['lineas'] {
   const total = aCentavos(factura.total);
   const vendido = ventas.reduce((suma, venta) => suma + venta.totalCentavos, 0);
-  const lineas = conLaDiferencia(lineasDe(ventas), total - vendido, delDia?.motivo);
+  const lineas = conLaDiferencia(lineasDe(ventas, ventas.length === 1 && !delDia), total - vendido, delDia?.motivo);
   if (lineas.reduce((suma, linea) => suma + linea.totalCentavos, 0) !== total) {
     throw new VentaNoSePuedeLigar('Lo vendido por línea no suma la factura: regístrela desde el Libro de ventas.');
   }
@@ -143,12 +150,22 @@ export class LigaDesdeLaVenta {
     return (await this.dependencias.paraVender.cliente(clienteId))?.consumidorFinal === true;
   }
 
-  /** «Sí»: anota la factura en el libro ligada a esas ventas; no crea venta, cobro ni salida. */
-  async ligar(operador: Operador, factura: FacturaPorLigar): Promise<VentaRecienLigada> {
+  /**
+   * «Sí»: anota la factura en el libro ligada a esas ventas; no crea venta, cobro ni salida. `lineas` da las de la venta
+   * ya bloqueada con el concepto que se haya elegido («Registrar su factura», de una sola venta).
+   */
+  async ligar(
+    operador: Operador,
+    factura: FacturaPorLigar,
+    lineas?: () => Promise<VentaLigada['lineas']>,
+  ): Promise<VentaRecienLigada> {
     const guardada = await ligaYaGuardada(this.dependencias.ligas, factura);
     if (guardada) return this.recienLigada(guardada.venta, guardada.documentoId, []);
     const preparada = await this.dependencias.prepararLiga.ejecutar(operador, peticionDe(factura));
-    const registrada = await this.dependencias.facturas.registrar(operador, facturaDeLoAnotado(factura, preparada));
+    const elegida = lineas
+      ? { ...preparada, ventas: [{ ...preparada.ventas[0]!, lineas: await lineas() }] }
+      : preparada;
+    const registrada = await this.dependencias.facturas.registrar(operador, facturaDeLoAnotado(factura, elegida));
     return this.recienLigada(preparada.ventas[0]!, registrada.documentoId, registrada.avisos);
   }
 

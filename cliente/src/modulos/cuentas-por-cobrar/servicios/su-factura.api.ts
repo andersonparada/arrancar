@@ -12,6 +12,22 @@ export interface SuFacturaPedida {
   tipoConfirmado?: boolean;
   fechaDelImpuesto?: string;
   motivoDelImpuesto?: string;
+  /** Uno por producto que se vendió sin concepto de ingreso. */
+  conceptos?: ConceptoPedido[];
+}
+
+export interface ConceptoPedido {
+  productoId: string;
+  conceptoDeIngresoId: string;
+}
+
+export interface ProductoPorElegir {
+  productoId: string;
+  nombre: string;
+  tipo: 'bien' | 'servicio';
+  propuestoId: string | null;
+  esElDeHoy: boolean;
+  conceptos: { id: string; nombre: string; otraCuenta: boolean }[];
 }
 
 const RUTA = '/cuentas-por-cobrar/ventas';
@@ -22,6 +38,10 @@ export class ApiSuFactura {
 
   registrar(ventaId: string, factura: SuFacturaPedida) {
     return this.http.crear<Venta>(`${RUTA}/${ventaId}/registrar-factura`, factura);
+  }
+
+  conceptos(ventaId: string) {
+    return this.http.obtener<{ productos: ProductoPorElegir[] }>(`${RUTA}/${ventaId}/conceptos-de-la-factura`);
   }
 
   tipos(ventaId: string, fecha: string) {

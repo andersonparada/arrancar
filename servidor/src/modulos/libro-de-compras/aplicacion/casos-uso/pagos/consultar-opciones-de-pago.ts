@@ -32,6 +32,7 @@ export interface ConsultaDeOpcionesDePago {
   puedeSacar: boolean;
   /** El día del pago; hoy si falta. */
   fecha?: string | undefined;
+  proveedorId?: string | undefined;
 }
 
 interface Dependencias {
@@ -60,12 +61,13 @@ export class ConsultarOpcionesDePago {
     });
   }
 
-  private async delBanco(operador: Operador, { sentido, buscar, verMovimientos }: ConsultaDeOpcionesDePago) {
+  private async delBanco(operador: Operador, consulta: ConsultaDeOpcionesDePago) {
+    const { sentido, buscar, verMovimientos, proveedorId } = consulta;
     const { modulosDelPago, disponibles } = this.dependencias;
     const { bancos, cuentasPorPagar } = await modulosDelPago.activos(operador);
     const lista =
       bancos && verMovimientos
-        ? await disponibles.listar({ sentido, buscar, conCuentasPorPagar: cuentasPorPagar })
+        ? await disponibles.listar({ sentido, buscar, proveedorId, conCuentasPorPagar: cuentasPorPagar })
         : { movimientos: [], hayMas: false };
     return { ...lista, sinAccesoAlBanco: bancos && !verMovimientos };
   }

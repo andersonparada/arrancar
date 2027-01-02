@@ -60,6 +60,26 @@ describe('ligar desde «Venta con factura»', () => {
     expect(facturas).toEqual([]);
   });
 
+  it('el mismo concepto en bien y en servicio va en dos renglones: el tipo sale de la venta', async () => {
+    const mixta = { ...conCombo, lineas: [linea('articulo', 7_000, 'maiz'), linea('servicio', 4_200, 'maiz')] };
+    const { liga, facturas } = armar(['v1'], mixta as unknown as VentaLigada);
+
+    await liga.ligar({} as Operador, pedido);
+
+    expect(facturas[0]!.lineas).toMatchObject([
+      { tipo: 'bien', totalCentavos: 7_000 },
+      { tipo: 'servicio', totalCentavos: 4_200 },
+    ]);
+  });
+
+  it('sin concepto manda a «Registrar su factura», que lo pide', async () => {
+    const sin = { ...conCombo, lineas: [linea('articulo', 11_200, null)] } as unknown as VentaLigada;
+
+    await expect(armar(['v1'], sin).liga.ligar({} as Operador, pedido)).rejects.toThrow(
+      'La venta V-1 se hizo sin concepto de ingreso: ábrala y use «Registrar su factura», que lo pide.',
+    );
+  });
+
   it('dice si quien factura puede abrir la venta ligada', async () => {
     const ajena = await armar([]).liga.ligar({} as Operador, pedido);
 

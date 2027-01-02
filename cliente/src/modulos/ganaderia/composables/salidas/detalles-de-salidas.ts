@@ -96,7 +96,8 @@ function documentoDeLaVenta(venta: Venta): string {
 export function detallesDeVentaEnLista(venta: Venta, peso: PesoDeLaEmpresa, finca: string | null): DetalleDeRegistro[] {
   return [
     ...detallesDeVenta(venta, peso, finca),
-    { etiqueta: 'Documento de la venta', valor: documentoDeLaVenta(venta) },
+    // Entero: comprador y total van al final y no se recortan.
+    { etiqueta: 'Documento de la venta', valor: documentoDeLaVenta(venta), largo: true },
     ...siHay('Revise', avisosDelLigado(venta).join(' '), true),
   ];
 }

@@ -44,10 +44,12 @@ export interface ConsultaDeLasOpciones {
   sentido: MaybeRefOrGetter<SentidoDelPago>;
   /** El día del pago; decide si la empresa ya llevaba dinero guardado. */
   fecha?: MaybeRefOrGetter<string>;
+  /** El proveedor de la compra: el servidor avisa del cheque a nombre de otro. */
+  proveedorId?: MaybeRefOrGetter<string | null | undefined>;
 }
 
 /** Una respuesta atrasada no pisa a una petición más nueva. */
-function usarPeticionDeOpciones({ sentido, fecha }: ConsultaDeLasOpciones) {
+function usarPeticionDeOpciones({ sentido, fecha, proveedorId }: ConsultaDeLasOpciones) {
   const datos = ref<OpcionesDePago | null>(null);
   const fallo = ref(false);
   const buscado = ref('');
@@ -57,7 +59,8 @@ function usarPeticionDeOpciones({ sentido, fecha }: ConsultaDeLasOpciones) {
   async function pedir(nuevo = texto): Promise<void> {
     texto = nuevo;
     const peticion = ++ultima;
-    const respuesta = await apiPagos.opciones(toValue(sentido), nuevo, toValue(fecha) ?? '').catch(() => null);
+    const de = { fecha: toValue(fecha) ?? '', proveedorId: toValue(proveedorId) ?? undefined };
+    const respuesta = await apiPagos.opciones(toValue(sentido), nuevo, de).catch(() => null);
     if (peticion !== ultima) return;
     fallo.value = !respuesta;
     if (!respuesta) return;
@@ -87,7 +90,10 @@ function usarBusquedaConEspera(pedir: (texto: string) => Promise<void>) {
 export function usarOpcionesDePago(activas: MaybeRefOrGetter<boolean>, consulta: ConsultaDeLasOpciones) {
   const { datos, fallo, buscado, pedir, olvidar } = usarPeticionDeOpciones(consulta);
   watch(
-    () => [toValue(activas), toValue(consulta.sentido), toValue(consulta.fecha)] as const,
+    () => {
+      const { sentido, fecha, proveedorId } = consulta;
+      return [toValue(activas), toValue(sentido), toValue(fecha), toValue(proveedorId)] as const;
+    },
     async ([pedirlas, cual], anterior) => {
       if (anterior && anterior[1] !== cual) olvidar();
       if (pedirlas) await pedir();
