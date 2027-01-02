@@ -37,7 +37,7 @@ export class NotaNoSeMarcaConComprasPagadas extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'Con «Compras ya pagadas» encendida la nota no se marca para Cuentas por pagar: lígela a su compra en el Libro de compras.',
+      'Con «Compras ya pagadas» encendida la nota no se marca para Cuentas por pagar: líguela a su compra en el Libro de compras.',
     );
   }
 }

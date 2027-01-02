@@ -20,8 +20,10 @@ const esperan = (n: number): string =>
 function avisoDeEspera({ esperanLaApertura: n, cargaCerrada }: SaldosDeBodegaDelReporte): AvisoDeSaldos[] {
   if (n === 0) return [];
   if (cargaCerrada) {
-    const sinEstar = 'y todavía no están en los libros. Falta armarla: revise “Enlaces contables” y el inicio de la';
-    const texto = `${esperan(n)} ${n === 1 ? sinEstar.replace('están', 'está') : sinEstar} contabilidad.`;
+    const estar = n === 1 ? 'está' : 'están';
+    const texto =
+      `${esperan(n)} y todavía no ${estar} en los libros. Ármela en «Inicio de la contabilidad», con «Armar las ` +
+      'aperturas». Si no se puede, revise «Enlaces contables».';
     return [{ texto, deAtencion: true }];
   }
   const con = n === 1 ? 'él: entra' : 'ellos: entran';

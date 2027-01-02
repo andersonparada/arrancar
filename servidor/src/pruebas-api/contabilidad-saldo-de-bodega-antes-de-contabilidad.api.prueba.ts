@@ -33,6 +33,15 @@ describe('saldo inicial de bodega anotado antes de iniciar la contabilidad', () 
     expect(informe.cuerpo, JSON.stringify(informe.cuerpo)).toMatchObject({
       ...{ esperanLaApertura: 0, saldosFueraDeLaApertura: 1 },
     });
+
+    // Lo que dice el aviso: con Inventarios activo, reabrir la carga inicial y cerrarla otra vez lo mete.
+    const carga = `/api/empresas/${empresaId}/carga-inicial`;
+    expect((await h.e.cuenta.propietario.post(`${carga}/reabrir`, { motivo: 'Corregir' })).estado).toBe(200);
+    await cerrarLaCarga(h.e);
+    const despues = await h.propietario.get('/api/contabilidad/reportes/hechos-sin-partida');
+    expect(despues.cuerpo, JSON.stringify(despues.cuerpo)).toMatchObject({
+      ...{ saldosFueraDeLaApertura: 0, avisoDeSaldosFuera: null },
+    });
   });
 
   it('al cerrar la carga se da por resuelto y no cuenta como pendiente', async () => {

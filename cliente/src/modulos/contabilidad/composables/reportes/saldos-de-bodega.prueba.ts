@@ -28,11 +28,11 @@ describe('los saldos de bodega en «Hechos sin partida»', () => {
 
     expect(aviso).toEqual({
       texto:
-        '2 registros del saldo inicial de bodega esperan la apertura y todavía no están en los libros. Falta armarla: revise “Enlaces contables” y el inicio de la contabilidad.',
+        '2 registros del saldo inicial de bodega esperan la apertura y todavía no están en los libros. Ármela en «Inicio de la contabilidad», con «Armar las aperturas». Si no se puede, revise «Enlaces contables».',
       deAtencion: true,
     });
-    expect(avisosDeSaldosDeBodega({ ...nada, esperanLaApertura: 1, cargaCerrada: true })[0]!.texto).toContain(
-      'todavía no está en los libros',
+    expect(avisosDeSaldosDeBodega({ ...nada, esperanLaApertura: 1, cargaCerrada: true })[0]!.texto).toBe(
+      '1 registro del saldo inicial de bodega espera la apertura y todavía no está en los libros. Ármela en «Inicio de la contabilidad», con «Armar las aperturas». Si no se puede, revise «Enlaces contables».',
     );
   });
 

@@ -1532,3 +1532,27 @@ Pendientes:
 - Para el representante del usuario: aprobar los textos de 2.4, 2.5, 2.7 y 3.2, y que apagar la opción se bloquee en lugar de solo avisar. Recomiendo bloquear, igual que ya se hace al encenderla.
 - Para arquitecto-de-datos o seguridad: la regla 3.1 lee notas de Bancos y pagos de Cuentas por pagar desde el Libro de compras. Este módulo ya lee tablas de Bancos; lo de Cuentas por pagar debe preguntarse por el mediador, también con ese módulo apagado.
 - La cita del párrafo 2.52 viene de resultados de búsqueda que reproducen el texto, y el art. 368 se vio solo en fragmento. Ninguna regla de programación depende de ellos.
+
+## VISTA-98-B: la respuesta sobre los textos de VISTA-98 (2027-01-02)
+
+> **Respuesta del representante del usuario (2027-01-02).**
+> 1. Apagar «Compras ya pagadas» se bloquea con notas de débito «Pago a proveedores» sin ligar. Es un control de dinero, igual que el de facturas sin pagar, y no lleva opción por empresa. Se aprueban también las decisiones sobre Bancos apagado, «Restablecer» y los cheques sin ligar.
+> 2. `notas_de_pago_sin_ligar` dice dónde se hace cada cosa: se liga en el Libro de compras y el concepto se cambia en Bancos.
+> 3. Saldo de bodega que espera la apertura: con la carga abierta, el texto queda igual. Con la carga cerrada manda a «Inicio de la contabilidad», con «Armar las aperturas», y si no se puede, a «Enlaces contables».
+> 4. Faltante por Inventarios apagado: se quita «Enciéndalo». Se pide a soporte que lo active si sigue apagado, y se reabre y cierra la carga inicial. Si no se puede reabrir, el contador hace la partida. Nunca las dos cosas.
+> 5. Se corrige «lígela» por «líguela» en el error de Bancos.
+>
+> Reemplaza la decisión «El aviso del faltante dice «Enciéndalo» aunque Inventarios siga apagado» y cierra el pendiente de aprobación de los textos.
+
+Programado en VISTA-98-B. La prueba `contabilidad-saldo-de-bodega-antes-de-contabilidad.api.prueba.ts` comprueba que,
+con la apertura armada sin Inventarios, activarlo y reabrir y cerrar la carga inicial mete el saldo y quita el aviso.
+
+Anotado sin programar:
+
+- Comprobar que a una nota de un mes contable cerrado se le puede cambiar el concepto a «Anticipo a proveedores». Si no
+  se puede y tampoco tiene compra, la opción no se podría apagar.
+- Contador: si él hace la partida a mano, el aviso del faltante sigue saliendo y pidiendo motivo cada mes, porque solo
+  mira cómo se armó la apertura. Decir si basta el motivo o conviene poder darlo por atendido.
+- Ver los cuatro avisos en el navegador, también en celular (el del faltante es largo).
+- Antes de publicar: la consulta ya anotada sobre notas «Pago a proveedores» sin ligar en empresas con Cuentas por pagar
+  activo.
