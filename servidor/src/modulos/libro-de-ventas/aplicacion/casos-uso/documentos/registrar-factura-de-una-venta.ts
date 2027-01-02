@@ -32,7 +32,7 @@ const lineaDelDocumento = (linea: FacturaDeUnaVenta['lineas'][number]) => ({
   descripcion: linea.descripcion,
   total: deCentavos(linea.totalCentavos),
   claseFiscal: linea.claseFiscal ?? null,
-  tipo: null,
+  tipo: linea.tipo ?? null,
   otrosImpuestos: null,
 });
 

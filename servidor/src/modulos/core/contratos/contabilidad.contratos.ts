@@ -216,6 +216,14 @@ declare module './mediador.contratos.js' {
         ajusteDeLoProducido: 'variacion' | 'cuenta_del_destino';
       } | null;
     };
+    /**
+     * De esos conceptos de ingreso, cuáles tienen una cuenta distinta de la general donde ya se anotó el ingreso de la
+     * venta: Ventas lo avisa al pedir el concepto para su factura (VISTA-96-C). Sin Contabilidad no hay respuesta.
+     */
+    'contabilidad.conceptos_con_otra_cuenta': {
+      datos: { ventaId: string; conceptoIds: string[] };
+      respuesta: { conceptoIds: string[] } | null;
+    };
     /** Los saldos de cada módulo por rol y llave, a una fecha, para la apertura y las cuadraturas. */
     'contabilidad.saldos_de_auxiliares': {
       /** `diasDeAvisoDelPuente`: desde cuántos días sin recibir una compra es un pendiente (Inventarios). */

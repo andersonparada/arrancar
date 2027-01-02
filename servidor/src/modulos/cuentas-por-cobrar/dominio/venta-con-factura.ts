@@ -1,6 +1,7 @@
 import type { TipoDteDeUnaVenta } from '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import type { CalculoDeVenta, LineaCalculada } from './calculo-de-lineas.js';
 import type { CondicionDeVenta } from './condicion-de-venta.js';
+import { tipoDeIngresoDe } from './conceptos-de-la-factura.js';
 import {
   CobroSobreElNetoDeRetencion,
   FacturaCambiariaDeContado,
@@ -40,6 +41,7 @@ export function exigirReglasDeLaFactura(calculo: CalculoDeVenta, reglas: ReglasD
 /** Una línea del libro por cada línea de la venta, con el concepto de ingreso de su producto. */
 export function lineasParaElLibro(
   lineas: readonly (Pick<LineaCalculada, 'conceptoDeIngresoId' | 'descripcion'> & {
+    tipo: string;
     claseFiscal: LineaCalculada['claseFiscal'];
   })[],
   totales: readonly number[],
@@ -53,6 +55,7 @@ export function lineasParaElLibro(
       descripcion: linea.descripcion.slice(0, LARGO_DE_LA_DESCRIPCION),
       totalCentavos: totales[posicion]!,
       claseFiscal: linea.claseFiscal,
+      tipo: tipoDeIngresoDe(linea.tipo),
     };
   });
 }

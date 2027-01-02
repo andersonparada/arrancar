@@ -34,7 +34,13 @@ describe('las reglas de la venta con factura', () => {
 
   it('cada línea va al libro con su concepto, que es obligatorio', () => {
     expect(lineasParaElLibro([linea()], [100])).toEqual([
-      { conceptoDeIngresoId: 'concepto', descripcion: 'Maíz', totalCentavos: 100, claseFiscal: 'gravada' },
+      {
+        conceptoDeIngresoId: 'concepto',
+        descripcion: 'Maíz',
+        totalCentavos: 100,
+        claseFiscal: 'gravada',
+        tipo: 'bien',
+      },
     ]);
     expect(() => lineasParaElLibro([linea({ conceptoDeIngresoId: null })], [100])).toThrow('concepto de ingreso');
   });

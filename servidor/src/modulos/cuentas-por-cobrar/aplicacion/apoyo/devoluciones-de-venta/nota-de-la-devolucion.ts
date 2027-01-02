@@ -25,8 +25,8 @@ function lineasDeLaNota({ filas, vendidas }: PlanDeDevolucion) {
   const conDinero = filas.filter((fila) => fila.montoCentavos > 0);
   const lineas = conDinero.map((fila) => {
     const vendida = vendidas.find((linea) => linea.lineaId === fila.lineaId)!;
-    const { conceptoDeIngresoId, descripcion, claseFiscal } = vendida;
-    return { conceptoDeIngresoId, descripcion, claseFiscal: claseFiscal as LineaCalculada['claseFiscal'] };
+    const { conceptoDeIngresoId, descripcion, claseFiscal, tipo } = vendida;
+    return { conceptoDeIngresoId, descripcion, tipo, claseFiscal: claseFiscal as LineaCalculada['claseFiscal'] };
   });
   return lineasParaElLibro(
     lineas,

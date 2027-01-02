@@ -3,7 +3,9 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
+import type { ConceptoElegido } from '../../../dominio/conceptos-de-la-factura.js';
 import { VentaNoSePuedeLigar } from '../../../dominio/liga-de-factura.js';
+import type { ConceptosDeSuFactura } from '../../apoyo/ventas/con-factura/conceptos-de-su-factura.js';
 import type { LigaDesdeLaVenta } from '../../apoyo/ventas/con-factura/liga-desde-la-venta.js';
 import type { FacturaEscrita } from '../../dto/venta-con-factura.dto.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
@@ -24,7 +26,11 @@ export type FacturaDeLaVentaSolicitada = Pick<
   | 'tipoConfirmado'
   | 'fechaDelImpuesto'
   | 'motivoDelImpuesto'
-> & { ventaId: string };
+> & {
+  ventaId: string;
+  /** Uno por producto que se vendió sin concepto de ingreso. */
+  conceptos?: ConceptoElegido[] | undefined;
+};
 
 export interface DependenciasDeRegistrarSuFactura {
   guardia: GuardiaDeFunciones;
@@ -33,6 +39,7 @@ export interface DependenciasDeRegistrarSuFactura {
   consultas: ConsultasDeVentas;
   cajas: Pick<RepositorioDeCajas, 'buscar'>;
   liga: Pick<LigaDesdeLaVenta, 'ligar'>;
+  conceptos: Pick<ConceptosDeSuFactura, 'lineasDe'>;
 }
 
 /**
@@ -54,10 +61,10 @@ export class RegistrarFacturaDeLaVenta extends CasoDeUsoConFuncion<
     return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
   }
 
-  /** @throws AccesoDenegado, RecursoNoEncontrado, VentaNoSePuedeLigar y las del Libro de ventas. */
+  /** @throws AccesoDenegado, RecursoNoEncontrado, VentaNoSePuedeLigar, FaltaElConceptoDeIngreso y las del Libro. */
   protected async correr(
     operador: Operador,
-    { ventaId, ...factura }: FacturaDeLaVentaSolicitada,
+    { ventaId, conceptos = [], ...factura }: FacturaDeLaVentaSolicitada,
     asignaciones: AsignacionesDelUsuario,
   ): Promise<VentaDto> {
     if (!tienePermiso(asignaciones, 'cuentas-por-cobrar.ventas.ver')) throw new AccesoDenegado();
@@ -69,13 +76,11 @@ export class RegistrarFacturaDeLaVenta extends CasoDeUsoConFuncion<
         'Esta venta ya tiene una factura hecha fuera. Regístrela desde el Libro de ventas.',
       );
     }
-    const { avisos } = await liga.ligar(operador, {
-      ...factura,
-      clienteId: venta.clienteId,
-      localidadId: await this.localidadDe(venta.cajaId),
-      total: venta.total,
-      ventasAnotadas: [ventaId],
-    });
+    const porLigar = { ...factura, clienteId: venta.clienteId, total: venta.total, ventasAnotadas: [ventaId] };
+    const localidadId = await this.localidadDe(venta.cajaId);
+    const { avisos } = await liga.ligar(operador, { ...porLigar, localidadId }, () =>
+      this.dependencias.conceptos.lineasDe(ventaId, conceptos, `${factura.serie}-${factura.numero}`),
+    );
     return { ...(await consultas.obtener(ventaId)), avisos };
   }
 
