@@ -24,6 +24,9 @@ export interface VentaPorLigar {
   /** Nula en la de una caja que el usuario no ve. */
   condicion: 'contado' | 'fiada' | null;
   motivo: MotivoParaNoLigar | null;
+  /** Solo vienen en la lista para elegirlas. */
+  sinCliente?: boolean;
+  cajaId?: string;
 }
 
 export interface VentasPorLigar {
@@ -87,9 +90,15 @@ export const ligables = (ventas: readonly VentaPorLigar[]): VentaPorLigar[] =>
   ventas.filter((venta) => venta.motivo === null);
 
 /** «n.º 12 del 3/01/2027 · Q112.00 · fiada». */
-export function textoDeLaVenta({ numero, fecha, totalCentavos, condicion }: VentaPorLigar): string {
+export function textoDeLaVenta({ numero, fecha, totalCentavos, condicion, sinCliente }: VentaPorLigar): string {
   const como = condicion && (condicion === 'fiada' ? 'fiada' : 'de contado');
-  return [`n.º ${numero} del ${formatearFecha(fecha)}`, montoDe(totalCentavos), como].filter(Boolean).join(' · ');
+  const datos = [
+    `n.º ${numero} del ${formatearFecha(fecha)}`,
+    montoDe(totalCentavos),
+    como,
+    sinCliente && 'sin cliente',
+  ];
+  return datos.filter(Boolean).join(' · ');
 }
 
 export const montoDe = (centavos: number): string => formatearMonto(centavosATexto(centavos));
@@ -122,6 +131,26 @@ export const mezclaFiadasYContado = (ventas: readonly VentaPorLigar[], ids: read
   new Set(elegidasDe(ventas, ids).map((venta) => venta.condicion)).size > 1;
 
 export const AVISO_DE_MEZCLA = 'Marcó ventas fiadas y de contado: una factura cubre solo unas u otras.';
+
+/**
+ * Por qué esta venta no puede ir en la misma factura que las ya marcadas, o `null`: las mismas reglas con que el
+ * servidor rechaza el grupo, para no dejar marcar lo que va a rechazar.
+ */
+export function razonParaNoJuntar(
+  ventas: readonly VentaPorLigar[],
+  ids: readonly string[],
+  venta: VentaPorLigar,
+): string | null {
+  const otras = elegidasDe(ventas, ids).filter((otra) => otra.ventaId !== venta.ventaId);
+  if (ids.includes(venta.ventaId) || otras.length === 0) return null;
+  if (venta.sinCliente) return 'no tiene cliente, y una venta sin cliente va sola en su factura';
+  if (otras.some((otra) => otra.sinCliente)) return 'marcó una venta sin cliente, que va sola en su factura';
+  if (otras.some((otra) => otra.cajaId !== venta.cajaId)) return 'es de otra caja que las marcadas';
+  if (otras.some((otra) => otra.condicion !== venta.condicion)) {
+    return 'una factura cubre solo ventas fiadas o solo de contado';
+  }
+  return null;
+}
 
 /** «Ligar» se activa cuando lo elegido suma exactamente la factura. */
 export const cuadra = (ventas: readonly VentaPorLigar[], ids: readonly string[], totalCentavos: number): boolean =>

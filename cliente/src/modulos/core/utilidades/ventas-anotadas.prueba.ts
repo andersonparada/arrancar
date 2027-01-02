@@ -5,6 +5,7 @@ import {
   avisoDeOtrasCajas,
   textoDeLaVenta,
   razonParaNoLigar,
+  razonParaNoJuntar,
   cuadra,
   faltaParaLigar,
   mesDeLasVentas,
@@ -114,5 +115,47 @@ describe('lo de una caja que no ve', () => {
     expect(hayDeOtraCaja([{ ...ajena, condicion: null, motivo: null }], ['v'])).toBe(true);
     expect(avisoDeOtrasCajas(3)).toContain('Hay 3 ventas de ese día sin factura, algunas de cajas que usted no ve');
     expect(avisoDeOtrasCajas(1)).toContain('Hay 1 venta de ese día sin factura, de una caja');
+  });
+});
+
+describe('lo que cabe en una misma factura', () => {
+  const una = (ventaId: string, cambios: Partial<VentaPorLigar> = {}): VentaPorLigar => ({
+    ...{ ventaId, numero: ventaId, fecha: '2027-01-01', totalCentavos: 100 },
+    ...{ condicion: 'contado', motivo: null, sinCliente: false, cajaId: 'uno' },
+    ...cambios,
+  });
+  const ventas = [
+    una('a'),
+    una('b'),
+    una('mostrador', { sinCliente: true }),
+    una('otraCaja', { cajaId: 'dos' }),
+    una('fiada', { condicion: 'fiada' }),
+  ];
+  const razon = (marcadas: string[], ventaId: string) =>
+    razonParaNoJuntar(
+      ventas,
+      marcadas,
+      ventas.find((venta) => venta.ventaId === ventaId)!,
+    );
+
+  it('sin nada marcado, o de la marcada, no dice nada', () => {
+    expect(razon([], 'mostrador')).toBeNull();
+    expect(razon(['mostrador'], 'mostrador')).toBeNull();
+    expect(razon(['a'], 'b')).toBeNull();
+  });
+
+  it('la sin cliente va sola', () => {
+    expect(razon(['a'], 'mostrador')).toContain('no tiene cliente');
+    expect(razon(['mostrador'], 'a')).toContain('sin cliente');
+  });
+
+  it('no junta cajas distintas ni fiadas con contado', () => {
+    expect(razon(['a'], 'otraCaja')).toContain('otra caja');
+    expect(razon(['a'], 'fiada')).toContain('fiadas o solo de contado');
+  });
+
+  it('la lista dice cuál no tiene cliente', () => {
+    expect(textoDeLaVenta(ventas[2]!)).toContain('sin cliente');
+    expect(textoDeLaVenta(ventas[0]!)).not.toContain('sin cliente');
   });
 });

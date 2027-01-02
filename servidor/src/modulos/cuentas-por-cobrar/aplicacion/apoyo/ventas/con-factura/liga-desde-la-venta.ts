@@ -90,8 +90,10 @@ function lineasDe(ventas: readonly VentaLigada[], ventanas: VentanasDeQuienFactu
 
 function peticionDe(factura: FacturaPorLigar): PeticionDeLiga {
   const { ventasAnotadas, clienteId, fechaDeEmision, localidadId, facturaDelDia } = factura;
+  const { serie, numero, autorizacion } = factura;
   return {
     ...{ ventaIds: ventasAnotadas!, clienteId, fecha: fechaDeEmision },
+    factura: { serie: serie.trim(), numero: numero.trim(), autorizacion },
     ...(facturaDelDia && { delDia: { motivo: factura.motivoDeLaFacturaDelDia ?? null, localidadId } }),
   };
 }

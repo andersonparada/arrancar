@@ -9,7 +9,8 @@ import type {
 } from '../../../../core/contratos/cuentas-por-cobrar-ligas.contratos.js';
 import { exigirVentasDelDia, topeDeVentaMenorEn, type TopeDeVentaMenor } from '../../../dominio/factura-del-dia.js';
 import { diasEntre } from '../../../dominio/vencimiento.js';
-import { exigirVentasLigables, VentaNoSePuedeLigar } from '../../../dominio/liga-de-factura.js';
+import { esLaMismaFactura, exigirVentasLigables, VentaNoSePuedeLigar } from '../../../dominio/liga-de-factura.js';
+import { FacturaYaRegistrada } from '../../errores-de-ventas.js';
 import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
 import type { LimiteDeLaVentaMenor } from './buscar-ventas-por-ligar.js';
@@ -37,6 +38,25 @@ const datosDe = (venta: VentaParaLigar & { oculta: boolean }): Omit<VentaLigada,
   return { ventaId, numero, fecha, totalCentavos, inscrita, regimenIva, condicion, lineas, oculta };
 };
 
+/**
+ * Si alguna venta ya lleva esta misma factura (se registró por otro lado), se dice eso y no que es de otra. De una venta
+ * que no se ve no se ofrece abrirla.
+ * @throws FacturaYaRegistrada
+ */
+function exigirQueNoEsteRegistrada(
+  ventas: readonly (VentaParaLigar & { oculta: boolean })[],
+  factura: PeticionDeLiga['factura'],
+): void {
+  if (!factura) return;
+  const venta = ventas.find(({ ligadaA }) => ligadaA && esLaMismaFactura(ligadaA, factura));
+  if (!venta) return;
+  const conVenta = venta.oculta ? '' : `, con la venta n.º ${venta.numero}`;
+  throw new FacturaYaRegistrada(venta.ligadaA!.documentoId, {
+    mensaje: `La factura ${factura.serie}-${factura.numero} ya quedó registrada${conVenta}: no la registre otra vez.`,
+    ...(!venta.oculta && { ventaId: venta.ventaId }),
+  });
+}
+
 /** Bloquea las ventas que se van a ligar, comprueba que caben en una misma factura y dice qué cargos sustituye. */
 export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPreparada> {
   readonly requisito = exento('Ligar una venta de contado no usa la cartera; la fiada la exige quien recibe el cargo');
@@ -50,6 +70,7 @@ export class PrepararLiga extends CasoDeUsoConFuncion<PeticionDeLiga, LigaPrepar
     const ventas = await this.bloquear(peticion.ventaIds);
     const visibles = await this.dependencias.ligas.visibles(ventas.map(({ ventaId }) => ventaId));
     const conSuAlcance = ventas.map((venta) => ({ ...venta, oculta: !visibles.has(venta.ventaId) }));
+    exigirQueNoEsteRegistrada(conSuAlcance, peticion.factura);
     if (peticion.delDia) return this.facturaDelDia(operador, conSuAlcance, peticion);
     exigirVentasLigables(conSuAlcance, peticion);
     return {

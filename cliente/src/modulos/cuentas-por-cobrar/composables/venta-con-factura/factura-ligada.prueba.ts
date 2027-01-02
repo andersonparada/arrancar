@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { facturaVacia, type FacturaEnEdicion } from './edicion-de-factura';
-import { facturaDeVentasAnotadas, faltaParaElegirVentas } from './factura-ligada';
+import { facturaDeVentasAnotadas, faltaParaElegirVentas, resumenDeLasElegidas } from './factura-ligada';
 
 const factura = (): FacturaEnEdicion => ({
   ...facturaVacia(),
@@ -24,5 +25,35 @@ describe('la factura de ventas ya anotadas', () => {
     expect(faltaParaElegirVentas(factura(), 'c')).toBeNull();
     expect(faltaParaElegirVentas({ ...factura(), numero: '' }, 'c')).toBe('Escriba el número.');
     expect(faltaParaElegirVentas(factura(), null)).toBe('Elija la caja.');
+  });
+});
+
+describe('el resumen antes de registrar las ventas elegidas', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  const venta = (ventaId: string) => ({
+    ...{ ventaId, numero: ventaId, fecha: '2027-01-05', totalCentavos: 5600 },
+    ...{ condicion: 'contado' as const, motivo: null },
+  });
+  const halladas = { ventas: [venta('CV-1'), venta('CV-2'), venta('CV-3')], enOtraCaja: 0, delDia: null };
+
+  it('dice la factura, el cliente, las ventas, la suma y que no se vuelve a cobrar', () => {
+    const elegidas = { respuesta: { ventasAnotadas: ['CV-1', 'CV-2'] }, halladas, ids: ['CV-1', 'CV-2'] };
+
+    const resumen = resumenDeLasElegidas(factura(), 'Herrería', elegidas);
+
+    expect(resumen).toContain('factura A-1 de Herrería por');
+    expect(resumen).toContain('las ventas n.º CV-1 y CV-2');
+    expect(resumen).toContain('112.00');
+    expect(resumen).toContain('No se vuelve a vender, cobrar ni sacar de bodega');
+    expect(resumen).not.toContain('IVA');
+  });
+
+  it('con el mes del impuesto elegido, lo dice', () => {
+    const respuesta = { ventasAnotadas: ['CV-1'], fechaDelImpuesto: '2027-01-01' };
+
+    const resumen = resumenDeLasElegidas(factura(), 'Herrería', { respuesta, halladas, ids: ['CV-1'] });
+
+    expect(resumen).toContain('la venta n.º CV-1.');
+    expect(resumen).toContain('El IVA y el ISR quedan en');
   });
 });

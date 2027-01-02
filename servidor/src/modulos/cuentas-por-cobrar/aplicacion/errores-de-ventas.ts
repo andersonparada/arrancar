@@ -13,8 +13,8 @@ export class ClaveDeIdempotenciaReutilizada extends RecursoDuplicado {
 export class FacturaYaRegistrada extends RecursoDuplicado {
   override readonly codigo = 'documento_repetido';
 
-  constructor(documentoId: string) {
-    super('Ese documento ya está registrado en esta empresa.', { documentoId });
+  constructor(documentoId: string, { mensaje, ventaId }: { mensaje?: string; ventaId?: string } = {}) {
+    super(mensaje ?? 'Ese documento ya está registrado en esta empresa.', { documentoId, ventaId });
   }
 }
 

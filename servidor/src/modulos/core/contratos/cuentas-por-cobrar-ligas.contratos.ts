@@ -32,6 +32,9 @@ export interface VentaPorLigar {
   condicion: 'contado' | 'fiada' | null;
   /** Por qué no se puede ligar; nulo si se puede. */
   motivo: MotivoParaNoLigar | null;
+  /** Solo en la lista para elegirlas, que lleva las que se ven: sin ellos no se sabe cuáles se pueden juntar. */
+  sinCliente?: boolean;
+  cajaId?: string;
 }
 
 export interface BusquedaDeVentasPorLigar {
@@ -91,6 +94,8 @@ export interface PeticionDeLiga {
   fecha: string;
   /** Con dato, es la factura del día. */
   delDia?: PeticionDeFacturaDelDia | null;
+  /** Los datos de la factura: si una venta ya la lleva, se dice que ya quedó registrada. */
+  factura?: { serie: string; numero: string; autorizacion: string };
 }
 
 export interface LigaPreparada {

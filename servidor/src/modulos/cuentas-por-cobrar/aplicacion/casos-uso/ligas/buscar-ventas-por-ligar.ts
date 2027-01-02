@@ -113,8 +113,11 @@ export class BuscarVentasPorLigar extends CasoDeUsoConFuncion<BusquedaDeVentasPo
   }
 
   private async paraElegir(halladas: VentaHallada[]) {
-    const visibles = await this.dependencias.ligas.visibles(halladas.map(({ ventaId }) => ventaId));
-    const ventas = halladas.filter(({ ventaId }) => visibles.has(ventaId)).map(sinLaMarca);
+    const cajas = await this.dependencias.ligas.cajasDe(halladas.map(({ ventaId }) => ventaId));
+    const ventas = halladas.flatMap((venta) => {
+      const cajaId = cajas.get(venta.ventaId);
+      return cajaId ? [{ ...sinLaMarca(venta), cajaId, sinCliente: !venta.delCliente }] : [];
+    });
     return {
       ventas: ventas.slice(0, MAXIMO_PARA_ELEGIR),
       mas: Math.max(ventas.length - MAXIMO_PARA_ELEGIR, 0),

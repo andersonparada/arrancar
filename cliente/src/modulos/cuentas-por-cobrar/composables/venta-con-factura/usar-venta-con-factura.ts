@@ -19,7 +19,9 @@ import { usarErroresDeFactura } from './usar-errores-de-factura';
 import { usarDatosDeFactura } from './usar-datos-de-factura';
 import { usarLineasDeFactura } from './usar-lineas-de-factura';
 import { usarPagoDeFactura } from './usar-pago-de-factura';
-import { crearEnlaceDeLiga, type EnlaceDeLiga } from './usar-liga-de-la-venta';
+import { crearEnlaceDeLiga, type EnlaceDeLiga, type LigaDeLaVenta as Liga } from './usar-liga-de-la-venta';
+import { resumenDeLasElegidas } from './factura-ligada';
+import { preguntaDeRegistro } from './pregunta-de-registro';
 import { usarLigaEnElFormulario } from './usar-liga-en-el-formulario';
 import { preguntaDe } from '@/modulos/core/utilidades/ventas-anotadas';
 
@@ -159,15 +161,29 @@ function usarDespuesDeRegistrar(formulario: Formulario, cobro: Cobro) {
   return { registrada, vuelta, salidas };
 }
 
-/** La pregunta antes de registrar; con un tipo que no es del régimen, decir que no es «corregirlo». */
-function preguntaDeRegistro(tipoDte: string, aviso: string | null, mensaje: string) {
-  if (!aviso) return { titulo: 'Registrar la venta', mensaje, textoConfirmar: 'Registrar' };
-  return {
-    titulo: 'El tipo de factura no es el de su régimen',
-    mensaje: `${aviso} ${mensaje}`,
-    textoConfirmar: `La factura dice ${tipoDte}: registrarla así`,
-    textoCancelar: 'Corregir el tipo',
-  };
+/** La misma confirmación para toda factura: el mes cerrado y, con el resumen, el tipo que no es del régimen. */
+async function confirmar({ factura, tipo }: Formulario, titulo: string, mensaje: string): Promise<boolean> {
+  if (!(await confirmarElMesCerrado(tipo.avisoDeMesCerrado))) return false;
+  return usarAvisos().confirmar(preguntaDeRegistro({ titulo, mensaje }, factura.value.tipoDte, tipo.aviso));
+}
+
+/** Las ventas elegidas desde el aviso: no se vende ni se cobra, solo se les anota la factura. */
+async function confirmarYLigar(formulario: Formulario, liga: Liga): Promise<void> {
+  const elegidas = liga.elegidas.value!;
+  const nombre = formulario.cliente.cliente.value?.nombre ?? '';
+  const mensaje = resumenDeLasElegidas(formulario.factura.value, nombre, elegidas);
+  if (await confirmar(formulario, 'Registrar la factura', mensaje)) await liga.registrarElegidas();
+}
+
+/** Lo que impide registrar, según se vaya a vender o solo a anotar la factura de las ventas elegidas. */
+function usarBloqueo({ lineas, tipo }: Formulario, { cobro, problema }: ReturnType<typeof usarEnvio>, liga: Liga) {
+  return computed(() => {
+    if (!liga.elegidas.value) {
+      return problema.value ?? conceptoQueImpide(lineas.sinConcepto.value, liga.puedeEstarAnotada.value);
+    }
+    const conDuda = cobro.sinConfirmar.value && !cobro.yaGuardada.value;
+    return (conDuda ? cobro.impedimento() : null) ?? tipo.motivo ?? liga.falta.value;
+  });
 }
 
 /** Confirma con el resumen de lo que va a pasar y registra. */
@@ -176,7 +192,7 @@ async function confirmarYRegistrar(
   cobro: ReturnType<typeof usarCobro>,
   puedeEstarAnotada: boolean,
 ): Promise<void> {
-  const { factura, tipo, lineas, cliente, pago, catalogo } = formulario;
+  const { factura, lineas, cliente, pago, catalogo } = formulario;
   const mensaje = resumenDelRegistro({
     factura: factura.value,
     cliente: cliente.cliente.value?.nombre ?? '',
@@ -186,9 +202,7 @@ async function confirmarYRegistrar(
     enMonto: formatearMonto,
     puedeEstarAnotada,
   });
-  if (!(await confirmarElMesCerrado(tipo.avisoDeMesCerrado))) return;
-  const pregunta = preguntaDeRegistro(factura.value.tipoDte, tipo.aviso, mensaje);
-  if (!(await usarAvisos().confirmar(pregunta))) return;
+  if (!(await confirmar(formulario, 'Registrar la venta', mensaje))) return;
   await cobro.cobrar({
     ...{ pagos: pago.pedidos(), motivo: null, motivoTexto: '' },
     clienteId: cliente.clienteId.value,
@@ -199,24 +213,18 @@ async function confirmarYRegistrar(
 /** La pantalla «Venta con factura»: escribir la factura hecha en otro sistema y registrarla de una vez. */
 export function usarVentaConFactura() {
   const formulario = usarFormularioDeFactura();
-  const { cobro, errores, enlace, problema } = usarEnvio(formulario);
+  const envio = usarEnvio(formulario);
+  const { cobro, errores, enlace } = envio;
   usarSalidaSinConfirmar(cobro.sinConfirmar, () => !!formulario.factura.value.numero && !cobro.venta.value);
   const { salidas, ...despues } = usarDespuesDeRegistrar(formulario, cobro);
   const liga = usarLigaEnElFormulario(formulario, { cobro, enlace, salidas });
-  const bloqueo = computed(
-    () => problema.value ?? conceptoQueImpide(formulario.lineas.sinConcepto.value, liga.puedeEstarAnotada.value),
-  );
+  const bloqueo = usarBloqueo(formulario, envio, liga);
 
-  return {
-    ...formulario,
-    ...despues,
-    liga,
-    problema: bloqueo,
-    cobro,
-    errores,
-    registrar: async () => {
-      if (!bloqueo.value && !cobro.cobrando.value)
-        await confirmarYRegistrar(formulario, cobro, liga.puedeEstarAnotada.value);
-    },
-  };
+  async function registrar(): Promise<void> {
+    if (bloqueo.value || cobro.cobrando.value || liga.enviando.value) return;
+    if (liga.elegidas.value) return confirmarYLigar(formulario, liga);
+    await confirmarYRegistrar(formulario, cobro, liga.puedeEstarAnotada.value);
+  }
+
+  return { ...formulario, ...despues, liga, problema: bloqueo, cobro, errores, registrar };
 }

@@ -9572,3 +9572,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la factura repetida responde `documento_repetido` con su id; se corrigió el orden de candados escrito y se comprobó que
   una nota de un mes cerrado y conciliado sí se puede pasar a «Anticipo a proveedores». Sin migraciones, permisos ni
   rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-C).
+- **2027-01-02 · VISTA-98-D (cuatro detalles de la vista de VISTA-98).** En «Venta con factura», las ventas elegidas desde
+  el aviso vuelven al formulario y se registran con la misma confirmación; la lista dice cuáles no tienen cliente y no deja
+  juntar las que el servidor rechaza; si la venta ya lleva esa misma factura, se dice que ya quedó registrada; el saldo de
+  bodega fuera de la apertura ya no sale además como caso de «Hechos sin partida». Sin migraciones, permisos ni rutas.
+  Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-D).
