@@ -42,7 +42,7 @@ const armar = (visibles: string[], venta: VentaLigada = conCombo) => {
 };
 
 const pedido = {
-  ...{ serie: 'A1', numero: '7', autorizacion: null },
+  ...{ serie: 'A1', numero: '7', autorizacion: '0f9a7c1e-3b52-4d68-9a41-7c2e5b8d1f03' },
   ...{ total: '112.00', ventasAnotadas: ['v1'] },
 } as SolicitudDeVentaConFactura;
 
