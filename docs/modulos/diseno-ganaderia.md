@@ -758,7 +758,7 @@ sola finca.
 | `ligada_en`, `ligada_por` | timestamptz, uuid | sí | Con el documento |
 | `estado` + anulación completa | | | |
 
-**Un mismo respaldo (VISTA-96-E).** Un documento respalda una sola venta de ganado (la venta de ganado agrupa los animales
+**Un mismo respaldo (VISTA-96-E; es lo que hace hoy el código, hasta programar la respuesta de abajo).** Un documento respalda una sola venta de ganado (la venta de ganado agrupa los animales
 que hagan falta). La venta de Ventas y cobros y su factura del Libro de ventas (la de su certificación, la de «Registrar su
 factura», la que cubre varias ventas o la del día) son el mismo respaldo: ligada una, las otras no se ofrecen ni se
 aceptan, y al desligar, anular la venta de ganado o anular la factura vuelven a quedar libres. Se mira al ligar y al
@@ -767,6 +767,11 @@ con `ganaderia.respaldos_de_las_ventas()` (también de fincas que quien liga no 
 `ganaderia.facturas_de_las_ventas` a Ventas y cobros, que contesta también apagado
 (`cuentas_por_cobrar.facturas_de_ventas`, migración `0099`). A dos ligas simultáneas las detiene el único de
 `factura_del_documento_id`.
+
+> **Respuesta del representante del usuario (2027-01-02).** Una venta de Ventas y cobros respalda una sola venta de ganado. Una factura que cubre varias de esas ventas, o la del día, puede respaldar varias ventas de ganado, cada una ligada a una venta distinta. La factura ligada directamente desde el Libro de ventas se usa entera: respalda una sola venta de ganado y ocupa todas las ventas que cubre; y con una de sus ventas ligada, la factura ya no se puede ligar. Da lo mismo si la factura se registró antes o después de ligar. Ligar no crea ingreso. No es configurable, porque impide que una venta sin factura parezca facturada. Sustituye en esto a VISTA-96-E. Pendiente: la factura que solo está en el Libro y cubre ganado de dos fincas.
+
+Sin programar (entra en el siguiente grupo de arreglos de Ganadería). Reglas y pruebas en
+`planes-2026-12-28/restos/QA-21-FINCA.md`, «La factura de varias ventas».
 
 La liga se valida con una orden al módulo dueño (§9.1). **GP-7** decide si en vez de ligar después, Ganadería abre la venta
 prellenada en Ventas y cobros. `documento_anulado` boolean `default false` y `documento_anulado_en` timestamptz nulo: los
