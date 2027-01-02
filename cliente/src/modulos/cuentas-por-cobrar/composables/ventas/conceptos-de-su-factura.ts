@@ -41,9 +41,10 @@ export const conceptosPedidos = (productos: readonly ProductoPorElegir[], elegid
 
 export function avisoSinConceptos(tipo: ProductoPorElegir['tipo'], puedeCrear: boolean): string {
   const sin = `No hay conceptos de ingreso para ${tipo === 'bien' ? 'bienes' : 'servicios'}.`;
+  // Puede haber uno inactivo: reactivarlo evita crearlo repetido.
   return puedeCrear
-    ? `${sin} Cree uno y vuelva a esta venta.`
-    : `${sin} Pida a la persona que administra la empresa o a su contador que cree uno; después podrá registrar la factura.`;
+    ? `${sin} Si tiene alguno inactivo, reactívelo; si no, cree uno. Después vuelva a esta venta.`
+    : `${sin} Pida a la persona que administra la empresa o a su contador que reactive o cree uno; después podrá registrar la factura.`;
 }
 
 /** Los tipos para los que no hay ningún concepto que elegir, sin repetir. */

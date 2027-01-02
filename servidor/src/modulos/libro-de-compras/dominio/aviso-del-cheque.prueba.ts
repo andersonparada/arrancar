@@ -15,4 +15,10 @@ describe('el cheque con que se paga una compra', () => {
     expect(avisoDelCheque({ ...cheque, delMismoNombre: true })).toBeNull();
     expect(avisoDelCheque({ ...cheque, tipo: 'debito' })).toBeNull();
   });
+
+  it('no pone dos puntos si el proveedor termina en «S.A.»', () => {
+    const texto = avisoDelCheque({ ...cheque, proveedor: 'El Surco, S.A.' });
+
+    expect(texto).toContain('no de El Surco, S.A. Revise');
+  });
 });

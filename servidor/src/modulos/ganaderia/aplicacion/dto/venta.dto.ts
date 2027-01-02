@@ -51,6 +51,8 @@ export type VentaResumidaDto = Pick<
 /** El documento ligado, como lo reconoce la persona, y en qué no coincide con la venta. */
 export interface DocumentoLigadoDto {
   numero: string;
+  /** La factura de una venta de Ventas y cobros, si la tiene y su número es otro. */
+  factura: string | null;
   fecha: string;
   cliente: string;
   /** Nulos sin permiso de ver las ventas del módulo dueño. */

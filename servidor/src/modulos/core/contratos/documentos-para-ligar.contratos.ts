@@ -9,10 +9,8 @@ export interface FiltroDeDocumentosParaLigar {
   clienteId: string | null;
   /** `AAAA-MM-DD`: de los demás clientes, solo los de esta fecha en adelante. */
   desde: string;
-  /** Los ya ligados a otra venta de ganado. */
+  /** Los documentos que ya respaldan una venta de ganado, con sus facturas y las ventas que cubren. */
   excluir: string[];
-  /** Las facturas del Libro de ventas que ya respaldan una: no se ofrecen, ni ellas ni su venta. */
-  excluirFacturas: string[];
   limite: number;
 }
 
@@ -37,6 +35,15 @@ export interface DocumentoLigadoDescrito {
   clienteId: string | null;
   totalCentavos: number;
   moneda: string;
+  /** El número de la factura de una venta de Ventas y cobros, si la tiene y es distinto del suyo. */
+  factura: string | null;
+}
+
+/** Una venta de Ventas y cobros y una factura vigente del Libro de ventas que la respalda. */
+export interface FacturaDeUnaVentaLigable {
+  ventaId: string;
+  facturaId: string;
+  numero: string;
 }
 
 declare module './mediador.contratos.js' {
@@ -48,6 +55,14 @@ declare module './mediador.contratos.js' {
     'ganaderia.documentos_ligados': {
       datos: { ids: Partial<Record<ModuloConDocumentosDeVenta, string[]>> };
       respuesta: DocumentoLigadoDescrito[] | null;
+    };
+    /**
+     * Las facturas pedidas y las de las ventas pedidas, con todas las ventas que cubre cada una: la venta y su factura
+     * son el mismo respaldo. La contesta Ventas y cobros también apagado (lo guardado sigue mandando).
+     */
+    'ganaderia.facturas_de_las_ventas': {
+      datos: { ventaIds: string[]; facturaIds: string[] };
+      respuesta: FacturaDeUnaVentaLigable[] | null;
     };
   }
   interface OrdenesEntreModulos {

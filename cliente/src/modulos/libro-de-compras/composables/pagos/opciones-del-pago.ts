@@ -74,13 +74,20 @@ export function textoDelMovimiento(m: MovimientoDisponible): string {
   return `${formatearFecha(m.fecha)} · ${nombreDelMovimiento(m)} · ${formatearMonto(m.monto)}${queda}${quien} · ${m.cuenta}`;
 }
 
-/** Al buscar, la lista trae solo lo que coincide; el que ya se eligió no se pierde de las opciones. */
+/**
+ * Al buscar, la lista trae solo lo que coincide; no se pierden de las opciones el que ya se eligió ni el que el pago que
+ * se corrige ya tiene (para volver a él).
+ */
 export function opcionesDeMovimiento(
   movimientos: readonly MovimientoDisponible[],
   elegido: MovimientoDisponible | null = null,
+  yaTiene?: MovimientoDisponible,
 ) {
-  const falta = elegido && !movimientos.some((m) => m.id === elegido.id);
-  const todos = falta ? [elegido, ...movimientos] : movimientos;
+  const fijos = [yaTiene, elegido?.id === yaTiene?.id ? null : elegido];
+  const faltan = fijos.filter(
+    (fijo): fijo is MovimientoDisponible => !!fijo && !movimientos.some((m) => m.id === fijo.id),
+  );
+  const todos = [...faltan, ...movimientos];
   return [
     { valor: null, texto: 'Elija el movimiento' },
     ...todos.map((m) => ({ valor: m.id as string | null, texto: textoDelMovimiento(m) })),
@@ -142,7 +149,9 @@ export function avisoDelElegido(
   const aNombre = movimiento.beneficiario?.trim()
     ? `está a nombre de ${movimiento.beneficiario}`
     : 'no tiene beneficiario anotado';
-  return `Cambió el proveedor y este cheque ${aNombre}. Revise que sea el de esta compra; si lo es, puede guardar.`;
+  // «…, S.A.» ya trae su punto.
+  const punto = aNombre.endsWith('.') ? '' : '.';
+  return `Cambió el proveedor y este cheque ${aNombre}${punto} Revise que sea el de esta compra; si lo es, puede guardar.`;
 }
 
 // Los dos permisos: sin el de ver no se entra a la pantalla, y sin el otro no se puede anotar en ella.

@@ -90,6 +90,17 @@ describe('ligar desde «Venta con factura»', () => {
     );
   });
 
+  it('con «Registrar su factura» al alcance, el rechazo lleva la venta para abrirla', async () => {
+    const puede = { suFactura: true, libro: true };
+
+    await expect(armar(['v1'], sin).liga.ligar({} as Operador, pedido, { puede })).rejects.toMatchObject({
+      detalles: { ventaId: 'v1' },
+    });
+    await expect(armar(['v1'], ajena).liga.ligar({} as Operador, pedido, { puede })).rejects.toMatchObject({
+      detalles: undefined,
+    });
+  });
+
   it('dice si quien factura puede abrir la venta ligada', async () => {
     const ajena = await armar([]).liga.ligar({} as Operador, pedido);
 

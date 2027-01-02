@@ -12,3 +12,10 @@ export function problemaDeConcepto(lineas: LineaEnFactura[], catalogo: Catalogo,
   const como = puedeAsignarlo ? 'asígneselo en Productos' : 'pida al dueño que se lo asigne en Productos';
   return `«${sin.nombre}» no tiene concepto de ingreso: ${como}.`;
 }
+
+/**
+ * Lo que falta de concepto solo impide si la factura no puede ser de una venta ya anotada: por esa se pregunta al
+ * registrar, y su concepto se dice en «Registrar su factura».
+ */
+export const conceptoQueImpide = (problema: string | null, puedeEstarAnotada: boolean): string | null =>
+  puedeEstarAnotada ? null : problema;

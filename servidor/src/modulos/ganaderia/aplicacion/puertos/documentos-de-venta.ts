@@ -2,6 +2,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
   DocumentoDeVentaParaLigar,
   DocumentoLigadoDescrito,
+  FacturaDeUnaVentaLigable,
   FiltroDeDocumentosParaLigar,
 } from '../../../core/contratos/documentos-para-ligar.contratos.js';
 import type { ModuloDeDocumentoDeVenta } from '../../dominio/tipos-de-salida.js';
@@ -31,6 +32,14 @@ export interface DocumentosDeVenta {
     operador: Operador,
     ids: Partial<Record<ModuloDeDocumentoDeVenta, string[]>>,
   ): Promise<DocumentoLigadoDescrito[]>;
+  /**
+   * Las facturas vigentes pedidas y las de las ventas pedidas, con las ventas que cubren. Se contesta también con
+   * Ventas y cobros apagado.
+   */
+  facturasDe(
+    operador: Operador,
+    pedido: { ventaIds: string[]; facturaIds: string[] },
+  ): Promise<FacturaDeUnaVentaLigable[]>;
   /** Los documentos del módulo que se ofrecen para ligar. */
   paraLigar(
     operador: Operador,
