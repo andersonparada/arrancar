@@ -171,6 +171,8 @@ export interface HechosSinPartidaDto {
   cargaCerrada: boolean;
   /** Saldos de bodega que se quedaron fuera de la apertura armada sin Inventarios. */
   saldosFueraDeLaApertura: number;
+  /** Lo que se le dice al usuario de ellos; nulo si no hay ninguno. */
+  avisoDeSaldosFuera: string | null;
 }
 
 export interface PartidaDeUnOrigenDto {

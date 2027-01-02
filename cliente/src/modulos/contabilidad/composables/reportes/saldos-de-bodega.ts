@@ -2,7 +2,8 @@
 export interface SaldosDeBodegaDelReporte {
   esperanLaApertura: number;
   cargaCerrada: boolean;
-  saldosFueraDeLaApertura: number;
+  /** Lo que quedó fuera de la apertura, ya redactado por el servidor. */
+  avisoDeSaldosFuera: string | null;
 }
 
 export interface AvisoDeSaldos {
@@ -29,15 +30,8 @@ function avisoDeEspera({ esperanLaApertura: n, cargaCerrada }: SaldosDeBodegaDel
   ];
 }
 
-function avisoDeFaltante({ saldosFueraDeLaApertura: n }: SaldosDeBodegaDelReporte): AvisoDeSaldos[] {
-  if (n === 0) return [];
-  const cuantos =
-    n === 1 ? 'Hay 1 saldo inicial de bodega que no entró' : `Hay ${n} saldos iniciales de bodega que no entraron`;
-  const texto =
-    `${cuantos} en la apertura, porque Inventarios estaba apagado al armarla. Enciéndalo y arme otra vez la ` +
-    'apertura, o pida a su contador la partida.';
-  return [{ texto, deAtencion: true }];
-}
+const avisoDeFaltante = ({ avisoDeSaldosFuera }: SaldosDeBodegaDelReporte): AvisoDeSaldos[] =>
+  avisoDeSaldosFuera ? [{ texto: avisoDeSaldosFuera, deAtencion: true }] : [];
 
 export const avisosDeSaldosDeBodega = (reporte: SaldosDeBodegaDelReporte): AvisoDeSaldos[] => [
   ...avisoDeFaltante(reporte),

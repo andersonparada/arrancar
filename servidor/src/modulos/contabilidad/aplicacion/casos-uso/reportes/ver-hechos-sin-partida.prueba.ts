@@ -42,7 +42,9 @@ describe('los saldos de bodega en «Hechos sin partida»', () => {
     const conBodega = await ver(inicioDe(true, ['inventarios']));
     expect(conBodega.apartados).toEqual([null]);
     expect(conBodega.informe.saldosFueraDeLaApertura).toBe(0);
-    expect((await ver(inicioDe(true, ['bancos']))).informe.saldosFueraDeLaApertura).toBe(3);
+    const { informe } = await ver(inicioDe(true, ['bancos']));
+    expect(informe.saldosFueraDeLaApertura).toBe(3);
+    expect(informe.avisoDeSaldosFuera).toContain('Hay 3 saldos iniciales de bodega que no entraron');
     expect((await ver(inicioDe(true), 'falta_enlace')).informe.saldosFueraDeLaApertura).toBe(0);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeSaldosDeBodega, tituloSinCasos } from './saldos-de-bodega';
 
-const nada = { esperanLaApertura: 0, cargaCerrada: false, saldosFueraDeLaApertura: 0 };
+const nada = { esperanLaApertura: 0, cargaCerrada: false, avisoDeSaldosFuera: null };
 
 describe('los saldos de bodega en «Hechos sin partida»', () => {
   it('sin nada que decir, la lista vacía dice que no falta nada', () => {
@@ -36,10 +36,9 @@ describe('los saldos de bodega en «Hechos sin partida»', () => {
     );
   });
 
-  it('dice lo que quedó fuera de una apertura armada sin Inventarios', () => {
-    const [aviso] = avisosDeSaldosDeBodega({ ...nada, saldosFueraDeLaApertura: 1 });
-
-    expect(aviso!.texto).toContain('1 saldo inicial de bodega que no entró en la apertura');
-    expect(aviso!.deAtencion).toBe(true);
+  it('muestra tal cual el aviso de lo que quedó fuera de la apertura', () => {
+    expect(avisosDeSaldosDeBodega({ ...nada, avisoDeSaldosFuera: 'Hay 1 saldo que no entró.' })).toEqual([
+      { texto: 'Hay 1 saldo que no entró.', deAtencion: true },
+    ]);
   });
 });

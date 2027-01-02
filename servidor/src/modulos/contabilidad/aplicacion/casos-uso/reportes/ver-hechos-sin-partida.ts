@@ -1,5 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { seArmoSinInventarios } from '../../../dominio/hechos/saldos-de-bodega-en-la-apertura.js';
+import {
+  mensajeDeSaldosFueraDeLaApertura,
+  seArmoSinInventarios,
+} from '../../../dominio/hechos/saldos-de-bodega-en-la-apertura.js';
 import { exigirRangoValido } from '../../../dominio/reportes/errores-de-reportes.js';
 import type { InicioContable } from '../../../dominio/inicio.js';
 import type { HechosSinPartidaDto } from '../../dto/reporte.dto.js';
@@ -25,10 +28,12 @@ export class VerHechosSinPartida {
       const inicio = await inicios.obtener('compartido');
       const apartar = inicio?.tieneLaAperturaArmada ? null : { antesDe: inicio?.fecha ?? null };
       const lista = await hechosSinPartida.listar(filtro, nombresDeEventos, apartar);
+      const fuera = filtro.codigo ? 0 : await this.fueraDeLaApertura(inicio);
       return {
         ...lista,
         cargaCerrada: lista.esperanLaApertura > 0 && (await cargaInicial.obtener(operador)).cerrada,
-        saldosFueraDeLaApertura: filtro.codigo ? 0 : await this.fueraDeLaApertura(inicio),
+        saldosFueraDeLaApertura: fuera,
+        avisoDeSaldosFuera: fuera ? mensajeDeSaldosFueraDeLaApertura(fuera) : null,
       };
     });
   }
