@@ -6,6 +6,7 @@ import type { Venta } from '../../servicios/ventas.api';
 import { nombreDeLaUnidad, precioPorUnidad, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { cabezasDeCategoria } from '../animales/textos-de-animales';
 import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
+import { avisosDelLigado, resumenDelLigado } from './documento-ligado';
 import { cuantosAnimales } from './edicion-de-numeros';
 import {
   NOMBRES_DE_CAUSA,
@@ -81,11 +82,20 @@ export function detallesDeCompra(compra: Compra, mostrarPeso: MostrarPeso, finca
   ];
 }
 
-/** Lo que muestra la tarjeta o la ficha de una venta. */
+/** «Factura F-503, 05/02/2027, Pedro Ruiz, Q1,500.00»; si no se pudo leer, de qué módulo es. */
+function documentoDeLaVenta(venta: Venta): string {
+  if (!venta.documentoDeVentaId) return 'Sin documento';
+  const nombre = resumenDelLigado(venta) ?? NOMBRES_DE_MODULO_DE_VENTA[venta.moduloDelDocumento ?? 'libro-de-ventas'];
+  return `${nombre}${venta.documentoAnulado ? ' (anulado)' : ''}`;
+}
+
+/** La tarjeta de la lista avisa además si el documento es de otra persona o de otro monto; la ficha ya lo dice aparte. */
+export function detallesDeVentaEnLista(venta: Venta, peso: PesoDeLaEmpresa, finca: string | null): DetalleDeRegistro[] {
+  return [...detallesDeVenta(venta, peso, finca), ...siHay('Revise', avisosDelLigado(venta).join(' '), true)];
+}
+
+/** Lo que muestra la ficha de una venta y, con sus avisos, la tarjeta de la lista. */
 export function detallesDeVenta(venta: Venta, peso: PesoDeLaEmpresa, finca: string | null): DetalleDeRegistro[] {
-  const documento = venta.documentoDeVentaId
-    ? `${NOMBRES_DE_MODULO_DE_VENTA[venta.moduloDelDocumento ?? 'libro-de-ventas']}${venta.documentoAnulado ? ' (anulado)' : ''}`
-    : 'Sin documento';
   return [
     { etiqueta: 'Fecha', valor: formatearFecha(venta.fecha) },
     { etiqueta: 'Comprador', valor: venta.cliente },
@@ -94,7 +104,7 @@ export function detallesDeVenta(venta: Venta, peso: PesoDeLaEmpresa, finca: stri
     ...siHay('Peso total', venta.pesoTotalKg ? peso.mostrar(venta.pesoTotalKg) : null),
     ...precioDeLaUnidad(venta, peso.unidad),
     ...siHay('Precio total', precio(venta.precioTotal, venta.moneda)),
-    { etiqueta: 'Documento de la venta', valor: documento },
+    { etiqueta: 'Documento de la venta', valor: documentoDeLaVenta(venta) },
     ...siHay('Guía de movilización', venta.guiaDeMovilizacion),
     ...siHay('Observaciones', venta.observaciones, true),
     ...datosDeAnulacion(venta),

@@ -9531,3 +9531,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Planilla no sale sin trabajadores y el saldo inicial de bodega no cuenta en «Hechos sin partida». Decisiones y
   pendientes en `docs/modulos/planes-2026-12-28/restos/LC-DP.md`.
 
+- **2027-01-01 · VISTA-96 (lo visto en el navegador sobre la publicación 96).** El aviso de saldos del SAT-2237 dice en qué
+  mes se escribe y lleva a los períodos; la lista de Ventas de ganado muestra la factura ligada y sus diferencias; la nota
+  de mes cerrado dice «va en», no «está en»; los dos saldos al declarar van agrupados; «1 día»; y la ficha de una compra
+  pagada no repite el aviso del conteo ni dice «No queda nada pendiente» si falta aclarar. Decisiones y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96).

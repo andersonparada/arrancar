@@ -17,7 +17,11 @@ export class ListarVentas {
       const hoy = await reloj.hoy(operador);
       const dias = await configuracion.diasParaLigarDocumento(operador);
       const ventas = await consultas.listar({ ...filtro, hoy });
-      return ventas.map((venta) => ventaConSituacion(venta, hoy, dias));
+      const conSituacion = ventas.map((venta) => ventaConSituacion(venta, hoy, dias));
+      // Una por una: todas van por la transacción de la petición.
+      const conDocumento: VentaDto[] = [];
+      for (const venta of conSituacion) conDocumento.push(await conDocumentoLigado(this.dependencias, operador, venta));
+      return conDocumento;
     });
   }
 }

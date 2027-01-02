@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Venta } from '../../servicios/ventas.api';
 import { notaDeMesCerradoDeLaVenta } from './nota-de-mes-cerrado-de-la-venta';
 
-const NOTA = 'Registrada con diciembre ya cerrado. Su partida está en enero.';
+const NOTA = 'Registrada con diciembre ya cerrado. Su partida va en enero.';
 const fecha = '2026-12-20';
 const partidaEn = '2027-01-01';
 

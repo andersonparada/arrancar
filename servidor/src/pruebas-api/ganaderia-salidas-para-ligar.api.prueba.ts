@@ -125,5 +125,8 @@ describe('la ficha dice qué factura se ligó', () => {
       otroMonto: false,
     });
     expect(ficha.cuerpo.documentoLigado.numero).toMatch(/^A-\d+$/);
+    const lista = await cuenta.propietario.get(VENTAS);
+    const enLaLista = (lista.cuerpo as { id: string }[]).find((venta) => venta.id === ganado);
+    expect(enLaLista).toMatchObject({ documentoLigado: ficha.cuerpo.documentoLigado });
   });
 });
