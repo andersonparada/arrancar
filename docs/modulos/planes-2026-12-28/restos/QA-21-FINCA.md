@@ -303,3 +303,30 @@ Por confirmar: con `experto-ganadero`, si es común una sola factura por reses d
 El punto de «cada venta con documento ligado hace 4 consultas» quedó resuelto en VISTA-96-B y se volvió a comprobar: los
 documentos se piden juntos (una pregunta, que lee los módulos de la cuenta una vez; una consulta por módulo dueño) y los
 permisos de montos se leen una sola vez (`documento-ligado.prueba.ts`). No se cambió código.
+
+## Vista en el navegador de VISTA-96-D y E (2027-01-02)
+
+Funciona; cifras y partidas correctas. Tres detalles bajos:
+
+- **Baja.** «Venta con factura» con un producto sin concepto deja el botón «Registrar la venta» habilitado aunque la factura no pueda ser de ninguna venta anotada. El servidor la rechaza con «El producto «Flete al pueblo» no tiene concepto de ingreso: asígnele uno», y Oficina no tiene permiso para editar productos. Se esperaba el botón deshabilitado, o «pida al dueño que se lo asigne». La causa es que el cliente lo habilita con cualquier venta sin factura del cliente o sin cliente (usar-liga-de-la-venta.ts, `hayAlguna`). El pendiente ya anotado solo cubre el caso de contestar «No, es otra venta»; aquí no sale ninguna pregunta. _Pasos:_ 1. Como Oficina, con un producto sin concepto y ventas anteriores sin factura, abrir «Venta con factura». 2. Escribir una factura de Q 999.00 con ese producto y elegir el cliente Colegio Vereda. 3. El botón está habilitado; pulsar «Registrar la venta» y confirmar. 4. No hay pregunta, sale el rechazo. Captura vcf-999b.png.
+- **Baja.** Si se sigue el enlace «Abrir la venta» y se registra allí la factura, al volver a la primera pestaña e intentar de nuevo el mensaje dice «El producto no tiene concepto de ingreso: asígnele uno». No dice que la factura ya quedó registrada, y quien lo lee puede creer que no se guardó. Con el producto ya con concepto, el mismo intento sí dice «Ese documento ya está registrado en esta empresa». No se duplicó nada. _Pasos:_ 1. Como Oficina, vender un flete sin concepto. 2. En «Venta con factura», escribir la factura A1B2-950 con el mismo total, contestar «Sí, es la misma venta» y pulsar «Abrir la venta en otra pestaña». 3. Allí, «Registrar su factura» con A1B2-950. 4. Volver a la primera pestaña, cerrar la pregunta o contestar «No», y pulsar «Registrar la venta».
+- **Baja.** Cuando no hay ningún concepto activo, «Registrar su factura» explica «No hay conceptos de ingreso para servicios…», pero bajo el botón deshabilitado sigue diciendo «Diga el concepto de ingreso de «Flete al pueblo».», que no se puede hacer. En el caso del concepto inactivo esa línea sí es correcta («Falta reactivar el concepto»). _Pasos:_ 1. Inactivar los tres conceptos de servicio. 2. Abrir «Registrar su factura» en una venta de un servicio hecha sin concepto. Captura ninguno-md.png.
+
+Sin probar:
+
+- Factura nacida de la certificación FEL de la venta (no hay certificador); solo probé «Registrar su factura» y la factura del día.
+- Factura de varias ventas elegidas a mano («Elegir otras ventas») ligada a ganado. La variante de varias ventas que probé fue la factura del día.
+- El aviso «S.A.» en «Ya se pagó» y en «aclarar» en esta ronda; solo lo vi al registrar y al corregir.
+- Ligas simultáneas, la liga con Ventas y cobros apagado y la venta de ganado de una finca que el usuario no ve.
+- VISTA-96-D: conservar lo elegido cuando el servidor rechaza un concepto con la ventana abierta, y el aviso «Cambió el proveedor» al cambiar de proveedor con un cheque elegido.
+- Exportar e imprimir. No eran parte de estos cambios.
+- Cada caso en las cuatro combinaciones de tamaño y tema; las repartí entre los casos.
+- No juzgado, fuera de este alcance: en régimen general, una «Venta con factura» de Q 224.00 se registró como venta nueva sin preguntar, habiendo dos ventas de Q 112.00 sin factura y sin cliente del mismo día. La factura del día solo aplica a pequeño contribuyente y no revisé si el diseño lo quiere así.
+- Ya anotado como pendiente y visto igual: al abrir «Corregir el pago», el cheque que el pago ya tiene no trae aviso aunque esté a nombre de otro.
+
+Por confirmar de la factura que cubre varias ventas:
+
+- Con `experto-ganadero`: qué tan frecuente es que una sola factura cubra reses de dos fincas, o animales con arete junto con cabezas de lote. Si es común, diseñar la liga por línea de la factura del Libro, como en compras; mientras tanto queda pendiente.
+- Con `arquitecto-de-datos`: la forma del candado por empresa y la migración que quita `ventas_factura_unica`.
+- Juntar dos ventas de ganado ya registradas exige anularlas; si su fecha está dentro del cierre de Ganadería, antes hay que reabrirlo. Ver en la práctica si conviene una acción para juntarlas sin anular.
+- Ver en el navegador, a 390 px y en claro y oscuro: la lista de documentos para ligar, el mensaje nuevo y dos tarjetas con la misma factura.
