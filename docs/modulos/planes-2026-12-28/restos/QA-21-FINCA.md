@@ -43,7 +43,7 @@ Leí los documentos y parte del código; no corrí pruebas. Todo queda **decidid
 |---|---|---|
 | 7 **CONTADOR** | Antes del primer cierre de mes | Sin trabajadores ni movimientos de Planilla no se muestran sus párrafos ni sus montos. Basta un trabajador o un saldo para que vuelvan. La cifra negativa se explica: «Falta pasar Q24,240.00 a capital. Lo hace su contador.» |
 | 12, «Hechos sin partida» **CONTADOR** | Antes del primer cierre | El saldo inicial de bodega no debe contar como caso pendiente. Mientras tanto vale la hoja: «Volver a procesar». |
-| 11 | Primer mes, si compra con efectivo cada semana | «Pagar de contado» en un solo paso, ya anotado. La autorización de la dueña **no** se quita. Por ahora, los cinco pasos de la hoja. |
+| 11 | Primer mes, si compra con efectivo cada semana | «Pagar de contado» en un solo paso, ya anotado. La autorización de la dueña **no** se quita. Por ahora, los cinco pasos de la hoja. **Respuesta del dueño (02-01-2027): compra en efectivo solo de vez en cuando; no sube al primer mes, queda para después.** |
 | 9 **CONTADOR** | Primer mes | Explicar o unir los dos recibos y mandar los regímenes derogados al final, en «Ya no se usan». En el recibo: «Total del recibo», no «Total con IVA». La hoja ya dice cuál elegir. |
 | 10, el resto **CONTADOR**, solo las notas legales | Primer mes | Código de localidad y de ciclo propuesto solo y editable. Lote del saldo inicial propuesto: «Cosecha anterior». Título «Datos para los impuestos». Notas del contrato plegadas en «Para su contador»; la permuta, solo si paga en especie. |
 | 14, 15, 16 y 21 | **Antes de encender «Compras ya pagadas» a un cliente real** | La finca usa Cuentas por pagar, que no convive con esa opción. Si se le enciende, **suben a «ahora»**. |

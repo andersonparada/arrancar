@@ -438,7 +438,7 @@ Los recorridos están en `planes-2026-12-28/QA-21.md`. Los números de la decisi
 3. **¿Cómo le pagan los compradores: efectivo, depósito o cheque? ¿Cuánto es lo más que recibe en efectivo en una venta?**
    _Fija el tope del cobro. Si recibe cheques seguido, CXC-5v entra en el primer mes._
 4. **¿Compra abono, veneno o diésel con el mismo efectivo de la venta? ¿Cada cuánto?**
-   _CXC-DG-G ya está programado (falta verlo en la aplicación). Si es cada semana o más, «Pagar de contado» sube al primer mes._
+   _CXC-DG-G ya está programado (falta verlo en la aplicación). Si es cada semana o más, «Pagar de contado» sube al primer mes. **Respuesta del dueño (02-01-2027): solo de vez en cuando; queda para después.**_
 5. **El día de pago, ¿de dónde sale el dinero: de la venta, del banco o de su bolsa? ¿Pone usted dinero propio seguido?**
    _Pagar con la venta ya queda cubierto. Si pone dinero cada semana, hay que poder anotarlo._
 6. **¿Tiene cuenta de banco solo para la finca y quiere llevarla en el sistema?**
