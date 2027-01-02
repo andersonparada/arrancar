@@ -89,12 +89,19 @@ function documentoDeLaVenta(venta: Venta): string {
   return `${nombre}${venta.documentoAnulado ? ' (anulado)' : ''}`;
 }
 
-/** La tarjeta de la lista avisa además si el documento es de otra persona o de otro monto; la ficha ya lo dice aparte. */
+/**
+ * La tarjeta de la lista dice además cuál es el documento y si es de otra persona o de otro monto; en la ficha eso va en
+ * «Documento de la venta», aparte, y no se repite.
+ */
 export function detallesDeVentaEnLista(venta: Venta, peso: PesoDeLaEmpresa, finca: string | null): DetalleDeRegistro[] {
-  return [...detallesDeVenta(venta, peso, finca), ...siHay('Revise', avisosDelLigado(venta).join(' '), true)];
+  return [
+    ...detallesDeVenta(venta, peso, finca),
+    { etiqueta: 'Documento de la venta', valor: documentoDeLaVenta(venta) },
+    ...siHay('Revise', avisosDelLigado(venta).join(' '), true),
+  ];
 }
 
-/** Lo que muestra la ficha de una venta y, con sus avisos, la tarjeta de la lista. */
+/** Los datos de la venta que comparten la ficha y la tarjeta de la lista. */
 export function detallesDeVenta(venta: Venta, peso: PesoDeLaEmpresa, finca: string | null): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Fecha', valor: formatearFecha(venta.fecha) },
@@ -104,7 +111,6 @@ export function detallesDeVenta(venta: Venta, peso: PesoDeLaEmpresa, finca: stri
     ...siHay('Peso total', venta.pesoTotalKg ? peso.mostrar(venta.pesoTotalKg) : null),
     ...precioDeLaUnidad(venta, peso.unidad),
     ...siHay('Precio total', precio(venta.precioTotal, venta.moneda)),
-    { etiqueta: 'Documento de la venta', valor: documentoDeLaVenta(venta) },
     ...siHay('Guía de movilización', venta.guiaDeMovilizacion),
     ...siHay('Observaciones', venta.observaciones, true),
     ...datosDeAnulacion(venta),

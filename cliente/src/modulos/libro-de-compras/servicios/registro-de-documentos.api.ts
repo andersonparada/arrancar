@@ -112,6 +112,12 @@ export interface RespuestaDeDocumento {
   avisos: string[];
 }
 
+/** Lo que responde registrar. */
+export interface RespuestaDeRegistro extends RespuestaDeDocumento {
+  /** Los mismos avisos sin el del conteo, que la sección del pago ya dice junto a su pago. */
+  avisosSinElDelConteo: string[];
+}
+
 export interface DestinoDisponible {
   clave: DestinoDeDocumento;
 }
@@ -145,7 +151,7 @@ export class ApiRegistroDeDocumentos {
   }
 
   registrar(cuerpo: SolicitudDeDocumento) {
-    return this.http.crear<RespuestaDeDocumento>(RUTA, cuerpo);
+    return this.http.crear<RespuestaDeRegistro>(RUTA, cuerpo);
   }
 
   /** Los destinos con su módulo activo; vacío mientras no haya ninguno instalado. */

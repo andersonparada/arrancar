@@ -4,7 +4,7 @@ import { mesesDelSaldo } from '../../composables/sat-2237/meses-del-saldo';
 
 /** Los enlaces a los períodos donde se resuelve el saldo por confirmar: esta pantalla no tiene dónde escribirlo. */
 const props = defineProps<{ periodo: string }>();
-const meses = computed(() => mesesDelSaldo(props.periodo));
+const meses = computed(() => mesesDelSaldo(props.periodo, new Date()));
 </script>
 
 <template>

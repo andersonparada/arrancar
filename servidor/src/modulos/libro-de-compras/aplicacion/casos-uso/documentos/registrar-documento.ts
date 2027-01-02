@@ -5,8 +5,9 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import { paraElDestino, type DocumentoDeCompra } from '../../../dominio/documento-de-compra.js';
 import { datosDelEventoDeRegistro, type LineasGuardadas } from '../../../dominio/datos-del-evento-de-registro.js';
+import { ANTES_DEL_PRIMER_CONTEO } from '../../../dominio/efectivo-guardado.js';
 import { DocumentoRegistrado } from '../../../dominio/eventos.js';
-import type { DocumentoConAvisosDto } from '../../dto/documento.dto.js';
+import type { DocumentoRegistradoDto } from '../../dto/documento.dto.js';
 import type { SolicitudSinResolver } from '../../dto/solicitud-de-documento.js';
 import type {
   CompletadorDeDpi,
@@ -64,7 +65,7 @@ export class RegistrarDocumento {
    * @throws DocumentoRepetido si ya hay uno igual en la empresa (la base rechaza el de otra empresa o cuenta).
    * @throws DestinoNoDisponible, AccesoDenegado o cualquier regla del dominio (ver `PreparadorDeDocumento`).
    */
-  async ejecutar(operador: Operador, peticion: PeticionDeRegistro): Promise<DocumentoConAvisosDto> {
+  async ejecutar(operador: Operador, peticion: PeticionDeRegistro): Promise<DocumentoRegistradoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     const { documento, avisos } = await unidadDeTrabajo.ejecutar(operador, async () => {
       await this.dependencias.pagos?.tomarTurnoDelDinero(operador, peticion.solicitud);
@@ -80,7 +81,8 @@ export class RegistrarDocumento {
       const dePagos = await this.anotarPago(operador, preparado.documento, peticion);
       return { ...preparado, avisos: [...preparado.avisos, ...avisosDelDestino, ...dePagos] };
     });
-    return { documento: dtoDeDocumento(documento, true), avisos };
+    const avisosSinElDelConteo = avisos.filter((aviso) => aviso !== ANTES_DEL_PRIMER_CONTEO);
+    return { documento: dtoDeDocumento(documento, true), avisos, avisosSinElDelConteo };
   }
 
   private async anotarPago(

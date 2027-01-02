@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import {
   autorizarVenta,
@@ -183,5 +185,37 @@ describe('reglas de la liga de la venta de ganado', () => {
     });
 
     expect(ligada.cuerpo.error.codigo).toBe('venta_ambigua');
+  });
+});
+
+describe('la venta de Ventas y cobros en la lista de ventas de ganado', () => {
+  const enLaLista = async (cliente: ClienteApi, ventaId: string) => {
+    const lista = await cliente.get(VENTAS);
+    expect(lista.estado, JSON.stringify(lista.cuerpo)).toBe(200);
+    return (lista.cuerpo as { id: string; documentoLigado?: { total: string | null } }[]).find((v) => v.id === ventaId);
+  };
+
+  it('sale con sus datos para quien ve esa caja y sin ellos para quien no la ve', async () => {
+    const ganado = await ventaDeGanado();
+    const control = await ventaDeControl();
+    await e.cuenta.propietario.post(`${VENTAS}/${ganado}/documento`, {
+      modulo: 'cuentas-por-cobrar',
+      referencia: String(control.numero),
+      fecha: control.fecha,
+    });
+    const mirador = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      nombres: 'Mira',
+      apellidos: 'Ganado',
+      permisos: ['ganaderia.ventas.ver'],
+    });
+    const { id } = (await mirador.get('/api/sesion')).cuerpo.usuario;
+    await e.cuenta.propietario.put(`/api/empresas/localidades/accesos/${id}`, { localidadIds: [finca] });
+
+    const delPropietario = await enLaLista(e.cuenta.propietario, ganado);
+    const delAjeno = await enLaLista(mirador, ganado);
+
+    expect(delPropietario?.documentoLigado?.total).toMatch(/^\d+\.\d{2}$/);
+    expect(delAjeno).toBeDefined();
+    expect(delAjeno?.documentoLigado).toBeUndefined();
   });
 });

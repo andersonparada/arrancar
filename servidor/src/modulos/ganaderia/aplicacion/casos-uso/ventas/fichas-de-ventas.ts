@@ -5,7 +5,7 @@ import type { VentaLeida } from '../../puertos/consultas-de-salidas.js';
 import { bajaConSoporte } from '../bajas/fichas-de-bajas.js';
 import { sinPreciosDeVenta } from '../../dto/precios.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
-import { conDocumentoLigado } from './documento-ligado.js';
+import { conDocumentosLigados } from './documento-ligado.js';
 
 /** La venta con lo que le falta de documento a hoy: si aparece en «sin documento», cuántos días lleva y si ya está en rojo. */
 export function ventaConSituacion(leida: VentaLeida, hoy: string, diasParaLigar: number): VentaDto {
@@ -44,5 +44,7 @@ export async function fichaDeVentaParaElOperador(
   const completa = await fichaDeVenta(dependencias, operador, ventaId);
   const puedeVer = await dependencias.permisos.tiene(operador, 'ganaderia.ventas.ver');
   // Se compara lo que quien pide puede ver: sin los precios de la venta no se dice si el monto coincide.
-  return conDocumentoLigado(dependencias, operador, puedeVer ? completa : sinPreciosDeVenta(completa));
+  const visible = puedeVer ? completa : sinPreciosDeVenta(completa);
+  const [conDocumento] = await conDocumentosLigados(dependencias, operador, [visible]);
+  return conDocumento!;
 }

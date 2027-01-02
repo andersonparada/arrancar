@@ -143,7 +143,13 @@ export class ComprasConLoGuardado {
     const cuerpo = await bien(this.enviar(datos));
     const id = cuerpo.documento.id as string;
     const pagos = (await bien(this.g.dueno.get(`${RUTA_DOCUMENTOS}/${id}/pagos`))).pagos;
-    return { id, pagoId: pagos[0]?.id as string, avisos: cuerpo.avisos as string[] };
+    const avisos = cuerpo.avisos as string[];
+    return {
+      id,
+      pagoId: pagos[0]?.id as string,
+      avisos,
+      avisosSinElDelConteo: cuerpo.avisosSinElDelConteo as string[],
+    };
   };
 
   nota = (facturaId: string, total: string, dinero: Record<string, unknown>) => {

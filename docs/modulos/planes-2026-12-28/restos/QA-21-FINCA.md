@@ -183,3 +183,7 @@ La renta en dinero también causa IVA (Ley del IVA, art. 3, numeral 4), así que
 - La lista de Ventas de ganado pide cada documento ligado por separado; con cientos de ventas conviene una sola consulta.
 - Falta ver los cambios en el navegador, a 390 px y en claro y oscuro: saldos del SAT, ventana de declarar, tarjetas de ventas de ganado y ficha de compra pagada.
 - Coordinador: correr la suite completa al integrar y borrar las bases con prefijo t_v96.
+
+## VISTA-96-B: remates (2027-01-01)
+
+Hecho lo de arriba. Texto **decidido por el coordinador**, solo en la ficha: «Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.» La ventana de anular y el error del servidor siguen con el texto anterior, que ahí no se presta a confusión. Estado y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-B).
