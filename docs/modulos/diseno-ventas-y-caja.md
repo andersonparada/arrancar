@@ -10870,3 +10870,7 @@ pantalla la pide siempre, también con la mora ya apagada.
 - Terminar un pacto lo cierra con la fecha de hoy. Fuera de alcance: préstamos de dinero, financiamiento de siembra, títulos de
   crédito, ventas en moneda extranjera y cobro judicial.
 - Recorrido en navegador y celular: solo hay pruebas de la lógica y de la API.
+
+## VISTA-96-C: lo vendido sin concepto de ingreso (2027-01-01)
+
+> **Respuesta del representante del usuario (2027-01-01), sujeta a revisión del dueño.** (1) «Registrar su factura» se sigue ofreciendo si un producto se vendió sin concepto de ingreso: la ventana lo pide al abrir, uno por producto (en combo, por componente), con el que el producto tiene hoy como propuesta si está activo y es del mismo tipo. Se guarda en la factura; no cambian la línea de la venta, su partida ni el producto. Bien o servicio, clase fiscal y total salen de la venta. (2) Basta `regularizaciones.crear` y ver la venta: Oficina lo resuelve sola, y la lista llega con la ventana sin pedir permisos del Libro. Si no hay conceptos del tipo, se avisa al abrir y se dice quién puede crearlos. (3) Si el ingreso ya se anotó en la cuenta general y el concepto tiene otra, solo se avisa; reclasificar es del contador. (4) Al pagar una compra con un cheque a nombre de otro, o sin beneficiario, se avisa sin bloquear ni pedir motivo, como en los cheques de la carga inicial. Nada se escala al dueño.

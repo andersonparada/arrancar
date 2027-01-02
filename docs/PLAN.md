@@ -9541,3 +9541,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ficha de la venta no repite la factura; el aviso del conteo no se quita comparando textos; y bajo una compra que tuvo
   pago la ficha dice que no se puede eliminar y que, si hay que quitarla, se anula (decidido por el coordinador). Sin
   migraciones ni permisos nuevos. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2027-01-01 · VISTA-96-C (la segunda vista).** «Registrar su factura» pide el concepto de ingreso de lo vendido sin él
+  (respuestas del contador y del representante); el documento de la venta se lee entero; la ficha de compra se refresca al
+  anotar el pago; un cheque a nombre de otro avisa sin bloquear; y «Cheque 101» se lee una vez. Decisiones y pendientes
+  en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-C).

@@ -206,3 +206,9 @@ Hecho lo de arriba. Texto **decidido por el coordinador**, solo en la ficha: «E
 - Anular una compra pagada y sus tres respuestas sobre el dinero.
 - Impresión y exportación a Excel.
 - No escribí pruebas automáticas ni corrí las existentes: el encargo pedía no cambiar código ni hacer commits.
+
+## VISTA-96-C: las dos respuestas sobre lo de la segunda vista (2027-01-01)
+
+**Contador (2027-01-01), venta de un producto sin concepto de ingreso.** Se pide el concepto solo para lo que se vendió sin él, uno por producto (en combo, por componente). Se propone el que el producto tiene hoy si está activo y es del mismo tipo (artículo, platillo y bien sin existencia son bien; servicio es servicio). Solo se listan conceptos activos del mismo tipo, sin «Venta de activo fijo». Bien o servicio, clase fiscal y total salen siempre de la venta. El concepto se guarda en la factura del Libro; la línea de la venta no se reescribe. Al anular y volver a ligar se propone el de la factura anterior. El servidor valida y señala el campo. Permiso: el mismo de «Registrar su factura».
+
+**Representante del usuario (2027-01-01), sujeta a revisión del dueño.** (1) «Registrar su factura» se sigue ofreciendo: la ventana pide «Falta decir qué se vendió» antes de la fecha. (2) Oficina lo resuelve sola (`regularizaciones.crear` y ver la venta); la lista llega con la ventana, no cambia el producto y la auditoría dice quién y qué concepto. (3) En una compra, un cheque a nombre de otro o sin beneficiario avisa y deja guardar, sin casilla ni motivo; solo cheques; compara el servidor con el criterio de Bancos; sale al registrar, en «Ya se pagó» y al aclarar, y la ficha dice siempre a nombre de quién salió.
