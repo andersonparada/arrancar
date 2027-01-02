@@ -8,7 +8,7 @@ import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { PERMISO_DE_LOS_MONTOS } from './permiso-de-los-montos.js';
 
 function comoSeMuestra(ficha: VentaDto, documento: DocumentoLigadoDescrito, conMontos: boolean) {
-  const { numero, fechaEmision, cliente, clienteId, totalCentavos, moneda } = documento;
+  const { numero, factura, fechaEmision, cliente, clienteId, totalCentavos, moneda } = documento;
   const diferencias = diferenciasDelDocumento(
     {
       clienteId: ficha.clienteId,
@@ -19,7 +19,7 @@ function comoSeMuestra(ficha: VentaDto, documento: DocumentoLigadoDescrito, conM
     { clienteId, cliente, totalCentavos: conMontos ? totalCentavos : null, moneda },
   );
   const montos = conMontos ? { total: deCentavos(totalCentavos), moneda } : { total: null, moneda: null };
-  return { numero, fecha: fechaEmision, cliente, ...montos, ...diferencias } satisfies DocumentoLigadoDto;
+  return { numero, factura, fecha: fechaEmision, cliente, ...montos, ...diferencias } satisfies DocumentoLigadoDto;
 }
 
 /** Los documentos que hay que pedir, por módulo dueño. */

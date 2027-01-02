@@ -54,6 +54,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'cuentas_por_cobrar.guardar_factura_del_dia(uuid,uuid[],date,text)',
   'cuentas_por_cobrar.ventas_para_ligar(uuid[])',
   'cuentas_por_cobrar.ventas_por_ligar(uuid,numeric,date,integer,integer)',
+  // VISTA-96-E: la venta y su factura son el mismo respaldo; cruzan cajas y fincas y dan solo ids y números.
+  'cuentas_por_cobrar.facturas_de_ventas(uuid[],uuid[])',
   // VCJ-6: ven las ventas de todas las cajas y devuelven un número o un sí o no. Las dos «empresas_con_…» cuentan entre
   // empresas de la cuenta de la transacción, para no desactivar un módulo con ventas por salir en otra de ellas.
   'cuentas_por_cobrar.descargas_pendientes_hasta(date)',
@@ -99,6 +101,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'ganaderia.marcar_documento_de_venta_anulado(text,uuid)',
   'ganaderia.movimientos_de_lotes(date,date)',
   'ganaderia.movimientos_del_hato(date,date)',
+  'ganaderia.respaldos_de_las_ventas()',
   'inventarios.bodega_en_conteo(uuid)',
   // PRO-0b: lo apartado por pérdidas por aprobar en cualquier bodega, sin montos ni nombres.
   'inventarios.cantidades_apartadas(uuid[])',

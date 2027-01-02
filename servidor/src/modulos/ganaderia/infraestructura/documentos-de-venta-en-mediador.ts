@@ -3,6 +3,7 @@ import '../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
 import type {
   DocumentoDeVentaParaLigar,
   DocumentoLigadoDescrito,
+  FacturaDeUnaVentaLigable,
   FiltroDeDocumentosParaLigar,
 } from '../../core/contratos/documentos-para-ligar.contratos.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
@@ -38,6 +39,18 @@ export class DocumentosDeVentaEnMediador implements DocumentosDeVenta {
     ids: Partial<Record<ModuloDeDocumentoDeVenta, string[]>>,
   ): Promise<DocumentoLigadoDescrito[]> {
     const respuestas = await mediador.preguntarATodos(operador, 'ganaderia.documentos_ligados', { ids });
+    return respuestas.flatMap(({ respuesta }) => respuesta);
+  }
+
+  async facturasDe(
+    operador: Operador,
+    pedido: { ventaIds: string[]; facturaIds: string[] },
+  ): Promise<FacturaDeUnaVentaLigable[]> {
+    const respuestas = await mediador.preguntarATodosLosInstalados(
+      operador,
+      'ganaderia.facturas_de_las_ventas',
+      pedido,
+    );
     return respuestas.flatMap(({ respuesta }) => respuesta);
   }
 

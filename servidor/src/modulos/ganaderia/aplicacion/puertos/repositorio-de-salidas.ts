@@ -17,14 +17,16 @@ export interface RepositorioVentas {
   agregar(venta: Venta): Promise<void>;
   /** Escribe la anulación y el documento ligado. */
   guardar(venta: Venta): Promise<void>;
-  /** La venta vigente ligada a ese documento, entre las que el operador ve. */
-  buscarPorDocumento(modulo: ModuloDeDocumentoDeVenta, documentoId: string): Promise<Venta | null>;
-  /** Como `buscarPorDocumento`, por la factura que respalda el documento, se haya ligado desde cualquier módulo. */
-  buscarPorFactura(facturaId: string): Promise<Venta | null>;
-  /** Los documentos del módulo que ya respaldan una venta vigente. */
-  documentosLigados(modulo: ModuloDeDocumentoDeVenta): Promise<string[]>;
-  /** Las facturas del Libro de ventas que ya respaldan una venta vigente. */
-  facturasLigadas(): Promise<string[]>;
+  /** Los documentos que respaldan ventas vigentes, también las de fincas que el operador no ve (solo ids). */
+  respaldosUsados(): Promise<RespaldoUsado[]>;
+}
+
+/** El documento ligado a una venta de ganado vigente. */
+export interface RespaldoUsado {
+  ventaId: string;
+  modulo: ModuloDeDocumentoDeVenta;
+  documentoId: string;
+  facturaId: string | null;
 }
 
 /** Guarda y recupera las bajas. La seguridad por empresa y por la finca del animal (RLS) limita lo que se ve. */

@@ -1,9 +1,10 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   RepositorioBajas,
   RepositorioCompras,
   RepositorioVentas,
+  RespaldoUsado,
 } from '../../aplicacion/puertos/repositorio-de-salidas.js';
 import type { Baja, BajaId } from '../../dominio/baja.js';
 import type { Compra, CompraId } from '../../dominio/compra.js';
@@ -69,42 +70,20 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
       .where(eq(ventas.id, id.valor));
   }
 
-  async buscarPorDocumento(modulo: ModuloDeDocumentoDeVenta, documentoId: string): Promise<Venta | null> {
-    const [fila] = await transaccionEnCurso()
-      .select()
-      .from(ventas)
-      .where(
-        and(
-          eq(ventas.moduloDelDocumento, modulo),
-          eq(ventas.documentoDeVentaId, documentoId),
-          eq(ventas.estado, 'vigente'),
-        ),
-      );
-    return fila ? mapeadorDeVenta.aEntidad(fila) : null;
-  }
-
-  async buscarPorFactura(facturaId: string): Promise<Venta | null> {
-    const [fila] = await transaccionEnCurso()
-      .select()
-      .from(ventas)
-      .where(and(eq(ventas.facturaDelDocumentoId, facturaId), eq(ventas.estado, 'vigente')));
-    return fila ? mapeadorDeVenta.aEntidad(fila) : null;
-  }
-
-  async facturasLigadas(): Promise<string[]> {
-    const filas = await transaccionEnCurso()
-      .select({ id: ventas.facturaDelDocumentoId })
-      .from(ventas)
-      .where(eq(ventas.estado, 'vigente'));
-    return filas.flatMap(({ id }) => id ?? []);
-  }
-
-  async documentosLigados(modulo: ModuloDeDocumentoDeVenta): Promise<string[]> {
-    const filas = await transaccionEnCurso()
-      .select({ id: ventas.documentoDeVentaId })
-      .from(ventas)
-      .where(and(eq(ventas.moduloDelDocumento, modulo), eq(ventas.estado, 'vigente')));
-    return filas.flatMap(({ id }) => id ?? []);
+  /** Por función `security definer`: la otra venta puede ser de una finca que el operador no ve. */
+  async respaldosUsados(): Promise<RespaldoUsado[]> {
+    const { rows } = await transaccionEnCurso().execute<{
+      venta_id: string;
+      modulo: ModuloDeDocumentoDeVenta;
+      documento_id: string;
+      factura_id: string | null;
+    }>(sql`select venta_id, modulo, documento_id, factura_id from ganaderia.respaldos_de_las_ventas()`);
+    return rows.map(({ venta_id, modulo, documento_id, factura_id }) => ({
+      ventaId: venta_id,
+      modulo,
+      documentoId: documento_id,
+      facturaId: factura_id,
+    }));
   }
 }
 

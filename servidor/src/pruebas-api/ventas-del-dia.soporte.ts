@@ -28,8 +28,12 @@ export interface EscenarioDelDia extends EscenarioConFactura {
   factura(total: string, datos?: DatosDeLaFactura): Promise<Respuesta>;
 }
 
-export async function prepararFacturaDelDia(entorno: EntornoApi, nombre: string): Promise<EscenarioDelDia> {
-  const e = await prepararConFactura(entorno, nombre);
+export async function prepararFacturaDelDia(
+  entorno: EntornoApi,
+  nombre: string,
+  otros: string[] = [],
+): Promise<EscenarioDelDia> {
+  const e = await prepararConFactura(entorno, nombre, otros);
   await configurarEmpresa(e.cuenta, { regimenIva: 'pequeno_contribuyente' });
   const conceptoId = await conceptoDelMaiz(e);
   const { clienteId: sinNit } = await registrarCliente(e.cuenta, 'Doña Chonita');
