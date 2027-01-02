@@ -30,6 +30,13 @@ export interface ProductoPorElegir {
   conceptos: { id: string; nombre: string; otraCuenta: boolean }[];
 }
 
+/** Un concepto con el que se vendió y que hoy está inactivo. */
+export interface ConceptoInactivo {
+  conceptoId: string;
+  nombre: string;
+  productos: string[];
+}
+
 const RUTA = '/cuentas-por-cobrar/ventas';
 
 /** «Registrar su factura»: la factura hecha fuera de una venta ya anotada (D1-i). */
@@ -41,7 +48,9 @@ export class ApiSuFactura {
   }
 
   conceptos(ventaId: string) {
-    return this.http.obtener<{ productos: ProductoPorElegir[] }>(`${RUTA}/${ventaId}/conceptos-de-la-factura`);
+    return this.http.obtener<{ productos: ProductoPorElegir[]; inactivos: ConceptoInactivo[] }>(
+      `${RUTA}/${ventaId}/conceptos-de-la-factura`,
+    );
   }
 
   tipos(ventaId: string, fecha: string) {

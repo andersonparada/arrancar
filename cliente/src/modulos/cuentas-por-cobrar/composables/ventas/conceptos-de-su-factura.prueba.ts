@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { ProductoPorElegir } from '../../servicios/su-factura.api';
 import {
   avisoSinConceptos,
+  comoReactivar,
   ayudaDelPropuesto,
   conceptosPedidos,
   elegidosAlAbrir,
   explicacionDeLoQueFalta,
   faltaDeConceptos,
+  faltaPorInactivos,
+  textoDelInactivo,
   tiposSinConceptos,
   vaAOtraCuenta,
 } from './conceptos-de-su-factura';
@@ -37,6 +40,26 @@ describe('«Falta decir qué se vendió»', () => {
     const productos = [producto({ propuestoId: null })];
 
     expect(faltaDeConceptos(productos, elegidosAlAbrir(productos))).toBe('Diga el concepto de ingreso de «Maíz».');
+  });
+
+  it('al volver a traer la lista conserva lo elegido que todavía se ofrece', () => {
+    const maiz = producto({ propuestoId: null });
+    const sacos = producto({ productoId: 'p2', propuestoId: 'c1', conceptos: [producto().conceptos[0]!] });
+
+    expect(elegidosAlAbrir([maiz, sacos], { p1: 'c2', p2: 'c2' })).toEqual({ p1: 'c2', p2: 'c1' });
+  });
+
+  it('del concepto inactivo dice qué se vendió con él y quién lo reactiva', () => {
+    const inactivo = { conceptoId: 'c1', nombre: 'Granos', productos: ['Maíz', 'Frijol'] };
+
+    expect(textoDelInactivo(inactivo)).toBe(
+      '«Maíz» y «Frijol» se vendieron con el concepto «Granos», que hoy está inactivo.',
+    );
+    expect(textoDelInactivo({ ...inactivo, productos: ['Maíz'] })).toContain('«Maíz» se vendió con');
+    expect(comoReactivar(true)).toContain('Reactívelo en Conceptos de ingreso');
+    expect(comoReactivar(false)).toContain('Pida a la persona que administra la empresa');
+    expect(faltaPorInactivos([inactivo])).toBe('Falta reactivar el concepto «Granos».');
+    expect(faltaPorInactivos([])).toBeNull();
   });
 
   it('habla en singular o en plural', () => {

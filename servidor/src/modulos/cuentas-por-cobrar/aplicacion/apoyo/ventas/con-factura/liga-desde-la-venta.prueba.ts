@@ -72,11 +72,21 @@ describe('ligar desde «Venta con factura»', () => {
     ]);
   });
 
-  it('sin concepto manda a «Registrar su factura», que lo pide', async () => {
-    const sin = { ...conCombo, lineas: [linea('articulo', 11_200, null)] } as unknown as VentaLigada;
+  const sin = { ...conCombo, lineas: [linea('articulo', 11_200, null)] } as unknown as VentaLigada;
+  const ajena = { ...sin, oculta: true } as VentaLigada;
 
-    await expect(armar(['v1'], sin).liga.ligar({} as Operador, pedido)).rejects.toThrow(
-      'La venta V-1 se hizo sin concepto de ingreso: ábrala y use «Registrar su factura», que lo pide.',
+  const SU_FACTURA = 'ábrala y use «Registrar su factura», que lo pide.';
+  const DESDE_EL_LIBRO = 'registre la factura desde el Libro de ventas, donde se elige.';
+  const A_OTRO = 'pida a la persona que administra la empresa o a su contador que registre';
+
+  it.each([
+    { caso: 'ambas ventanas', venta: sin, puede: { suFactura: true, libro: true }, texto: SU_FACTURA },
+    { caso: 'una venta que no ve', venta: ajena, puede: { suFactura: true, libro: true }, texto: DESDE_EL_LIBRO },
+    { caso: 'sin su factura', venta: sin, puede: { suFactura: false, libro: true }, texto: DESDE_EL_LIBRO },
+    { caso: 'ninguna ventana', venta: ajena, puede: { suFactura: true, libro: false }, texto: A_OTRO },
+  ])('sin concepto, con $caso, manda solo a donde puede entrar', async ({ venta, puede, texto }) => {
+    await expect(armar(['v1'], venta).liga.ligar({} as Operador, pedido, { puede })).rejects.toThrow(
+      `La venta V-1 se hizo sin concepto de ingreso: ${texto}`,
     );
   });
 

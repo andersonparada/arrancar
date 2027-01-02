@@ -88,6 +88,30 @@ export function opcionesDeMovimiento(
 }
 
 /** Lo que se dice al pie de la lista: que está cortada o que la búsqueda no encontró nada. */
+/** El movimiento elegido y el proveedor con que se trajo la lista donde se vio. */
+export interface MovimientoRecordado {
+  movimiento: MovimientoDisponible;
+  proveedorId: string | undefined;
+}
+
+/**
+ * Lo que se dice del cheque elegido. Si cambió el proveedor y el cheque ya no vino en la lista, su aviso era del
+ * anterior: solo se pide revisar a nombre de quién está.
+ */
+export function avisoDelElegido(
+  recordado: MovimientoRecordado | null,
+  proveedorDeLaLista: string | undefined,
+): string | undefined {
+  if (!recordado) return undefined;
+  const { movimiento, proveedorId } = recordado;
+  if (proveedorId === proveedorDeLaLista) return movimiento.aviso;
+  if (movimiento.tipo !== 'cheque') return undefined;
+  const aNombre = movimiento.beneficiario?.trim()
+    ? `está a nombre de ${movimiento.beneficiario}`
+    : 'no tiene beneficiario anotado';
+  return `Cambió el proveedor y este cheque ${aNombre}. Revise que sea el de esta compra; si lo es, puede guardar.`;
+}
+
 export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; hayMas: boolean }): string | null {
   const { buscado, cantidad, hayMas } = lista;
   if (hayMas && buscado) return `Hay más de ${cantidad} que coinciden. Escriba más para acotar.`;

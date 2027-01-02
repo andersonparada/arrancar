@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MovimientoDisponible } from '../../servicios/pagos.api';
 import {
+  avisoDelElegido,
   avisoDeMovimientos,
   dondeAnotar,
   opcionesDeForma,
@@ -94,5 +95,27 @@ describe('cómo se lee un movimiento', () => {
   it('de un cheque dice siempre a nombre de quién salió', () => {
     expect(textoDelMovimiento(movimiento)).toContain('Quebrada B');
     expect(textoDelMovimiento({ ...movimiento, beneficiario: null })).toContain('sin beneficiario anotado');
+  });
+});
+
+describe('el aviso del cheque elegido', () => {
+  const movimiento = {
+    ...{ id: 'm1', fecha: '2027-01-01', tipo: 'cheque' as const, numero: '101', cuenta: 'Banco' },
+    ...{ beneficiario: 'Juan Pérez', concepto: 'Compras', monto: '10.00', disponible: '10.00' },
+    aviso: 'El cheque está a nombre de Juan Pérez, no de Agro Uno.',
+  };
+  const recordado = { movimiento, proveedorId: 'uno' };
+
+  it('con el mismo proveedor es el del servidor', () => {
+    expect(avisoDelElegido(recordado, 'uno')).toBe(movimiento.aviso);
+    expect(avisoDelElegido(null, 'uno')).toBeUndefined();
+  });
+
+  it('al cambiar de proveedor no queda nombrando al anterior', () => {
+    const aviso = avisoDelElegido(recordado, 'dos');
+
+    expect(aviso).toContain('está a nombre de Juan Pérez');
+    expect(aviso).not.toContain('Agro Uno');
+    expect(avisoDelElegido({ ...recordado, movimiento: { ...movimiento, tipo: 'debito' } }, 'dos')).toBeUndefined();
   });
 });

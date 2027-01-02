@@ -1,11 +1,31 @@
 /** El concepto de ingreso que «Registrar su factura» pide de lo vendido sin él (VISTA-96-C), sin Vue. */
-import type { ConceptoPedido, ProductoPorElegir } from '../../servicios/su-factura.api';
+import type { ConceptoInactivo, ConceptoPedido, ProductoPorElegir } from '../../servicios/su-factura.api';
 
 /** Lo elegido por producto; vacío mientras no se diga. */
 export type Elegidos = Record<string, string>;
 
-export const elegidosAlAbrir = (productos: readonly ProductoPorElegir[]): Elegidos =>
-  Object.fromEntries(productos.map(({ productoId, propuestoId }) => [productoId, propuestoId ?? '']));
+/** Lo ya elegido que todavía se ofrezca se conserva; lo demás vuelve a la propuesta. */
+export const elegidosAlAbrir = (productos: readonly ProductoPorElegir[], antes: Elegidos = {}): Elegidos =>
+  Object.fromEntries(
+    productos.map(({ productoId, propuestoId, conceptos }) => {
+      const sirve = conceptos.find(({ id }) => id === antes[productoId]);
+      return [productoId, sirve?.id ?? propuestoId ?? ''];
+    }),
+  );
+
+const enLista = (nombres: readonly string[]): string =>
+  new Intl.ListFormat('es', { type: 'conjunction' }).format(nombres.map((nombre) => `«${nombre}»`));
+
+export const textoDelInactivo = ({ nombre, productos }: ConceptoInactivo): string =>
+  `${enLista(productos)} se ${productos.length > 1 ? 'vendieron' : 'vendió'} con el concepto «${nombre}», que hoy está inactivo.`;
+
+export const comoReactivar = (puedeEditar: boolean): string =>
+  puedeEditar
+    ? 'Reactívelo en Conceptos de ingreso y vuelva a esta venta.'
+    : 'Pida a la persona que administra la empresa o a su contador que lo reactive; después podrá registrar la factura.';
+
+export const faltaPorInactivos = (inactivos: readonly ConceptoInactivo[]): string | null =>
+  inactivos.length ? `Falta reactivar el concepto «${inactivos[0]!.nombre}».` : null;
 
 export const explicacionDeLoQueFalta = (productos: number): string =>
   `Cuando se hizo la venta, ${productos > 1 ? 'estos productos no tenían' : 'este producto no tenía'} concepto de ingreso. ` +

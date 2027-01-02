@@ -6,6 +6,8 @@ export interface LecturasDeConceptosDeLaFactura {
   lineasDeLaVenta(ventaId: string): Promise<LineaPorFacturar[]>;
   /** Los conceptos activos, sin los de sistema. */
   conceptosDeIngreso(): Promise<ConceptoDeIngresoPermitido[]>;
+  /** De esos conceptos, los que están inactivos. */
+  conceptosInactivos(conceptoIds: readonly string[]): Promise<{ id: string; nombre: string }[]>;
   /** El concepto que hoy tiene cada producto, de los que tienen uno. */
   conceptosDeHoy(productoIds: readonly string[]): Promise<Map<string, string>>;
   /** Los conceptos de la última factura que cubrió la venta y se anuló, por tipo. */

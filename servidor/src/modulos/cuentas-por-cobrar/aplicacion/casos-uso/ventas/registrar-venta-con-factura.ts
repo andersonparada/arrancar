@@ -30,6 +30,14 @@ export const PERMISO_TRANSCRIBIR = 'cuentas-por-cobrar.dte.transcribir';
 
 type Registrada = VentaDto | VentaLigadaSinAcceso;
 
+/** Las dos formas de registrar la factura de una venta ya anotada, según los permisos. */
+const ventanasDe = (asignaciones: AsignacionesDelUsuario) => ({
+  suFactura:
+    tienePermiso(asignaciones, 'cuentas-por-cobrar.regularizaciones.crear') &&
+    tienePermiso(asignaciones, 'cuentas-por-cobrar.ventas.ver'),
+  libro: tienePermiso(asignaciones, 'libro-de-ventas.documentos.crear'),
+});
+
 export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
   SolicitudDeVentaConFactura,
   Registrada,
@@ -87,7 +95,7 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
     const previa = await this.ventaPrevia(entrada, hashDelContenido);
     if (previa) return previa;
     await this.dependencias.moduloDeFacturas.exigirActivo(operador);
-    if (factura.ventasAnotadas?.length) return this.ligarConLoAnotado(operador, factura);
+    if (factura.ventasAnotadas?.length) return this.ligarConLoAnotado(entrada, factura);
     await this.liga.preguntar(operador, factura);
     const preparada = await this.preparador.preparar({ entrada, factura });
     await this.exigirInventarios(operador, preparada);
@@ -96,8 +104,11 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
     return { ...(await this.responder(ventaId)), avisos };
   }
 
-  private async ligarConLoAnotado(operador: Operador, factura: SolicitudDeVentaConFactura): Promise<Registrada> {
-    const { visible, ...ligada } = await this.liga.ligar(operador, factura);
+  private async ligarConLoAnotado(
+    { operador, asignaciones }: EntradaDeVenta,
+    factura: SolicitudDeVentaConFactura,
+  ): Promise<Registrada> {
+    const { visible, ...ligada } = await this.liga.ligar(operador, factura, { puede: ventanasDe(asignaciones) });
     if (!visible) return { ...ligada, sinAcceso: true };
     return { ...(await this.responder(ligada.id)), avisos: ligada.avisos };
   }

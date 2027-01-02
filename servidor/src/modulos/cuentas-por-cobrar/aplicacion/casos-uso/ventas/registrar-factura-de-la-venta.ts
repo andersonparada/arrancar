@@ -78,8 +78,10 @@ export class RegistrarFacturaDeLaVenta extends CasoDeUsoConFuncion<
     }
     const porLigar = { ...factura, clienteId: venta.clienteId, total: venta.total, ventasAnotadas: [ventaId] };
     const localidadId = await this.localidadDe(venta.cajaId);
-    const { avisos } = await liga.ligar(operador, { ...porLigar, localidadId }, () =>
-      this.dependencias.conceptos.lineasDe(ventaId, conceptos, `${factura.serie}-${factura.numero}`),
+    const { avisos } = await liga.ligar(
+      operador,
+      { ...porLigar, localidadId },
+      { lineas: () => this.dependencias.conceptos.lineasDe(ventaId, conceptos, `${factura.serie}-${factura.numero}`) },
     );
     return { ...(await consultas.obtener(ventaId)), avisos };
   }
