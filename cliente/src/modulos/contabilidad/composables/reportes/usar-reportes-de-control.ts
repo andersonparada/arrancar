@@ -1,9 +1,9 @@
 import { onMounted, reactive } from 'vue';
 import {
   apiReportes,
-  type HechoSinPartida,
   type PaginaDeReporte,
   type PartidaDeUnOrigen,
+  type ReporteDeHechosSinPartida,
 } from '../../servicios/reportes.api';
 import { errorDeFecha, errorDeRango, esIdentificador, fechaIso, rangoDelMes, sinVacios } from './filtros-de-reporte';
 import { corteDesdeLaDireccion } from './momento-del-cierre';
@@ -11,8 +11,8 @@ import { usarReporte } from './usar-reporte';
 
 const LIMITE = 50;
 
-const unirPaginas = <T>(anterior: PaginaDeReporte<T>, nueva: PaginaDeReporte<T>): PaginaDeReporte<T> => ({
-  total: nueva.total,
+const unirPaginas = <T, P extends PaginaDeReporte<T>>(anterior: P, nueva: P): P => ({
+  ...nueva,
   elementos: [...anterior.elementos, ...nueva.elementos],
 });
 
@@ -64,7 +64,7 @@ export function usarReporteDeHechos(codigo = '') {
   const filtros = reactive({ desde: '', hasta: '', codigo });
   const base = usarReporte(filtros, {
     validar: (f) => errorDeRangoOpcional(f.desde, f.hasta),
-    traer: (f, pagina): Promise<PaginaDeReporte<HechoSinPartida>> =>
+    traer: (f, pagina): Promise<ReporteDeHechosSinPartida> =>
       apiReportes.hechosSinPartida(sinVacios({ ...f, pagina, limite: LIMITE })),
     unir: unirPaginas,
   });

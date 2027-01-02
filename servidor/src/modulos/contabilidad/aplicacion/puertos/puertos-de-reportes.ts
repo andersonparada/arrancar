@@ -115,9 +115,25 @@ export interface FiltroDeHechosSinPartida {
   tamano: number;
 }
 
+/**
+ * Mientras la apertura no está armada, los saldos iniciales de bodega la esperan: no son pendientes. `antesDe` es la
+ * fecha de inicio; nula si la contabilidad todavía no se inició.
+ */
+export interface SaldosPorApartar {
+  antesDe: string | null;
+}
+
+export type ListaDeHechosSinPartida = Pick<HechosSinPartidaDto, 'elementos' | 'total' | 'esperanLaApertura'>;
+
 /** Los hechos con error o pendientes y los eventos contables que no llegaron a hecho. */
 export interface ConsultasDeHechosSinPartida {
-  listar(filtro: FiltroDeHechosSinPartida, nombresDeEventos: readonly string[]): Promise<HechosSinPartidaDto>;
+  listar(
+    filtro: FiltroDeHechosSinPartida,
+    nombresDeEventos: readonly string[],
+    apartar: SaldosPorApartar | null,
+  ): Promise<ListaDeHechosSinPartida>;
+  /** Los saldos iniciales de bodega vigentes con fecha anterior a esa. */
+  saldosDeBodegaAntesDe(fecha: string): Promise<number>;
 }
 
 export interface FiltroDePartidasPorOrigen {

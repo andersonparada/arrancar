@@ -24,7 +24,8 @@ import {
   hallazgoDelCorteDeProveedores,
   hallazgosDeAvisos,
 } from './hallazgos-del-mes.js';
-import { hallazgoDeAperturaSinArmar } from './hallazgo-de-apertura-sin-armar.js';
+import { seArmoSinInventarios } from '../../../dominio/hechos/saldos-de-bodega-en-la-apertura.js';
+import { hallazgoDeAperturaSinArmar, hallazgoDeSaldosFueraDeLaApertura } from './hallazgo-de-apertura-sin-armar.js';
 import { hallazgosDeVentasSinFactura } from './hallazgos-de-ventas-sin-factura.js';
 import { hallazgoDeLineasSinTercero } from './hallazgo-de-lineas-sin-tercero.js';
 import { hallazgoDeResultadosDeApertura } from './hallazgo-de-resultados-de-apertura.js';
@@ -125,7 +126,14 @@ export class ArmadorDeRevision {
 
   private async deLaApertura(clave: ClaveDePeriodo, inicio: InicioContable) {
     const resultados = await this.dependencias.consultas.resultadosDeLaApertura();
-    return [...hallazgoDeAperturaSinArmar(inicio), ...hallazgoDeResultadosDeApertura({ clave, inicio, resultados })];
+    const fuera = seArmoSinInventarios(inicio)
+      ? await this.dependencias.consultas.saldosDeBodegaAntesDe(inicio.fecha)
+      : 0;
+    return [
+      ...hallazgoDeAperturaSinArmar(inicio),
+      ...hallazgoDeSaldosFueraDeLaApertura(fuera),
+      ...hallazgoDeResultadosDeApertura({ clave, inicio, resultados }),
+    ];
   }
 
   private async reprocesar(operador: Operador): Promise<ResultadoDeReproceso> {

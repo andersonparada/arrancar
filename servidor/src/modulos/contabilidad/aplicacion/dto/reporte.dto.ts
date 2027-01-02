@@ -165,6 +165,12 @@ export interface HechoSinPartidaDto {
 export interface HechosSinPartidaDto {
   elementos: HechoSinPartidaDto[];
   total: number;
+  /** Saldos iniciales de bodega que entran al armar la apertura; no cuentan en `total`. */
+  esperanLaApertura: number;
+  /** Si la carga inicial ya se cerró: entonces lo que espera ya debería estar en los libros. */
+  cargaCerrada: boolean;
+  /** Saldos de bodega que se quedaron fuera de la apertura armada sin Inventarios. */
+  saldosFueraDeLaApertura: number;
 }
 
 export interface PartidaDeUnOrigenDto {
