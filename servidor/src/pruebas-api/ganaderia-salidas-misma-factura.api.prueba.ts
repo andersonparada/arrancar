@@ -91,6 +91,6 @@ describe('la misma factura desde Ventas y cobros y desde el Libro de ventas', ()
 
     const rechazada = respuestas.find((respuesta) => respuesta.estado !== 200);
     expect(respuestas.filter((respuesta) => respuesta.estado === 200)).toHaveLength(1);
-    expect(['documento_de_venta_ya_ligado', 'duplicado']).toContain(rechazada?.cuerpo.error.codigo);
+    expect(rechazada?.cuerpo.error.codigo).toBe('documento_de_venta_ya_ligado');
   });
 });

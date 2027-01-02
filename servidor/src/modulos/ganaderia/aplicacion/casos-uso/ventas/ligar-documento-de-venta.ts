@@ -4,14 +4,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { DocumentoDeVentaYaLigado, VentaSinDocumentoLigado } from '../../../dominio/errores-de-salidas.js';
 import { VentaDeGanadoLigada } from '../../../dominio/eventos-de-salidas.js';
-import type { ModuloDeDocumentoDeVenta } from '../../../dominio/tipos-de-salida.js';
+import type { Respaldo } from '../../../dominio/mismo-respaldo.js';
 import type { FichaDeVentaDto, SolicitudDeLigaDeVenta } from '../../dto/venta.dto.js';
 import { ventaExistente, type DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { publicarVenta } from './eventos-de-ventas.js';
 import { fichaDeVenta, fichaDeVentaParaElOperador } from './fichas-de-ventas.js';
-import { respaldosOcupados } from './respaldos-ocupados.js';
-
-type Candidato = { modulo: ModuloDeDocumentoDeVenta; documentoId: string; facturaId: string | null };
+import { ventaQueChoca } from './respaldos-ocupados.js';
 
 interface Liga {
   ventaId: string;
@@ -36,12 +34,11 @@ export class LigarDocumentoDeVenta {
       const venta = await ventaExistente(repositorio, ventaId);
       const documento = await documentosDeVenta.buscar(operador, solicitud);
       if (!documento) throw new RecursoNoEncontrado('El documento de venta');
-      await this.exigirLibre(operador, ventaId, { ...documento, modulo: solicitud.modulo });
+      await this.exigirLibre(operador, ventaId, { modulo: solicitud.modulo, documentoId: documento.documentoId });
       await this.dejarRastroDelReemplazo(operador, ventaId);
       venta.ligar({
         modulo: solicitud.modulo,
         documentoId: documento.documentoId,
-        facturaId: documento.facturaId,
         por: operador.usuarioId,
         en: new Date(),
       });
@@ -62,12 +59,11 @@ export class LigarDocumentoDeVenta {
   }
 
   /**
-   * El mismo respaldo (el documento, su factura o la venta de esa factura) no sirve a dos ventas de ganado; el número
-   * solo se muestra si el operador ve la otra. A dos ligas simultáneas las detienen los únicos de la base.
+   * Un documento no respalda dos ventas de ganado (`mismo-respaldo.ts`); el número de la otra solo se muestra si el
+   * operador la ve. Con el candado exclusivo tomado, nadie más está ligando.
    */
-  private async exigirLibre(operador: Operador, ventaId: string, candidato: Candidato): Promise<void> {
-    const { usados, delCandidato } = await respaldosOcupados(this.dependencias, operador, { ventaId, candidato });
-    const otro = usados.find(({ ids }) => [...ids].some((id) => delCandidato.has(id)));
+  private async exigirLibre(operador: Operador, ventaId: string, candidato: Respaldo): Promise<void> {
+    const otro = await ventaQueChoca(this.dependencias, operador, { ventaId, candidato });
     if (!otro) return;
     const visible = await this.dependencias.repositorio.buscar(Identificador.desde(otro.ventaId));
     const cual = visible ? numeroConAnio(visible.instantanea().numero, visible.instantanea().anioDeNumero, '/') : null;

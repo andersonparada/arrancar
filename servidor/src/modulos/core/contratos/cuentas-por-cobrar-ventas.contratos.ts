@@ -119,8 +119,6 @@ declare module '../eventos/bus-eventos.js' {
 /** Una venta de control o formal, tal como la ve Ganadería al ligarla a una venta de ganado. */
 export interface VentaDeCarteraEncontrada {
   ventaId: string;
-  /** Su factura en el Libro de ventas, si tiene. */
-  facturaId: string | null;
   /** `AAAA-MM-DD`. */
   fecha: string;
   cliente: string;
