@@ -9,6 +9,13 @@ export class ClaveDeIdempotenciaReutilizada extends RecursoDuplicado {
   }
 }
 
+/** El mismo rechazo del Libro de ventas, dicho antes de revisar lo que a la factura ya guardada no le hace falta. */
+export class FacturaYaRegistrada extends RecursoDuplicado {
+  constructor() {
+    super('Ese documento ya está registrado en esta empresa.');
+  }
+}
+
 /** Soporte entra a cualquier empresa pero no vende ni entrega en ella (VCJ-8, punto 32). */
 export class SuperaccesoNoVende extends AccesoDenegado {
   override readonly codigo = 'superacceso_no_vende';

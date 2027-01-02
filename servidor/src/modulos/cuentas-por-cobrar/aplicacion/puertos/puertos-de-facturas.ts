@@ -20,6 +20,8 @@ export interface OrdenesDeFactura {
   /** Qué facturas caben en el régimen de la empresa en esa fecha de emisión. */
   tiposEnLaFecha(operador: Operador, fecha: string): Promise<TiposDeFacturaEnLaFecha>;
   registrar(operador: Operador, factura: FacturaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada>;
+  /** Si el libro ya tiene una factura vigente con esa autorización. */
+  estaRegistrada(operador: Operador, autorizacion: string): Promise<boolean>;
   /** La fecha es con la que quedó anulada en el libro, que puede no ser la pedida. */
   anular(
     operador: Operador,
