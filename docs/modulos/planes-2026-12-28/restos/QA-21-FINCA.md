@@ -187,3 +187,22 @@ La renta en dinero también causa IVA (Ley del IVA, art. 3, numeral 4), así que
 ## VISTA-96-B: remates (2027-01-01)
 
 Hecho lo de arriba. Texto **decidido por el coordinador**, solo en la ficha: «Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.» La ventana de anular y el error del servidor siguen con el texto anterior, que ahí no se presta a confusión. Estado y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-B).
+
+## VISTA-96-B: lo que queda
+
+- servidor/src/pruebas-api/ganaderia-salidas-para-ligar.api.prueba.ts: la prueba que apaga el Libro de ventas borra la fila de core.cuenta_modulos y la repone sin try/finally. Si la consulta de la lista falla, el módulo queda apagado para las pruebas que se agreguen después en ese archivo. Hoy es la última, así que no afecta a ninguna.
+- servidor/src/modulos/ganaderia/aplicacion/casos-uso/ventas/documento-ligado.ts: los documentos se buscan solo por su id, sin comprobar qué módulo contestó. Con UUID no hay choque real y cada módulo recibe únicamente sus ids, pero el permiso de montos se decide por el módulo de la venta. Bastaría usar módulo e id como clave.
+- cliente/src/modulos/libro-de-compras/composables/sat-2237/meses-del-saldo.ts: si el mes ya terminó se calcula con el reloj del equipo; con la fecha mal puesta, el enlace «para escribirlo» sale o falta cuando no debe. El servidor igual rechaza declarar un mes sin terminar (PeriodoSinTerminar). Ya está anotado como pendiente.
+- docs/modulos/planes-2026-12-28/restos/QA-21-FINCA.md: «Hecho lo de arriba» no es del todo cierto. Entre lo de arriba están ver los cambios en el navegador, que lista-primer-cliente-finca.md dice que no se hizo, y la suite completa del coordinador. Además, en lista-primer-cliente-finca.md la viñeta pendiente de VISTA-96 sobre pedir los documentos por separado sigue escrita como vigente, y solo se aclara más abajo.
+- Revisión hecha solo leyendo el código: no se corrieron pruebas ni se vio en el navegador.
+- Coordinador: correr la suite completa al integrar y borrar las bases con prefijo t_v96b.
+- El enlace «para escribirlo» decide si el mes ya terminó con la fecha del equipo, no con la del servidor.
+- Los cambios no se vieron en un navegador (390 px, claro y oscuro): saldos del SAT, ficha y tarjetas de ventas de ganado, ficha de compra pagada.
+- No vi cada pantalla en las cuatro combinaciones (390 y computadora, claro y oscuro).
+- La nota de mes cerrado en la ficha de una venta de Ventas y cobros: la finca no tiene Contabilidad. Solo vi la de la factura del Libro de ventas.
+- «1 mes» en la ficha de la hembra: con los datos usados salió «1 día» y «31 días».
+- La ficha de la venta de ganado y las tarjetas con alguien sin permiso de ver montos, con el Libro de ventas apagado o con una venta de Ventas y cobros ligada.
+- «Ver todas las fechas» en Transferencias, pagos en tanda desde DTE de la SAT, nota de crédito sobre factura pagada y devolución en efectivo.
+- Anular una compra pagada y sus tres respuestas sobre el dinero.
+- Impresión y exportación a Excel.
+- No escribí pruebas automáticas ni corrí las existentes: el encargo pedía no cambiar código ni hacer commits.
