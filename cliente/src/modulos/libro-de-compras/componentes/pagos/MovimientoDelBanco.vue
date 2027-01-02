@@ -73,6 +73,13 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', alVolver)
       :error="error"
       @buscar="opciones.buscar"
     />
+    <p
+      v-if="elegido?.aviso && movimientoId"
+      role="status"
+      class="rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
+    >
+      {{ elegido.aviso }}
+    </p>
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       {{ textos.movimientoVacio }} <template v-if="admiteNoSe">{{ textos.movimientoONoSe }}</template>
     </p>

@@ -136,6 +136,40 @@ describe('dos pagos que entran a la vez', () => {
 
 const OPCIONES = '/api/libro-de-compras/opciones-de-pago';
 
+async function emitirCheque(cuentaId: string, beneficiario: string, monto = '50.00'): Promise<string> {
+  const { propietario } = e.cuenta;
+  const siguiente = await propietario.get(`/api/bancos/cuentas-bancarias/${cuentaId}/siguiente-cheque`);
+  const emitido = await propietario.post(`/api/bancos/cheques/${siguiente.cuerpo.id}/emitir`, {
+    ...{ fecha: '2026-12-15', monto, beneficiario, conceptoId },
+    ...{ noNegociable: true, referencia: null, observaciones: null },
+  });
+  expect(emitido.estado, JSON.stringify(emitido.cuerpo)).toBe(200);
+  return emitido.cuerpo.id as string;
+}
+
+describe('el cheque a nombre de otro', () => {
+  it('lleva su aviso; el del proveedor escrito distinto, no, y sin decir el proveedor tampoco', async () => {
+    const conCheques = await crearCuentaBancaria(e.cuenta.propietario, 'De cheques', '5000.00');
+    await e.cuenta.propietario.post(`/api/bancos/cuentas-bancarias/${conCheques}/chequeras`, {
+      ...{ serie: null, desde: 1, hasta: 20 },
+    });
+    const propio = await emitirCheque(conCheques, 'VETERINARIA  EL QUIRÓA');
+    const ajeno = await emitirCheque(conCheques, 'Servicios Quebrada B', '1120.00');
+    const ofrecidos = async (consulta: string) =>
+      (await e.cuenta.propietario.get(`${OPCIONES}${consulta}`)).cuerpo.movimientos as { id: string; aviso?: string }[];
+    const avisoDe = (lista: { id: string; aviso?: string }[], id: string) => lista.find((m) => m.id === id)!.aviso;
+
+    const delProveedor = await ofrecidos(`?proveedorId=${e.proveedorId}`);
+
+    expect(avisoDe(delProveedor, propio)).toBeUndefined();
+    expect(avisoDe(delProveedor, ajeno)).toBe(
+      'El cheque está a nombre de Servicios Quebrada B, no de Veterinaria El Quiroa. Revise que sea el correcto; si lo es, puede guardar.',
+    );
+    expect(avisoDe(await ofrecidos(''), ajeno)).toBeUndefined();
+    expect((await pagarCon(ajeno)).estado).toBe(201);
+  });
+});
+
 describe('los movimientos que se ofrecen', () => {
   it('sin el permiso de ver Bancos no salen, y se dice', async () => {
     await debito('75.00');

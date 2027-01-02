@@ -11,9 +11,16 @@ import OpcionesDeRadio from '../pagos/OpcionesDeRadio.vue';
 /** «¿Ya se pagó?» en «Completar»: una vez para las marcadas; cada fila se puede cambiar después. */
 const props = defineProps<{ filas: DteRecibido[]; cantidad: number; errores: Record<string, string> }>();
 const pago = defineModel<EdicionDePago>({ required: true });
+/** Con varias filas el movimiento se escoge después, factura por factura. */
+function proveedorDeLaUnica(): string | null {
+  const [unica, ...otras] = props.filas;
+  if (!unica || otras.length) return null;
+  return unica.borrador.proveedorId ?? unica.propuesta?.proveedorId ?? null;
+}
 const opciones = usarOpcionesDePago(true, {
   sentido: 'pago',
   fecha: () => fechaDelGuardadoDeLaTanda(pago.value.fecha, props.filas),
+  proveedorId: () => proveedorDeLaUnica(),
 });
 const respuestas = [
   { valor: 'pagada' as const, texto: textos.yaSePago },

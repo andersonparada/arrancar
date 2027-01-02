@@ -119,6 +119,8 @@ export interface MovimientoDisponibleDto {
   monto: string;
   /** Lo que todavía no paga otra factura. */
   disponible: string;
+  /** Al elegirlo para una compra: el cheque no está a nombre de su proveedor. */
+  aviso?: string;
 }
 
 export interface ListaDeMovimientosDisponibles {
@@ -131,6 +133,8 @@ export interface BusquedaDeDisponibles {
   buscar?: string | undefined;
   /** Si la cuenta usa Cuentas por pagar: «Pago a proveedores» no se ofrece. */
   conCuentasPorPagar: boolean;
+  /** El proveedor de la compra que se paga: sus cheques a otro nombre llevan aviso. */
+  proveedorId?: string | undefined;
 }
 
 export interface MovimientosDisponibles {

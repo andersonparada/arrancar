@@ -30,6 +30,12 @@ export function usarFichaDeDocumento(idDelDocumento: () => string) {
   );
   watch(idDelDocumento, cargar);
   const reemplazar = (ficha: FichaDeDocumento) => (datos.value = ficha);
+  /** La vuelve a pedir sin quitarla de la vista; si falla, se queda la que había. */
+  async function refrescar(): Promise<void> {
+    const id = idDelDocumento();
+    const nueva = await apiDocumentos.obtener(id).catch(() => null);
+    if (nueva && idDelDocumento() === id) reemplazar(nueva);
+  }
 
-  return { ficha: computed(() => datos.value), cargando, conceptos: usarNombresDeConceptos(), reemplazar };
+  return { ficha: computed(() => datos.value), cargando, conceptos: usarNombresDeConceptos(), reemplazar, refrescar };
 }

@@ -45,6 +45,8 @@ export const esquemaOpcionesDePago = z.object({
   buscar: z.string().trim().max(100).optional(),
   /** El día del pago, para saber si la empresa ya llevaba dinero guardado; hoy si falta. */
   fecha: z.iso.date().optional(),
+  /** El proveedor de la compra, para avisar del cheque a nombre de otro. */
+  proveedorId: z.uuid().optional(),
 });
 
 export const esquemaParamsDePago = z.object({ pagoId: z.uuid() });

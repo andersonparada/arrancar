@@ -47,6 +47,8 @@ describe('el documento ligado en la lista y la ficha', () => {
     const valor = (etiqueta: string) => detalles.find((detalle) => detalle.etiqueta === etiqueta)?.valor;
     expect(valor('Documento de la venta')).toContain('Factura A-1001, 01/01/2027, Juan Morales');
     expect(valor('Documento de la venta')).toContain('600.00');
+    // A todo el ancho: en la tarjeta no se recorta.
+    expect(detalles.find((detalle) => detalle.etiqueta === 'Documento de la venta')?.largo).toBe(true);
     expect(valor('Revise')).toContain('otra persona');
     expect(valor('Revise')).toContain('total');
     const enLaFicha = detallesDeVenta(ligada, peso, null).map((detalle) => detalle.etiqueta);

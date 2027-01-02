@@ -38,8 +38,8 @@ const props = defineProps<{ documentoId: string }>();
 const router = useRouter();
 // Si se llegó desde el registro, trae los avisos del servidor (se entregan una sola vez).
 const avisosDelRegistro = ref(tomarAvisosDelRegistro(props.documentoId));
-const { ficha, cargando, conceptos, reemplazar } = usarFichaDeDocumento(() => props.documentoId);
-const pago = usarPagosDeLaFicha(() => ficha.value);
+const { ficha, cargando, conceptos, reemplazar, refrescar } = usarFichaDeDocumento(() => props.documentoId);
+const pago = usarPagosDeLaFicha(() => ficha.value, refrescar);
 const baja = usarBajaDeDocumento(
   ficha,
   { anular: reemplazar, eliminar: () => router.replace({ name: 'libro-de-compras.documentos' }) },
