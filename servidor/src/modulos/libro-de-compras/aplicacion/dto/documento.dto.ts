@@ -107,6 +107,12 @@ export interface DocumentoConAvisosDto {
   avisos: string[];
 }
 
+/** Lo que responde registrar. */
+export interface DocumentoRegistradoDto extends DocumentoConAvisosDto {
+  /** Los mismos avisos sin el del conteo: quien muestra el pago del documento ya lo dice junto a él. */
+  avisosSinElDelConteo: string[];
+}
+
 /** Un destino al que se puede mandar un documento, con su módulo activo en la cuenta. */
 export interface DestinoDto {
   clave: DestinoDeDocumento;

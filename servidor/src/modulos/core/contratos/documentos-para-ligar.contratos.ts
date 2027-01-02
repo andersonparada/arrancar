@@ -1,5 +1,5 @@
 /**
- * Órdenes con que Ganadería pide la lista de documentos para ligar una venta del hato con su factura o su venta (ver
+ * Lo que Ganadería pregunta y ordena para ligar una venta del hato con su factura o su venta (ver
  * `mediador.contratos.ts`). Las atienden Libro de ventas y Ventas y cobros; solo leen.
  */
 import type { DocumentoDeVentaEncontrado } from './libro-de-ventas.contratos.js';
@@ -25,8 +25,12 @@ export interface DocumentoDeVentaParaLigar extends DocumentoDeVentaEncontrado {
   delCliente: boolean;
 }
 
-/** El documento ya ligado a una venta de ganado, para decir en su ficha cuál es. */
+/** Los módulos que tienen documentos de venta. */
+export type ModuloConDocumentosDeVenta = 'libro-de-ventas' | 'cuentas-por-cobrar';
+
+/** El documento ya ligado a una venta de ganado, para decir en su lista y su ficha cuál es. */
 export interface DocumentoLigadoDescrito {
+  documentoId: string;
   numero: string;
   fechaEmision: string;
   cliente: string;
@@ -36,17 +40,17 @@ export interface DocumentoLigadoDescrito {
 }
 
 declare module './mediador.contratos.js' {
+  interface PreguntasEntreModulos {
+    /**
+     * Los documentos ya ligados a ventas de ganado, todos juntos: cada módulo contesta por sus ids y omite los que ya no
+     * están (o son de una caja que no se ve). Con el módulo apagado no se le pregunta.
+     */
+    'ganaderia.documentos_ligados': {
+      datos: { ids: Partial<Record<ModuloConDocumentosDeVenta, string[]>> };
+      respuesta: DocumentoLigadoDescrito[] | null;
+    };
+  }
   interface OrdenesEntreModulos {
-    /** La factura del Libro de ventas ligada a una venta de ganado; `null` si ya no está. */
-    'libro-de-ventas.describir_factura_ligada': {
-      datos: { documentoId: string };
-      respuesta: DocumentoLigadoDescrito | null;
-    };
-    /** La venta de Ventas y cobros ligada a una venta de ganado; `null` si no está o es de una caja que no se ve. */
-    'cuentas-por-cobrar.describir_venta_ligada': {
-      datos: { documentoId: string };
-      respuesta: DocumentoLigadoDescrito | null;
-    };
     /**
      * Las facturas de venta vigentes con autorización FEL que se pueden ofrecer para ligar: primero las del cliente y
      * después las recientes, de la más nueva a la más vieja.

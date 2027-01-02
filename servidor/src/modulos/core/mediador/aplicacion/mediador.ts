@@ -177,10 +177,11 @@ export class Mediador {
     pregunta: Nombre,
     datos: PreguntasEntreModulos[Nombre]['datos'],
   ): Promise<RespuestaDeModulo<NonNullable<PreguntasEntreModulos[Nombre]['respuesta']>>[]> {
-    const activos: PreguntaRegistrada[] = [];
-    for (const registrado of this.preguntas.get(pregunta) ?? []) {
-      if (await this.moduloActivo(operador, registrado.modulo)) activos.push(registrado);
-    }
+    const registrados = this.preguntas.get(pregunta) ?? [];
+    if (registrados.length === 0) return [];
+    // Los módulos de la cuenta se leen una sola vez para toda la pregunta.
+    const deLaCuenta = await this.dependencias.modulosActivos.activosPara(operador.cuentaId);
+    const activos = registrados.filter(({ modulo }) => deLaCuenta.has(modulo));
     return this.juntarRespuestas(activos, { operador, datos });
   }
 

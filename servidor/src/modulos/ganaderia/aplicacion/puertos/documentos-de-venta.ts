@@ -24,12 +24,13 @@ export interface DocumentoDeVentaHallado {
  */
 export interface DocumentosDeVenta {
   buscar(operador: Operador, solicitud: SolicitudDeLigaDeVenta): Promise<DocumentoDeVentaHallado | null>;
-  /** El documento ya ligado; `null` si no se encuentra, no se ve o su módulo está apagado. */
+  /**
+   * Los documentos ya ligados, pedidos juntos. No vienen los que no se encuentran, no se ven o son de un módulo apagado.
+   */
   describir(
     operador: Operador,
-    modulo: ModuloDeDocumentoDeVenta,
-    documentoId: string,
-  ): Promise<DocumentoLigadoDescrito | null>;
+    ids: Partial<Record<ModuloDeDocumentoDeVenta, string[]>>,
+  ): Promise<DocumentoLigadoDescrito[]>;
   /** Los documentos del módulo que se ofrecen para ligar. */
   paraLigar(
     operador: Operador,

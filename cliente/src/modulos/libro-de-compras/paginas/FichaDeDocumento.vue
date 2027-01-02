@@ -26,7 +26,7 @@ import {
   tituloDeDocumento,
   tonoDeEstado,
 } from '../composables/documentos/detalles-de-documento';
-import { sinLoQueDiceElPago, tomarAvisosDelRegistro } from '../composables/documentos/avisos-del-registro';
+import { avisosQueFaltanPorDecir, tomarAvisosDelRegistro } from '../composables/documentos/avisos-del-registro';
 import { explicacionesDeAcciones, resumenDeAnulacion } from '../composables/documentos/reglas-de-baja-de-documento';
 import { usarBajaDeDocumento } from '../composables/documentos/usar-baja-de-documento';
 import { usarFichaDeDocumento } from '../composables/documentos/usar-ficha-de-documento';
@@ -75,8 +75,8 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-co
     </EncabezadoPagina>
 
     <AvisosDelRegistro
-      :avisos="sinLoQueDiceElPago(avisosDelRegistro, pago.pagos.value)"
-      @cerrar="avisosDelRegistro = []"
+      :avisos="avisosQueFaltanPorDecir(avisosDelRegistro, pago.pagos.value)"
+      @cerrar="avisosDelRegistro = { avisos: [], avisosSinElDelConteo: [] }"
     />
     <EnlaceAPartida :key="ficha.estado" origen="libro-de-compras.documentos" :documento-id="documentoId" />
     <AvisoDePeriodoBloqueado v-if="baja.errores.value.periodo" :mensaje="baja.errores.value.periodo" />

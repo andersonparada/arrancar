@@ -9536,3 +9536,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de mes cerrado dice «va en», no «está en»; los dos saldos al declarar van agrupados; «1 día»; y la ficha de una compra
   pagada no repite el aviso del conteo ni dice «No queda nada pendiente» si falta aclarar. Decisiones y pendientes en
   `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96).
+- **2027-01-01 · VISTA-96-B (remates de VISTA-96).** La lista de ventas de ganado pide los documentos ligados juntos y lee
+  módulos y permisos una vez, sin cambiar quién ve qué; los enlaces de los saldos del SAT ya no contradicen el aviso; la
+  ficha de la venta no repite la factura; el aviso del conteo no se quita comparando textos; y bajo una compra que tuvo
+  pago la ficha dice que no se puede eliminar y que, si hay que quitarla, se anula (decidido por el coordinador). Sin
+  migraciones ni permisos nuevos. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.

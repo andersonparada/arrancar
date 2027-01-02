@@ -49,7 +49,10 @@ describe('el documento ligado en la lista y la ficha', () => {
     expect(valor('Documento de la venta')).toContain('600.00');
     expect(valor('Revise')).toContain('otra persona');
     expect(valor('Revise')).toContain('total');
-    expect(detallesDeVenta(ligada, peso, null).map((detalle) => detalle.etiqueta)).not.toContain('Revise');
+    const enLaFicha = detallesDeVenta(ligada, peso, null).map((detalle) => detalle.etiqueta);
+    expect(enLaFicha).not.toContain('Revise');
+    // La ficha ya tiene su sección del documento: no se repite en los datos.
+    expect(enLaFicha).not.toContain('Documento de la venta');
   });
 });
 

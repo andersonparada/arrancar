@@ -82,14 +82,16 @@ async function facturasParaLigar(filtro: FiltroDeDocumentosParaLigar) {
   }));
 }
 
-async function describirFactura({ documentoId }: { documentoId: string }) {
-  const [fila] = await transaccionEnCurso()
+async function describirFacturas(ids: string[]) {
+  if (ids.length === 0) return null;
+  const filas = await transaccionEnCurso()
     .select(COLUMNAS_PARA_LIGAR)
     .from(documentos)
-    .where(eq(documentos.id, documentoId));
-  if (!fila) return null;
-  const { numero, fechaEmision, cliente, clienteId, total, moneda } = fila;
-  return { numero, fechaEmision, cliente, clienteId, totalCentavos: aCentavos(total), moneda };
+    .where(inArray(documentos.id, ids));
+  return filas.map(({ documentoId, numero, fechaEmision, cliente, clienteId, total, moneda }) => ({
+    ...{ documentoId, numero, fechaEmision, cliente, clienteId, moneda },
+    totalCentavos: aCentavos(total),
+  }));
 }
 
 /**
@@ -111,6 +113,8 @@ export function atenderOrdenesDeGanaderia(): FastifyPluginAsync {
     };
   });
   mediador.atender('libro-de-ventas', 'libro-de-ventas.listar_facturas_para_ligar', facturasParaLigar);
-  mediador.atender('libro-de-ventas', 'libro-de-ventas.describir_factura_ligada', describirFactura);
+  mediador.responder('libro-de-ventas', 'ganaderia.documentos_ligados', ({ ids }) =>
+    describirFacturas(ids['libro-de-ventas'] ?? []),
+  );
   return async () => {};
 }

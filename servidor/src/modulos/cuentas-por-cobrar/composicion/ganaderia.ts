@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -99,15 +99,17 @@ function consultaParaLigar(filtro: FiltroDeDocumentosParaLigar) {
     .limit(limite);
 }
 
-async function describirVenta({ documentoId }: { documentoId: string }) {
-  const [fila] = await transaccionEnCurso()
+async function describirVentas(ids: string[]) {
+  if (ids.length === 0) return null;
+  const filas = await transaccionEnCurso()
     .select(COLUMNAS_PARA_LIGAR)
     .from(ventas)
     .leftJoin(certificacionesFel, eq(certificacionesFel.id, ventas.certificacionId))
-    .where(eq(ventas.id, documentoId));
-  if (!fila) return null;
-  const { numero, fechaEmision, cliente, clienteId, total, moneda } = fila;
-  return { numero, fechaEmision, cliente, clienteId, totalCentavos: aCentavos(total), moneda };
+    .where(inArray(ventas.id, ids));
+  return filas.map(({ documentoId, numero, fechaEmision, cliente, clienteId, total, moneda }) => ({
+    ...{ documentoId, numero, fechaEmision, cliente, clienteId, moneda },
+    totalCentavos: aCentavos(total),
+  }));
 }
 
 async function ventasParaLigar(filtro: FiltroDeDocumentosParaLigar) {
@@ -128,6 +130,8 @@ async function ventasParaLigar(filtro: FiltroDeDocumentosParaLigar) {
 export function atenderOrdenesDeGanaderia(): FastifyPluginAsync {
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.obtener_venta', buscarVenta);
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.listar_ventas_para_ligar', ventasParaLigar);
-  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.describir_venta_ligada', describirVenta);
+  mediador.responder('cuentas-por-cobrar', 'ganaderia.documentos_ligados', ({ ids }) =>
+    describirVentas(ids['cuentas-por-cobrar'] ?? []),
+  );
   return async () => {};
 }

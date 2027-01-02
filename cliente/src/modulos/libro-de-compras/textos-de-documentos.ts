@@ -139,5 +139,9 @@ export function textoDeCausa(causa: CausaDeAnulacion, tipo: TipoDeDocumento): st
 export const AYUDA_DE_ANULAR =
   'Esto anula únicamente el registro en Arrancar, no la factura en la SAT. Allá solo puede anularla su emisor, por lo general hasta el vencimiento de la declaración del IVA del mes de la factura; después, solo si la SAT le aprueba una anulación extemporánea. Si hubo una devolución o un descuento, lo que corresponde es una nota de crédito.';
 
+/** En la ficha, bajo una compra vigente: no debe leerse como que ya se anuló. */
+export const NO_SE_ELIMINA_PORQUE_TUVO_PAGO =
+  'Esta compra ya tuvo un pago: no se puede eliminar. Si hay que quitarla, se anula y queda en el historial.';
+
 export const YA_TUVO_UN_PAGO =
   'Esta compra ya tuvo un pago: se anula y queda en el historial. Después puede registrarla otra vez con el mismo número.';
