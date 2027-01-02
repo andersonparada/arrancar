@@ -256,3 +256,19 @@ Hecho lo de arriba. Texto **decidido por el coordinador**, solo en la ficha: «E
 - **Baja.** Si los conceptos de un tipo existen pero están inactivos, «Registrar su factura» dice «No hay conceptos de ingreso para servicios. Cree uno», sin decir que se pueden reactivar. El dueño puede terminar intentando crear uno repetido. _Pasos:_ 1. Inactivar los tres conceptos de servicio. 2. Abrir «Registrar su factura» en una venta de un servicio sin concepto (capturas ninguno-dueno-pc.png y ninguno-md.png).
 
 **Corregidos los seis en VISTA-96-E (2027-01-01).** Sin ver todavía en el navegador. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+
+## VISTA-96-E: lo que queda
+
+- Carrera de tres transacciones, casi imposible en la práctica: si la liga de la venta V (todavía sin factura) está abierta mientras otra persona registra la factura de V y una tercera liga esa factura a otra venta de ganado, las tres pueden guardar. La primera deja `factura_del_documento_id` nulo y el único parcial no la detiene. Con dos personas a la vez y la factura ya registrada sí protege el índice. El diseño dice sin matiz que los únicos detienen dos ligas simultáneas; bastaría anotarlo o tomar un candado por empresa al ligar (servidor/src/modulos/ganaderia/aplicacion/casos-uso/ventas/ligar-documento-de-venta.ts).
+- Rendimiento: `cuentas_por_cobrar.facturas_de_ventas` arma todos los pares venta-factura de la empresa y los une con el Libro antes de filtrar por los ids pedidos (el CTE `vigentes` se usa dos veces y se materializa). Se llama al ligar, al ofrecer, y en cada lista o ficha de ventas de ganado con documentos de Ventas y cobros. En una finca no se nota; con cientos de miles de ventas convendría partir de `p_ventas` y `p_facturas` (migración 0099_vista96e_facturas_de_ventas.sql).
+- `describirVentas` y `buscarVenta` toman la última factura que devuelve la función, sin orden, si una venta tuviera dos vigentes. Las reglas actuales lo evitan y el choque se calcula con todos los pares, así que solo afectaría el número mostrado o el id guardado (servidor/src/modulos/cuentas-por-cobrar/composicion/ganaderia.ts).
+- Cuando choca con una liga simultánea, la persona puede recibir el error genérico `duplicado` en vez de «El documento ya respalda…»; la prueba acepta los dos códigos. Es el comportamiento anterior.
+- La prueba de la liga simultánea no demuestra por sí sola el índice: si las dos solicitudes se atienden una tras otra, pasa por la revisión previa. No hay una prueba simultánea con dos ventas distintas cubiertas por la misma factura.
+- No hay prueba por API de la factura que nace de la certificación de la venta (solo «Registrar su factura» y la factura del día), aunque la función cubre esa rama.
+- El `_journal.json` de Ventas y cobros quedó sin salto de línea final; solo ensucia el diff.
+- Lo del cliente (enlace «Abrir la venta en otra pestaña», tarjeta con la factura, lista del cheque) no se ha visto en el navegador; ya está anotado como pendiente. Revisión hecha leyendo el código, sin correr pruebas.
+- Coordinador: correr la suite completa al integrar y borrar las bases con prefijo t_v96e.
+- Nada se vio en el navegador: la tarjeta de ganado con la factura, la lista al corregir un pago, el botón y el enlace «Abrir la venta» en «Venta con factura», a 390 px y en claro y oscuro.
+- Revisar si el dueño quiere que una factura del día que cubre varias ventas pueda respaldar más de una venta de ganado; hoy sirve a una sola.
+- En «Venta con factura» con un producto sin concepto, si se contesta «es otra venta», el servidor rechaza y pide asignar el concepto.
+- La tarjeta de ganado dice una sola factura por venta.
