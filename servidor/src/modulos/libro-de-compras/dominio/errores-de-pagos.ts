@@ -18,6 +18,20 @@ export class ComprasSinPagar extends ReglaDeNegocioInfringida {
   }
 }
 
+export class NotasDePagoSinLigar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'notas_de_pago_sin_ligar';
+  constructor(notas: number) {
+    const [que, liguelas] =
+      notas === 1
+        ? ['1 nota de débito «Pago a proveedores» que no paga ninguna compra', 'Líguela a su compra o cámbiele']
+        : [
+            `${notas} notas de débito «Pago a proveedores» que no pagan ninguna compra`,
+            'Líguelas a su compra o cámbieles',
+          ];
+    super(`Hay ${que}. ${liguelas} el concepto a “Anticipo a proveedores”.`);
+  }
+}
+
 export class FaltaContestarSiSePago extends DatoInvalido {
   readonly codigo = 'falta_contestar_si_se_pago';
   constructor() {

@@ -6,7 +6,10 @@ import {
   transaccionEnCurso,
 } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { mediador } from '../../core/mediador/contexto.js';
-import { ComprasSinPagar, CuentasPorPagarConPendientes } from '../dominio/errores-de-pagos.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { ComprasSinPagar, CuentasPorPagarConPendientes, NotasDePagoSinLigar } from '../dominio/errores-de-pagos.js';
+import { conPagoEnCuentasPorPagar } from './pagos-en-cuentas-por-pagar.js';
+import { notasDePagoSinLigarEnElLibro } from './persistencia/notas-de-pago-sin-ligar.sql.js';
 import { comprasConSaldo } from './persistencia/compras-con-saldo.sql.js';
 
 /** Encender: Cuentas por pagar (aunque su módulo esté apagado) no puede tener nada abierto en la empresa. */
@@ -29,8 +32,24 @@ async function exigirSinComprasPorPagar(): Promise<void> {
   if (facturas > 0) throw new ComprasSinPagar(facturas);
 }
 
+/**
+ * Apagar: una nota «Pago a proveedores» que no paga nada quedaría marcada para Cuentas por pagar sin que nadie diga qué
+ * factura pagó. Sin Bancos no se revisa: no hay dónde ligarla ni reclasificarla.
+ */
+async function exigirSinNotasSinLigar(): Promise<void> {
+  const operador = { ...contextoEnCurso(), esSuperacceso: true };
+  const activos = await new ModulosActivosDeLaCuentaEnRegistro().activosPara(operador.cuentaId);
+  if (!activos.has('bancos')) return;
+  const ids = await notasDePagoSinLigarEnElLibro();
+  const enCuentasPorPagar = await conPagoEnCuentasPorPagar(operador, ids);
+  const sinLigar = ids.filter((id) => !enCuentasPorPagar.has(id)).length;
+  if (sinLigar > 0) throw new NotasDePagoSinLigar(sinLigar);
+}
+
 /** Lo que impide encender o apagar «Compras ya pagadas»; corre en la transacción del cambio. */
 export async function alCambiarLasComprasPagadas({ valorAnterior, valorNuevo }: CambioDeVariable): Promise<void> {
   if (valorAnterior === valorNuevo) return;
-  await (valorNuevo === true ? exigirSinPendientesEnCuentasPorPagar() : exigirSinComprasPorPagar());
+  if (valorNuevo === true) return exigirSinPendientesEnCuentasPorPagar();
+  await exigirSinComprasPorPagar();
+  await exigirSinNotasSinLigar();
 }

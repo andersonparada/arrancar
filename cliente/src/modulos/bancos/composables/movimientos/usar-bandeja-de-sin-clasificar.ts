@@ -11,7 +11,7 @@ import {
   liberarReservados,
   opcionesParaClasificar,
 } from '../conceptos/opciones-de-concepto';
-import { pagaComprasSinCuentasPorPagar } from '../conceptos/compras-pagadas-sin-cuentas-por-pagar';
+import { pagaComprasEnElLibro, proveedoresEnCuentasPorPagar } from '../conceptos/compras-pagadas-en-el-libro';
 import { usarCatalogoDeConceptos } from '../conceptos/usar-catalogo-de-conceptos';
 import { cantidadConSugerido, conSugerido, type SugerenciasPorMovimiento } from '../sugerencias/lote-de-sugerencias';
 import { filtroDeLaConsulta, type FiltrosDeMovimientos } from './filtros-de-movimientos';
@@ -57,9 +57,9 @@ function usarSeleccion(filas: Ref<FilaDelReporte[]>) {
   const resumen = computed(() => resumenDeSeleccion(filas.value, seleccion.value));
   const opciones = computed(() =>
     opcionesParaClasificar(
-      liberarReservados(conceptos.value, sesion.moduloActivo, pagaComprasSinCuentasPorPagar(sesion)),
+      liberarReservados(conceptos.value, sesion.moduloActivo, pagaComprasEnElLibro(sesion)),
       tiposDeSeleccion(filas.value, seleccion.value),
-      sesion.moduloActivo('cuentas-por-pagar'),
+      proveedoresEnCuentasPorPagar(sesion),
     ),
   );
   const nombreElegido = computed(() => opciones.value.find((o) => o.valor === conceptoElegido.value)?.texto ?? '');

@@ -9,7 +9,7 @@ import { ComprasAnotadasEnElLibro, FacturaYaEnElLibro } from '../dominio/errores
 
 const COMPRAS_PAGADAS = 'libro-de-compras.compras_pagadas.activas';
 
-const anotaEnElLibro = ({ cuentaId, empresaId }: Operador): Promise<boolean> =>
+export const anotaEnElLibro = ({ cuentaId, empresaId }: Pick<Operador, 'cuentaId' | 'empresaId'>): Promise<boolean> =>
   configuracion.lector.obtener<boolean>(COMPRAS_PAGADAS, { cuentaId, empresaId });
 
 /**
