@@ -18,6 +18,7 @@ import {
   ConfiguracionDeVentasEnConfiguracion,
   DocumentosDeVentaEnMediador,
 } from '../infraestructura/documentos-de-venta-en-mediador.js';
+import { CandadoDeRespaldosDrizzle } from '../infraestructura/persistencia/candado-de-respaldos.drizzle.js';
 import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RepositorioVentasDrizzle } from '../infraestructura/persistencia/repositorios-de-salidas.drizzle.js';
@@ -42,6 +43,7 @@ const dependenciasDeVentas = (): DependenciasDeVentas => {
     publicadorDeEventos: bajas.publicadorDeEventos,
     cierre: bajas.cierre,
     repositorio: new RepositorioVentasDrizzle(),
+    candado: new CandadoDeRespaldosDrizzle(),
     consultas: bajas.ventas,
     bajas: bajas.consultas,
     repositorioDeBajas: bajas.repositorio,

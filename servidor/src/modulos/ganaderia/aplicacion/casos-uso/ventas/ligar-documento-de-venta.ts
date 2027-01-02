@@ -30,8 +30,9 @@ export class LigarDocumentoDeVenta {
    * @throws ModuloNoDisponible si el módulo del documento no está activo.
    */
   ejecutar(operador: Operador, { ventaId, solicitud }: Liga): Promise<FichaDeVentaDto> {
-    const { unidadDeTrabajo, repositorio, documentosDeVenta } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, documentosDeVenta, candado } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await candado.tomarExclusivo();
       const venta = await ventaExistente(repositorio, ventaId);
       const documento = await documentosDeVenta.buscar(operador, solicitud);
       if (!documento) throw new RecursoNoEncontrado('El documento de venta');
@@ -86,8 +87,9 @@ export class DesligarDocumentoDeVenta {
    * @throws VentaSinDocumentoLigado si la venta no tiene documento.
    */
   ejecutar(operador: Operador, ventaId: string): Promise<FichaDeVentaDto> {
-    const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, auditoria, candado } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await candado.tomarExclusivo();
       const venta = await ventaExistente(repositorio, ventaId);
       if (venta.instantanea().documentoDeVentaId === null)
         throw new VentaSinDocumentoLigado('La venta no tiene documento ligado.');
