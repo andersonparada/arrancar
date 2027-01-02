@@ -7,6 +7,7 @@ import {
   dondeAnotar,
   opcionesDeForma,
   opcionesDeMovimiento,
+  recordarElegido,
   textoDelMovimiento,
   type ContextoDeLasFormas,
 } from './opciones-del-pago';
@@ -117,5 +118,33 @@ describe('el aviso del cheque elegido', () => {
     expect(aviso).toContain('está a nombre de Juan Pérez');
     expect(aviso).not.toContain('Agro Uno');
     expect(avisoDelElegido({ ...recordado, movimiento: { ...movimiento, tipo: 'debito' } }, 'dos')).toBeUndefined();
+  });
+});
+
+describe('el movimiento que se recuerda', () => {
+  const yaTiene = movimiento('a');
+  const sinLlegar = { movimientos: [], yaTiene };
+
+  it('al corregir no dice que cambió el proveedor cuando llega la lista sin el cheque del pago', () => {
+    const antes = recordarElegido('a', sinLlegar, null);
+    const despues = recordarElegido('a', { ...sinLlegar, proveedorDeLaLista: 'uno' }, antes);
+
+    expect(despues).toEqual({ movimiento: yaTiene, proveedorId: 'uno' });
+    expect(avisoDelElegido(despues, 'uno')).toBeUndefined();
+  });
+
+  it('si después cambia el proveedor, conserva el anterior y pide revisar el cheque', () => {
+    const antes = recordarElegido('a', { ...sinLlegar, proveedorDeLaLista: 'uno' }, null);
+    const despues = recordarElegido('a', { ...sinLlegar, proveedorDeLaLista: 'dos' }, antes);
+
+    expect(despues).toBe(antes);
+    expect(avisoDelElegido(despues, 'dos')).toContain('Cambió el proveedor');
+  });
+
+  it('el escogido sin proveedor no se pierde cuando la lista ya no lo trae', () => {
+    const antes = recordarElegido('b', { movimientos: [movimiento('b')] }, null);
+
+    expect(recordarElegido('b', { movimientos: [], proveedorDeLaLista: 'uno' }, antes)).toBe(antes);
+    expect(recordarElegido('c', { movimientos: [] }, antes)).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import {
   avisoDeMovimientos,
   dondeAnotar,
   opcionesDeMovimiento,
+  recordarElegido,
   textoDelMovimiento,
   type MovimientoRecordado,
 } from '../../composables/pagos/opciones-del-pago';
@@ -19,17 +20,9 @@ const props = defineProps<{ opciones: OpcionesDelPago; devolucion?: boolean; acl
 const movimientoId = defineModel<string | null>({ required: true });
 
 const recordado = ref<MovimientoRecordado | null>(null);
-/** El de la lista que se ve; si buscar otro lo quitó, el que ya se recordaba. */
-function recordar(id: string | null): MovimientoRecordado | null {
-  const { movimientos, proveedorDeLaLista: proveedorId, yaTiene } = props.opciones;
-  const enLaLista = movimientos.find((m) => m.id === id);
-  if (enLaLista) return { movimiento: enLaLista, proveedorId };
-  if (recordado.value?.movimiento.id === id) return recordado.value;
-  return yaTiene && yaTiene.id === id ? { movimiento: yaTiene, proveedorId } : null;
-}
 watch(
   () => [movimientoId.value, props.opciones.movimientos] as const,
-  ([id]) => (recordado.value = recordar(id)),
+  ([id]) => (recordado.value = recordarElegido(id, props.opciones, recordado.value)),
   { immediate: true },
 );
 const elegido = computed(() => recordado.value?.movimiento ?? null);
