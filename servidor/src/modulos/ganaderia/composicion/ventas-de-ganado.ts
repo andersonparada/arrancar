@@ -1,5 +1,6 @@
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import type { DependenciasDeBajas } from '../aplicacion/casos-uso/bajas/dependencias-de-bajas.js';
 import { SalidaPedidaDeLote } from '../aplicacion/casos-uso/bajas/salida-pedida-de-lote.js';
 import { SalidasDelHato } from '../aplicacion/casos-uso/bajas/salidas-del-hato.js';
@@ -33,6 +34,12 @@ const salidasDe = (bajas: DependenciasDeBajas) => ({
   movimientos: bajas.movimientos,
 });
 
+/** Lo propio de ligar: el candado de los respaldos y qué módulos tiene la cuenta, para el mensaje de rechazo. */
+const paraLigarDocumentos = () => ({
+  candado: new CandadoDeRespaldosDrizzle(),
+  modulos: new ModulosActivosDeLaCuentaEnRegistro(),
+});
+
 const dependenciasDeVentas = (): DependenciasDeVentas => {
   const bajas = dependenciasDeBajas();
   const hato = dependenciasDeAnimales();
@@ -43,7 +50,7 @@ const dependenciasDeVentas = (): DependenciasDeVentas => {
     publicadorDeEventos: bajas.publicadorDeEventos,
     cierre: bajas.cierre,
     repositorio: new RepositorioVentasDrizzle(),
-    candado: new CandadoDeRespaldosDrizzle(),
+    ...paraLigarDocumentos(),
     consultas: bajas.ventas,
     bajas: bajas.consultas,
     repositorioDeBajas: bajas.repositorio,

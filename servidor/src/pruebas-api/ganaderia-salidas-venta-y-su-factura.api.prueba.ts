@@ -81,7 +81,7 @@ describe('la venta y su factura anotada con «Registrar su factura»', () => {
 });
 
 describe('la factura que cubre varias ventas', () => {
-  it('ligada una de sus ventas, la otra sí y la factura no; al anular la factura quedan libres', async () => {
+  it('ligada una de sus ventas, la otra sí y la factura no; anulada la factura, la otra sigue suya', async () => {
     const [a, b, c] = [await ventaDeGanado(), await ventaDeGanado(), await ventaDeGanado()];
     const [uno, dos] = [await ventaAnotada(), await ventaAnotada()];
     const factura = await facturaDelDia([uno, dos]);
@@ -157,7 +157,7 @@ describe('lo que no quita la protección', () => {
     await comoPropietario('delete from core.cuenta_modulos where cuenta_id = $1 and modulo_clave = $2', clave);
     try {
       expect(await ofrecidos(b, LIBRO)).not.toContain(factura.referencia);
-      await ocupado(b, factura);
+      expect(await ocupado(b, factura)).not.toContain('Ventas y cobros');
     } finally {
       await comoPropietario('insert into core.cuenta_modulos (cuenta_id, modulo_clave) values ($1, $2)', clave);
     }
@@ -186,7 +186,7 @@ describe('lo que no quita la protección', () => {
 
     expect(respuesta.cuerpo.error, JSON.stringify(respuesta.cuerpo)).toMatchObject({
       codigo: 'documento_de_venta_ya_ligado',
-      mensaje: 'El documento ya respalda otra venta de ganado.',
+      mensaje: expect.stringMatching(/^El documento ya respalda otra venta de ganado\. .*Ventas y cobros/),
     });
   });
 });

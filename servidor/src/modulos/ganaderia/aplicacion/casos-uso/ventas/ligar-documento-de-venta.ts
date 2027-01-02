@@ -2,7 +2,7 @@ import { numeroConAnio } from '../../../../core/compartido/dominio/numero-con-an
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { DocumentoDeVentaYaLigado, VentaSinDocumentoLigado } from '../../../dominio/errores-de-salidas.js';
+import { documentoYaLigado, VentaSinDocumentoLigado } from '../../../dominio/errores-de-salidas.js';
 import { VentaDeGanadoLigada } from '../../../dominio/eventos-de-salidas.js';
 import type { Respaldo } from '../../../dominio/mismo-respaldo.js';
 import type { FichaDeVentaDto, SolicitudDeLigaDeVenta } from '../../dto/venta.dto.js';
@@ -67,9 +67,8 @@ export class LigarDocumentoDeVenta {
     if (!otro) return;
     const visible = await this.dependencias.repositorio.buscar(Identificador.desde(otro.ventaId));
     const cual = visible ? numeroConAnio(visible.instantanea().numero, visible.instantanea().anioDeNumero, '/') : null;
-    throw new DocumentoDeVentaYaLigado(
-      `El documento ya respalda ${cual ? `la venta de ganado ${cual}` : 'otra venta de ganado'}.`,
-    );
+    const activos = await this.dependencias.modulos.activosPara(operador.cuentaId);
+    throw documentoYaLigado(cual, { conVentasYCobros: activos.has('cuentas-por-cobrar') });
   }
 }
 
