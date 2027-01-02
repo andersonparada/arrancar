@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CompraLigadaEnGanaderia } from '../../../dominio/errores-de-salidas.js';
+import type { CandadoDeRespaldos } from '../../puertos/candado-de-respaldos.js';
 import type { ComprasLigadasAlLibro, MarcadorDeDocumentosAnulados } from '../../puertos/lineas-de-compras.js';
 import type { RepositorioCompras } from '../../puertos/repositorio-de-salidas.js';
 import { mensajeDeCompraLigada } from '../compras/fichas-de-compras.js';
@@ -43,7 +44,11 @@ export class RechazarDocumentoLigadoAUnaCompra {
 
 export class MarcarVentaConDocumentoAnulado {
   constructor(
-    private readonly dependencias: { unidadDeTrabajo: UnidadDeTrabajo; marcador: MarcadorDeDocumentosAnulados },
+    private readonly dependencias: {
+      unidadDeTrabajo: UnidadDeTrabajo;
+      candado: CandadoDeRespaldos;
+      marcador: MarcadorDeDocumentosAnulados;
+    },
   ) {}
 
   /**
@@ -51,8 +56,10 @@ export class MarcarVentaConDocumentoAnulado {
    * anulado» y vuelve a la lista de ventas sin documento. No la anula: el ganado ya salió. Idempotente.
    */
   ejecutar(operador: Operador, datos: { modulo: string; documentoId: string }): Promise<void> {
-    const { unidadDeTrabajo, marcador } = this.dependencias;
+    const { unidadDeTrabajo, candado, marcador } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      // Quien está ligando termina primero: así la marca ve la liga que acaba de confirmar.
+      await candado.tomarCompartido();
       await marcador.marcar(datos.modulo, datos.documentoId);
     });
   }

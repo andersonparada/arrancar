@@ -18,7 +18,6 @@ type Columnas = Record<
   | 'fechaDeLaGuia'
   | 'moduloDelDocumento'
   | 'documentoDeVentaId'
-  | 'facturaDelDocumentoId'
   | 'ligadaEn'
   | 'ligadaPor'
   | 'estado'
@@ -47,7 +46,6 @@ const reglasDelDocumento = (t: Columnas) => [
     'ventas_documento_con_modulo',
     sql`(${t.moduloDelDocumento} is null) = (${t.documentoDeVentaId} is null) and (${t.documentoDeVentaId} is null) = (${t.ligadaEn} is null) and (${t.ligadaEn} is null) = (${t.ligadaPor} is null)`,
   ),
-  check('ventas_factura_con_documento', sql`${t.facturaDelDocumentoId} is null or ${t.documentoDeVentaId} is not null`),
 ];
 
 /** Formas, listas y coherencia entre columnas (§5.16). */

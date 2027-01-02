@@ -5,7 +5,7 @@ import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicaci
 import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import type { SolicitudDeVentaConFactura, VentaLigadaSinAcceso } from '../../dto/venta-con-factura.dto.js';
 import type { VentaDto } from '../../dto/venta.dto.js';
-import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
+import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada, FacturaYaRegistrada } from '../../errores-de-ventas.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
 import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from '../../apoyo/ventas/caja-de-la-venta.js';
 import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
@@ -96,12 +96,18 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
     if (previa) return previa;
     await this.dependencias.moduloDeFacturas.exigirActivo(operador);
     if (factura.ventasAnotadas?.length) return this.ligarConLoAnotado(entrada, factura);
+    await this.exigirFacturaNueva(operador, factura.autorizacion);
     await this.liga.preguntar(operador, factura);
     const preparada = await this.preparador.preparar({ entrada, factura });
     await this.exigirInventarios(operador, preparada);
     const ventaId = randomUUID();
     const avisos = await this.guardado.guardar({ entrada, factura, preparada, ventaId, hashDelContenido });
     return { ...(await this.responder(ventaId)), avisos };
+  }
+
+  /** Antes que los conceptos y el resto: quien la registró en otra pestaña debe saber que ya quedó guardada. */
+  private async exigirFacturaNueva(operador: Operador, autorizacion: string): Promise<void> {
+    if (await this.dependencias.facturas.estaRegistrada(operador, autorizacion)) throw new FacturaYaRegistrada();
   }
 
   private async ligarConLoAnotado(

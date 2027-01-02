@@ -9,7 +9,7 @@ export interface FiltroDeDocumentosParaLigar {
   clienteId: string | null;
   /** `AAAA-MM-DD`: de los demás clientes, solo los de esta fecha en adelante. */
   desde: string;
-  /** Los documentos que ya respaldan una venta de ganado, con sus facturas y las ventas que cubren. */
+  /** Los de esta lista que no se ofrecen porque ya respaldan otra venta de ganado. */
   excluir: string[];
   limite: number;
 }

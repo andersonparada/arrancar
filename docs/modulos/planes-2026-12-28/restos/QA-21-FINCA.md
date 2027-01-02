@@ -273,16 +273,14 @@ Hecho lo de arriba. Texto **decidido por el coordinador**, solo en la ficha: «E
 - En «Venta con factura» con un producto sin concepto, si se contesta «es otra venta», el servidor rechaza y pide asignar el concepto.
 - La tarjeta de ganado dice una sola factura por venta.
 
-## La factura de varias ventas (2027-01-02): decidida, sin programar
+## La factura de varias ventas (2027-01-02): programada en VISTA-98-B
 
-> **Respuesta del representante del usuario (2027-01-02).** Una venta de Ventas y cobros respalda una sola venta de ganado. Una factura que cubre varias de esas ventas, o la del día, puede respaldar varias ventas de ganado, cada una ligada a una venta distinta. La factura ligada directamente desde el Libro de ventas se usa entera: respalda una sola venta de ganado y ocupa todas las ventas que cubre; y con una de sus ventas ligada, la factura ya no se puede ligar. Da lo mismo si la factura se registró antes o después de ligar. Ligar no crea ingreso. No es configurable, porque impide que una venta sin factura parezca facturada. Sustituye en esto a VISTA-96-E. Pendiente: la factura que solo está en el Libro y cubre ganado de dos fincas.
+> **Respuesta del representante del usuario (2027-01-02).** Una venta de Ventas y cobros respalda una sola venta de ganado. Una factura que cubre varias de esas ventas, o la del día, puede respaldar varias ventas de ganado, cada una ligada a una venta distinta. La factura ligada directamente desde el Libro de ventas se usa entera: respalda una sola venta de ganado y ocupa todas las ventas que cubre; y con una de sus ventas ligada, la factura ya no se puede ligar. Da lo mismo si la factura se registró antes o después de ligar. Ligar no crea ingreso. No es configurable, porque impide que una venta sin factura parezca facturada. Sustituye en esto a VISTA-96-E. Pendiente: una factura del Libro, o una sola venta de Ventas y cobros, que cubre ganado de dos fincas o animales con arete junto con cabezas de lote.
 
-Hoy el código sigue la regla de VISTA-96-E (la factura que cubre varias ventas sirve a una sola venta de ganado) y el
-resultado depende del orden: si se ligan dos de sus ventas antes de registrar la factura, las dos quedan; si la factura
-se registra primero, la segunda se rechaza. No frena la suite s98 ni la demo del 4 de enero; entra en el siguiente grupo
-de arreglos de Ganadería.
+Antes de VISTA-98-B el código seguía la regla de VISTA-96-E (la factura que cubre varias ventas servía a una sola venta de ganado) y el
+resultado dependía del orden.
 
-Reglas para programarlo:
+Reglas (programadas):
 
 1. Una venta de Ventas y cobros respalda como máximo una venta de ganado vigente.
 2. Dos ventas distintas cubiertas por la misma factura (de varias ventas o del día) pueden respaldar dos ventas de ganado: se ofrecen y se aceptan.
@@ -296,7 +294,37 @@ Reglas para programarlo:
 10. Rechazo, si se ve la otra venta: «El documento ya respalda la venta de ganado 3/2027. Si cubre las dos y los animales son de la misma finca, desligue y anule las dos ventas de ganado y regístrelas como una sola. Si cada una tiene su venta en Ventas y cobros, ligue esa». Si no se ve, «otra venta de ganado». Ventas y cobros solo se nombra si está activo.
 11. Pruebas: cambiar «ligada una de sus ventas, ni la factura ni la otra» (la otra sí, la factura no); conservar «ligada la factura, ninguna de sus ventas»; agregar ligar antes y después de la factura, dos personas con dos ventas de la misma factura (entran las dos) y una con la factura y otra con una venta (entra una).
 
-Por confirmar: con `experto-ganadero`, si es común una sola factura por reses de dos fincas o arete junto con cabezas (entonces, liga por línea de la factura); si conviene juntar dos ventas de ganado sin anular; y ver en el navegador a 390 px, claro y oscuro.
+### Opinión del experto ganadero (2027-01-02), anotada sin programar
+
+Veredicto: la regla es correcta, con ajustes. No hay cifras publicadas; las frecuencias son su opinión: lo normal es una
+venta, una finca y una factura; es poco común una factura con reses de dos fincas o con arete y cabezas de lote (esto
+último, algo más probable en una finca a medio aretear).
+
+- Una venta de ganado sale de una sola finca y lleva animales con arete **o** cabezas de lote: una carga mixta siempre
+  son dos ventas de ganado. Conviene conservar una venta de ganado por finca, porque el origen importa para la guía.
+- **Por corregir (no se programó):** el mensaje de la regla 10 manda a anular las dos y registrarlas como una si son de
+  la misma finca, pero con arete y cabezas el sistema no deja juntarlas y la persona quedaría trabada después de anular.
+  Sugerir juntarlas solo si son de la misma finca **y** las dos por arete o las dos por cabezas; si no, ligar cada una a
+  su propia venta de Ventas y cobros (si el módulo está activo).
+- Pendiente ampliado: una factura del Libro, o una sola venta de Ventas y cobros, que cubre dos fincas o arete con
+  cabezas.
+- Guía de uso, mientras tanto: antes de facturar, anotar en Ventas y cobros una venta por finca y por forma (arete o
+  cabezas), y luego una factura que las cubra. No ligar un documento ajeno ni inventar una venta para quitar el aviso; si
+  la factura ya se registró entera, ligarla a una venta y escribir su número en las observaciones de la otra.
+- Deja de poder esperar si el primer cliente tiene dos o más fincas y factura junto, o vende juntas reses por arete y por
+  cabezas, sobre todo sin Ventas y cobros. Cuando toque: ligar por línea de la factura, con reparto de cabezas si trae un
+  solo renglón, sin pasar del total facturado.
+
+Por confirmar: preguntar al primer cliente si tiene más de una finca y factura junto, si vende juntas reses con arete y
+por cabeza, si su factura lleva un renglón por grupo o uno solo, y si usará Ventas y cobros; el texto oficial de los
+Acuerdos Ministeriales 119-2026 y 120-2026 (guía con un solo establecimiento de origen); con el contador, si una factura
+por ganado de dos fincas necesita algún detalle por establecimiento; si conviene juntar dos ventas de ganado sin anular;
+y ver en el navegador, a 390 px, claro y oscuro, la lista de documentos para ligar, el mensaje, dos tarjetas con la misma
+factura y la factura de varias ventas elegidas a mano («Elegir otras ventas»).
+
+Pendientes técnicos: comprobar READ COMMITTED en una instalación real; y, visto leyendo el código sin reproducirlo,
+`reflejar-anulacion-de-la-sat.ts` (Libro de ventas) anula una factura con Ventas y cobros apagado sin enviar
+`documento_por_anular`, así que la venta de ganado ligada no queda marcada «documento anulado».
 
 ## VISTA-98: rendimiento de la lista y la ficha de ventas de ganado
 
@@ -306,7 +334,9 @@ permisos de montos se leen una sola vez (`documento-ligado.prueba.ts`). No se ca
 
 ## Vista en el navegador de VISTA-96-D y E (2027-01-02)
 
-Funciona; cifras y partidas correctas. Tres detalles bajos:
+Funciona; cifras y partidas correctas. Tres detalles bajos, **corregidos en VISTA-98-B** (sin ver en el navegador):
+el rechazo del concepto dice «asígneselo en Productos o pida al dueño que lo haga»; una factura ya registrada se dice
+antes de revisar los conceptos; y sin conceptos que elegir, bajo el botón ya no se pide elegir uno.
 
 - **Baja.** «Venta con factura» con un producto sin concepto deja el botón «Registrar la venta» habilitado aunque la factura no pueda ser de ninguna venta anotada. El servidor la rechaza con «El producto «Flete al pueblo» no tiene concepto de ingreso: asígnele uno», y Oficina no tiene permiso para editar productos. Se esperaba el botón deshabilitado, o «pida al dueño que se lo asigne». La causa es que el cliente lo habilita con cualquier venta sin factura del cliente o sin cliente (usar-liga-de-la-venta.ts, `hayAlguna`). El pendiente ya anotado solo cubre el caso de contestar «No, es otra venta»; aquí no sale ninguna pregunta. _Pasos:_ 1. Como Oficina, con un producto sin concepto y ventas anteriores sin factura, abrir «Venta con factura». 2. Escribir una factura de Q 999.00 con ese producto y elegir el cliente Colegio Vereda. 3. El botón está habilitado; pulsar «Registrar la venta» y confirmar. 4. No hay pregunta, sale el rechazo. Captura vcf-999b.png.
 - **Baja.** Si se sigue el enlace «Abrir la venta» y se registra allí la factura, al volver a la primera pestaña e intentar de nuevo el mensaje dice «El producto no tiene concepto de ingreso: asígnele uno». No dice que la factura ya quedó registrada, y quien lo lee puede creer que no se guardó. Con el producto ya con concepto, el mismo intento sí dice «Ese documento ya está registrado en esta empresa». No se duplicó nada. _Pasos:_ 1. Como Oficina, vender un flete sin concepto. 2. En «Venta con factura», escribir la factura A1B2-950 con el mismo total, contestar «Sí, es la misma venta» y pulsar «Abrir la venta en otra pestaña». 3. Allí, «Registrar su factura» con A1B2-950. 4. Volver a la primera pestaña, cerrar la pregunta o contestar «No», y pulsar «Registrar la venta».

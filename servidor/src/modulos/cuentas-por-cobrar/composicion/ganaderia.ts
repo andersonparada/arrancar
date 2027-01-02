@@ -52,8 +52,7 @@ async function buscarVenta(datos: { numero: string; fecha: string }) {
   const [fila] = filas;
   if (!fila) return null;
   const { total, ...resto } = fila;
-  const facturaId = (await facturaPorVenta([fila.ventaId])).get(fila.ventaId)?.facturaId ?? null;
-  return { ...resto, facturaId, totalCentavos: aCentavos(total) };
+  return { ...resto, totalCentavos: aCentavos(total) };
 }
 
 /** La factura de cada una de esas ventas; las que no tienen no están. */

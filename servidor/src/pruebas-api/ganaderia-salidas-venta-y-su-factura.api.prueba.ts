@@ -1,89 +1,34 @@
 /** VISTA-96-E: la venta de Ventas y cobros y su factura del Libro son el mismo respaldo de una venta de ganado. */
-import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { HOY } from './soporte/escenario-de-documentos.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
-import { prepararFacturaDelDia, type EscenarioDelDia } from './ventas-del-dia.soporte.js';
+import {
+  CARTERA,
+  LIBRO_DE_VENTAS as LIBRO,
+  porLibro,
+  prepararRespaldos,
+  VENTAS_DE_GANADO as VENTAS,
+  type Respaldos,
+} from './soporte/escenario-de-respaldos-de-ganado.js';
 import { anularFactura } from './ventas-ligadas.soporte.js';
-import { P } from './ventas-y-cobros.soporte.js';
 
-const VENTAS = '/api/ganaderia/ventas';
-const CARTERA = 'cuentas-por-cobrar';
-const LIBRO = 'libro-de-ventas';
 const entorno = usarEntornoApi();
-let e: EscenarioDelDia;
-let finca: string;
-let contador = 0;
+let r: Respaldos;
+let e: Respaldos['e'];
+let ventaDeGanado: Respaldos['ventaDeGanado'];
+let ventaAnotada: Respaldos['ventaAnotada'];
+let registrarSuFactura: Respaldos['registrarSuFactura'];
+let facturaDelDia: Respaldos['facturaDelDia'];
+let ligar: Respaldos['ligar'];
+let ligada: Respaldos['ligada'];
+let ocupado: Respaldos['ocupado'];
+let ofrecidos: Respaldos['ofrecidos'];
 
 beforeAll(async () => {
-  e = await prepararFacturaDelDia(entorno, 'ganventaysufactura', ['parcelas', 'ganaderia']);
-  finca = await crearLocalidadDePrueba(e.cuenta.propietario, 'VF-1');
+  r = await prepararRespaldos(entorno, 'ganventaysufactura');
+  ({ e, ventaDeGanado, ventaAnotada, registrarSuFactura, facturaDelDia, ligar, ligada, ocupado, ofrecidos } = r);
 });
-
-const ventaDeGanado = async (localidadId = finca): Promise<string> => {
-  const animal = await e.cuenta.propietario.post('/api/ganaderia/animales', {
-    ...{ arete: `VF${++contador}`, especie: 'bovino', sexo: 'hembra', proposito: 'cria', categoria: 'vaca' },
-    ...{ fechaDeNacimiento: '2025-03-01', fechaDeAlta: '2026-02-01', localidadId, fierroAjeno: 'Fierro X' },
-  });
-  expect(animal.estado, JSON.stringify(animal.cuerpo)).toBe(201);
-  const hecha = await e.cuenta.propietario.post(VENTAS, {
-    ...{ fecha: '2026-03-01', animalIds: [animal.cuerpo.animal.id], cliente: 'Coyote Pérez' },
-  });
-  expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(201);
-  return hecha.cuerpo.venta.id as string;
-};
-
-/** Una venta anotada sin factura, con la liga que la busca por su número y su fecha. */
-const ventaAnotada = async () => {
-  const { id } = await e.venta('20.00');
-  const { cuerpo } = await e.dueno.get(`/api/${P}/ventas/${id}`);
-  return { id, porCartera: { modulo: CARTERA, referencia: String(cuerpo.numero), fecha: HOY } };
-};
-
-const porLibro = (autorizacion: string) => ({ modulo: LIBRO, referencia: autorizacion });
-
-let facturas = 0;
-
-const registrarSuFactura = async (ventaId: string) => {
-  const autorizacion = randomUUID();
-  const numero = String(++facturas);
-  const hecha = await e.dueno.post(`/api/${P}/ventas/${ventaId}/registrar-factura`, {
-    ...{ tipoDte: 'FPEQ', serie: 'SU', numero, autorizacion, fechaDeEmision: HOY },
-  });
-  expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(201);
-  return { ...porLibro(autorizacion), numero: `SU-${numero}` };
-};
-
-const facturaDelDia = async (ventas: { id: string }[]) => {
-  const autorizacionFel = randomUUID();
-  const hecha = await e.factura(`${(20 * ventas.length).toFixed(2)}`, {
-    ...{ ventas, autorizacionFel, tipoDte: 'FPEQ', tipo: undefined },
-  });
-  expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(201);
-  return { ...porLibro(autorizacionFel), id: hecha.cuerpo.documento.id as string };
-};
-
-const ligar = (ganado: string, { modulo, referencia, fecha }: Record<string, string>) =>
-  e.cuenta.propietario.post(`${VENTAS}/${ganado}/documento`, { modulo, referencia, ...(fecha && { fecha }) });
-
-const ligada = async (ganado: string, liga: Record<string, string>) => {
-  const respuesta = await ligar(ganado, liga);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-};
-
-const ocupado = async (ganado: string, liga: Record<string, string>) => {
-  const respuesta = await ligar(ganado, liga);
-  expect(respuesta.cuerpo.error?.codigo, JSON.stringify(respuesta.cuerpo)).toBe('documento_de_venta_ya_ligado');
-  return respuesta.cuerpo.error.mensaje as string;
-};
-
-const ofrecidos = async (ganado: string, modulo: string): Promise<string[]> => {
-  const respuesta = await e.cuenta.propietario.get(`${VENTAS}/${ganado}/documentos-para-ligar?modulo=${modulo}`);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-  return (respuesta.cuerpo.documentos as { referencia: string }[]).map((documento) => documento.referencia);
-};
 
 describe('la venta y su factura anotada con «Registrar su factura»', () => {
   it('ligada la factura, su venta no se ofrece ni se acepta; al soltarla queda libre', async () => {
@@ -131,23 +76,65 @@ describe('la venta y su factura anotada con «Registrar su factura»', () => {
 
     expect(respuestas.filter((respuesta) => respuesta.estado === 200)).toHaveLength(1);
     const rechazada = respuestas.find((respuesta) => respuesta.estado !== 200);
-    expect(['documento_de_venta_ya_ligado', 'duplicado']).toContain(rechazada?.cuerpo.error.codigo);
+    expect(rechazada?.cuerpo.error.codigo).toBe('documento_de_venta_ya_ligado');
   });
 });
 
 describe('la factura que cubre varias ventas', () => {
-  it('ligada una de sus ventas, ni la factura ni la otra; al anular la factura quedan libres', async () => {
-    const [a, b] = [await ventaDeGanado(), await ventaDeGanado()];
+  it('ligada una de sus ventas, la otra sí y la factura no; anulada la factura, la otra sigue suya', async () => {
+    const [a, b, c] = [await ventaDeGanado(), await ventaDeGanado(), await ventaDeGanado()];
     const [uno, dos] = [await ventaAnotada(), await ventaAnotada()];
     const factura = await facturaDelDia([uno, dos]);
     await ligada(a, uno.porCartera);
 
     expect(await ofrecidos(b, LIBRO)).not.toContain(factura.referencia);
-    expect(await ofrecidos(b, CARTERA)).not.toContain(dos.id);
+    expect(await ofrecidos(b, CARTERA)).toContain(dos.id);
+    expect(await ofrecidos(b, CARTERA)).not.toContain(uno.id);
     await ocupado(b, factura);
-    await ocupado(b, dos.porCartera);
-    expect((await anularFactura(e, factura.id)).estado).toBe(200);
+    await ocupado(b, uno.porCartera);
     await ligada(b, dos.porCartera);
+    await ocupado(c, factura);
+    expect((await anularFactura(e, factura.id)).estado).toBe(200);
+    await ocupado(c, dos.porCartera);
+  });
+
+  it.each(['antes', 'después'])(
+    'ligadas %s de registrar la factura, dos de sus ventas quedan las dos',
+    async (cuando) => {
+      const [a, b, c] = [await ventaDeGanado(), await ventaDeGanado(), await ventaDeGanado()];
+      const [uno, dos] = [await ventaAnotada(), await ventaAnotada()];
+      const ligarLasDos = async () => {
+        await ligada(a, uno.porCartera);
+        await ligada(b, dos.porCartera);
+      };
+      if (cuando === 'antes') await ligarLasDos();
+      const factura = await facturaDelDia([uno, dos]);
+      if (cuando === 'después') await ligarLasDos();
+
+      await ocupado(c, factura);
+    },
+  );
+
+  it('dos personas a la vez con dos ventas de la misma factura: entran las dos', async () => {
+    const [a, b] = [await ventaDeGanado(), await ventaDeGanado()];
+    const [uno, dos] = [await ventaAnotada(), await ventaAnotada()];
+    await facturaDelDia([uno, dos]);
+
+    const respuestas = await Promise.all([ligar(a, uno.porCartera), ligar(b, dos.porCartera)]);
+
+    expect(respuestas.map((respuesta) => respuesta.estado)).toEqual([200, 200]);
+  });
+
+  it('dos personas a la vez, una con la factura y otra con una de sus ventas: entra una', async () => {
+    const [a, b] = [await ventaDeGanado(), await ventaDeGanado()];
+    const [uno, dos] = [await ventaAnotada(), await ventaAnotada()];
+    const factura = await facturaDelDia([uno, dos]);
+
+    const respuestas = await Promise.all([ligar(a, factura), ligar(b, dos.porCartera)]);
+
+    expect(respuestas.filter((respuesta) => respuesta.estado === 200)).toHaveLength(1);
+    const rechazada = respuestas.find((respuesta) => respuesta.estado !== 200);
+    expect(rechazada?.cuerpo.error.codigo).toBe('documento_de_venta_ya_ligado');
   });
 
   it('ligada la factura, ninguna de sus ventas', async () => {
@@ -170,7 +157,7 @@ describe('lo que no quita la protección', () => {
     await comoPropietario('delete from core.cuenta_modulos where cuenta_id = $1 and modulo_clave = $2', clave);
     try {
       expect(await ofrecidos(b, LIBRO)).not.toContain(factura.referencia);
-      await ocupado(b, factura);
+      expect(await ocupado(b, factura)).not.toContain('Ventas y cobros');
     } finally {
       await comoPropietario('insert into core.cuenta_modulos (cuenta_id, modulo_clave) values ($1, $2)', clave);
     }
@@ -199,7 +186,7 @@ describe('lo que no quita la protección', () => {
 
     expect(respuesta.cuerpo.error, JSON.stringify(respuesta.cuerpo)).toMatchObject({
       codigo: 'documento_de_venta_ya_ligado',
-      mensaje: 'El documento ya respalda otra venta de ganado.',
+      mensaje: expect.stringMatching(/^El documento ya respalda otra venta de ganado\. .*Ventas y cobros/),
     });
   });
 });

@@ -9561,3 +9561,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ligar y, encendida, la nota no se marca para Cuentas por pagar. Anotada sin programar la respuesta del representante
   sobre la factura que cubre varias ventas de ganado. Sin migraciones, permisos ni rutas. Pendientes en
   `docs/modulos/planes-2026-12-28/restos/LC-DP.md` (VISTA-98).
+- **2027-01-02 · VISTA-98-B (factura de varias ventas y textos de VISTA-98).** Una factura que cubre varias ventas puede
+  respaldar varias ventas de ganado, cada una ligada a una venta distinta; ligar, desligar, anular la venta de ganado y
+  marcar el documento anulado toman un candado por empresa, que además corrige que ligar y anular a la vez dejaran la
+  venta vigente sin bajas o borraran la liga. Textos aprobados de las notas sin ligar y del saldo de bodega, y tres
+  detalles de la vista de VISTA-96-D y E. Migración `0041` de Ganadería; sin permisos ni rutas. Decisiones y pendientes
+  en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-98-B).

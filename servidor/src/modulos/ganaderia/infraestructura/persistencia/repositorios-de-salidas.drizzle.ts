@@ -50,7 +50,7 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
 
   async guardar(venta: Venta): Promise<void> {
     const { id, estado, anuladoEn, anuladoPor, motivoDeAnulacion, ...documento } = venta.instantanea();
-    const { moduloDelDocumento, documentoDeVentaId, facturaDelDocumentoId, ...marcas } = documento;
+    const { moduloDelDocumento, documentoDeVentaId, ...marcas } = documento;
     const { ligadaEn, ligadaPor, documentoAnulado, documentoAnuladoEn } = marcas;
     await transaccionEnCurso()
       .update(ventas)
@@ -61,7 +61,6 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
         motivoDeAnulacion,
         moduloDelDocumento,
         documentoDeVentaId,
-        facturaDelDocumentoId,
         ligadaEn,
         ligadaPor,
         documentoAnulado,
@@ -76,13 +75,11 @@ export class RepositorioVentasDrizzle implements RepositorioVentas {
       venta_id: string;
       modulo: ModuloDeDocumentoDeVenta;
       documento_id: string;
-      factura_id: string | null;
-    }>(sql`select venta_id, modulo, documento_id, factura_id from ganaderia.respaldos_de_las_ventas()`);
-    return rows.map(({ venta_id, modulo, documento_id, factura_id }) => ({
+    }>(sql`select venta_id, modulo, documento_id from ganaderia.respaldos_de_las_ventas()`);
+    return rows.map(({ venta_id, modulo, documento_id }) => ({
       ventaId: venta_id,
       modulo,
       documentoId: documento_id,
-      facturaId: factura_id,
     }));
   }
 }

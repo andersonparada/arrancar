@@ -33,7 +33,10 @@ export const explicacionDeLoQueFalta = (productos: number): string =>
 
 export function faltaDeConceptos(productos: readonly ProductoPorElegir[], elegidos: Elegidos): string | null {
   const falta = productos.find(({ productoId }) => !elegidos[productoId]);
-  return falta ? `Diga el concepto de ingreso de «${falta.nombre}».` : null;
+  if (!falta) return null;
+  // Sin ninguno que elegir no se le pide elegir: arriba ya dice cómo reactivar o crear uno.
+  if (falta.conceptos.length === 0) return `No hay un concepto de ingreso que elegir para «${falta.nombre}».`;
+  return `Diga el concepto de ingreso de «${falta.nombre}».`;
 }
 
 export const conceptosPedidos = (productos: readonly ProductoPorElegir[], elegidos: Elegidos): ConceptoPedido[] =>

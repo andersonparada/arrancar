@@ -7,6 +7,7 @@ import type {
   RevisionDelMesDelImpuesto,
   SustitucionDeFactura,
 } from '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
+import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type {
   OrdenesDeFactura,
@@ -28,6 +29,10 @@ export class OrdenesDeFacturaEnMediador
 
   tiposEnLaFecha(operador: Operador, fecha: string) {
     return mediador.enviar(operador, 'libro-de-ventas.tipos_de_factura', { fecha });
+  }
+
+  async estaRegistrada(operador: Operador, autorizacion: string) {
+    return (await mediador.enviar(operador, 'libro-de-ventas.buscar_autorizacion', { autorizacion })) !== null;
   }
 
   registrar(operador: Operador, factura: FacturaDeUnaVenta) {

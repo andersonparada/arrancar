@@ -288,6 +288,13 @@
       "when": 1798869756121,
       "tag": "0040_vista96e_respaldos_de_las_ventas",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798887229659,
+      "tag": "0041_vistab_factura_de_varias_ventas",
+      "breakpoints": true
     }
   ]
 }

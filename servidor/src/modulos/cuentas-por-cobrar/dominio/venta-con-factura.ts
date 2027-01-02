@@ -48,7 +48,9 @@ export function lineasParaElLibro(
 ) {
   return lineas.map((linea, posicion) => {
     if (!linea.conceptoDeIngresoId) {
-      throw new VentaInvalida(`El producto «${linea.descripcion}» no tiene concepto de ingreso: asígnele uno.`);
+      throw new VentaInvalida(
+        `El producto «${linea.descripcion}» no tiene concepto de ingreso: asígneselo en Productos o pida al dueño que lo haga.`,
+      );
     }
     return {
       conceptoDeIngresoId: linea.conceptoDeIngresoId,

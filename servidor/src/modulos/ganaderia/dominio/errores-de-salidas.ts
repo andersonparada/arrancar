@@ -45,6 +45,18 @@ export class DocumentoDeVentaYaLigado extends ReglaDeNegocioInfringida {
   readonly codigo = 'documento_de_venta_ya_ligado';
 }
 
+/**
+ * Qué hacer cuando el documento ya respalda otra venta de ganado; `otra` es su número, o `null` si el operador no la
+ * ve. Ventas y cobros solo se nombra si la cuenta lo tiene activo.
+ */
+export function documentoYaLigado(otra: string | null, { conVentasYCobros }: { conVentasYCobros: boolean }) {
+  const juntar =
+    'Si cubre las dos y los animales son de la misma finca, desligue y anule las dos ventas de ganado y regístrelas como una sola.';
+  const porSuVenta = conVentasYCobros ? ' Si cada una tiene su venta en Ventas y cobros, ligue esa.' : '';
+  const cual = otra ? `la venta de ganado ${otra}` : 'otra venta de ganado';
+  return new DocumentoDeVentaYaLigado(`El documento ya respalda ${cual}. ${juntar}${porSuVenta}`);
+}
+
 /** La venta tiene un documento ligado: se desliga antes de anularla. */
 export class VentaConDocumentoLigado extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_con_documento_ligado';

@@ -8,5 +8,4 @@ export const UNICOS_DE_VENTAS: Readonly<Record<string, string>> = {
   certificaciones_fel_autorizacion_unica: FACTURA_DE_OTRA_VENTA,
   certificaciones_fel_identidad_unica: FACTURA_DE_OTRA_VENTA,
   ventas_documento_unico: 'Ese documento ya respalda otra venta de ganado.',
-  ventas_factura_unica: 'Esa factura ya respalda otra venta de ganado.',
 };

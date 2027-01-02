@@ -5,7 +5,9 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { Venta } from '../../../dominio/venta.js';
+import type { CandadoDeRespaldos } from '../../puertos/candado-de-respaldos.js';
 import type { ConfiguracionDeVentas } from '../../puertos/configuracion-de-ventas.js';
 import type { ConsultasBajas, ConsultasVentas, DocumentosDeRespaldo } from '../../puertos/consultas-de-salidas.js';
 import type { DocumentosDeVenta } from '../../puertos/documentos-de-venta.js';
@@ -26,6 +28,8 @@ export const CORRELATIVO_DE_VENTAS = 'ganaderia.ventas';
 export interface DependenciasDeVentas {
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioVentas;
+  candado: CandadoDeRespaldos;
+  modulos: ModulosActivosDeLaCuenta;
   consultas: ConsultasVentas;
   /** Las bajas de la venta, para mostrarlas y anularlas. */
   bajas: ConsultasBajas;
