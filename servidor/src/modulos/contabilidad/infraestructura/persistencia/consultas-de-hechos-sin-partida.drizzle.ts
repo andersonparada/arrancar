@@ -1,12 +1,15 @@
-import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte, not, or, sql, type SQL } from 'drizzle-orm';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { HechoSinPartidaDto, HechosSinPartidaDto } from '../../aplicacion/dto/reporte.dto.js';
+import type { HechoSinPartidaDto } from '../../aplicacion/dto/reporte.dto.js';
 import type {
   ConsultasDeHechosSinPartida,
   FiltroDeHechosSinPartida,
+  ListaDeHechosSinPartida,
+  SaldosPorApartar,
 } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import { hechos } from './hechos.tablas.js';
+import { eventoDeSaldoQueEspera, hechoDeSaldoQueEspera, saldosDeBodegaAntesDe } from './saldos-de-bodega.consulta.js';
 
 type Rango = Pick<FiltroDeHechosSinPartida, 'desde' | 'hasta' | 'codigo'>;
 
@@ -39,45 +42,73 @@ const eventosSinHecho = ({ desde, hasta }: Rango, nombres: readonly string[]): S
     hasta ? sql`${diaDelEvento} <= ${hasta}::date` : undefined,
   );
 
+/** Lo que se lista y lo que se cuenta: las mismas condiciones para los hechos y para los eventos sin hecho. */
+interface Condiciones {
+  deHechos: SQL | undefined;
+  deEventos: SQL | undefined;
+}
+
+/** Con un código de error no se miran los eventos (no tienen ninguno). */
+function condicionesDe(filtro: Rango, nombres: readonly string[], apartar: SaldosPorApartar | null): Condiciones {
+  const deEventos = filtro.codigo || nombres.length === 0 ? undefined : eventosSinHecho(filtro, nombres);
+  return {
+    deHechos: and(hechosPorResolver(filtro), apartar ? not(hechoDeSaldoQueEspera(apartar.antesDe)) : undefined),
+    deEventos: deEventos && and(deEventos, apartar ? not(eventoDeSaldoQueEspera(apartar.antesDe)) : undefined),
+  };
+}
+
 /** Las tablas tienen seguridad por empresa (RLS): solo se ven los hechos y eventos de la empresa activa. */
 export class ConsultasDeHechosSinPartidaDrizzle implements ConsultasDeHechosSinPartida {
+  readonly saldosDeBodegaAntesDe = saldosDeBodegaAntesDe;
+
   /** Primero van los hechos con error o pendientes y después los eventos que nunca llegaron a hecho. */
-  async listar(filtro: FiltroDeHechosSinPartida, nombres: readonly string[]): Promise<HechosSinPartidaDto> {
-    const totalDeHechos = await this.contarHechos(filtro);
-    const nombresAContar = filtro.codigo ? [] : nombres;
-    const totalDeEventos = await this.contarEventos(filtro, nombresAContar);
+  async listar(
+    filtro: FiltroDeHechosSinPartida,
+    nombres: readonly string[],
+    apartar: SaldosPorApartar | null,
+  ): Promise<ListaDeHechosSinPartida> {
+    const condiciones = condicionesDe(filtro, nombres, apartar);
+    const totalDeHechos = await this.contarHechos(condiciones.deHechos);
+    const totalDeEventos = await this.contarEventos(condiciones.deEventos);
     const desde = (filtro.pagina - 1) * filtro.tamano;
-    const deHechos = desde < totalDeHechos ? await this.hechos(filtro, desde) : [];
-    const faltan = filtro.tamano - deHechos.length;
+    const deHechos = desde < totalDeHechos ? await this.hechos(condiciones.deHechos, filtro.tamano, desde) : [];
+    const limite = filtro.tamano - deHechos.length;
     const deEventos =
-      faltan > 0
-        ? await this.eventos(filtro, nombresAContar, { desde: Math.max(0, desde - totalDeHechos), limite: faltan })
+      limite > 0
+        ? await this.eventos(condiciones.deEventos, { desde: Math.max(0, desde - totalDeHechos), limite })
         : [];
-    return { total: totalDeHechos + totalDeEventos, elementos: [...deHechos, ...deEventos] };
+    const esperanLaApertura = apartar && !filtro.codigo ? await this.contarApartados(filtro, nombres, apartar) : 0;
+    return { total: totalDeHechos + totalDeEventos, elementos: [...deHechos, ...deEventos], esperanLaApertura };
   }
 
-  private async contarHechos(filtro: Rango): Promise<number> {
-    const [fila] = await transaccionEnCurso().select({ total: count() }).from(hechos).where(hechosPorResolver(filtro));
+  private async contarApartados(filtro: Rango, nombres: readonly string[], { antesDe }: SaldosPorApartar) {
+    const pendientes = await this.contarHechos(and(hechosPorResolver(filtro), hechoDeSaldoQueEspera(antesDe)));
+    const sinHecho = and(eventosSinHecho(filtro, nombres), eventoDeSaldoQueEspera(antesDe));
+    return pendientes + (await this.contarEventos(sinHecho));
+  }
+
+  private async contarHechos(donde: SQL | undefined): Promise<number> {
+    const [fila] = await transaccionEnCurso().select({ total: count() }).from(hechos).where(donde);
     return fila?.total ?? 0;
   }
 
-  private async contarEventos(filtro: Rango, nombres: readonly string[]): Promise<number> {
-    if (nombres.length === 0) return 0;
+  private async contarEventos(donde: SQL | undefined): Promise<number> {
+    if (!donde) return 0;
     const [fila] = await transaccionEnCurso()
       .select({ total: count() })
       .from(registroDeEventos)
       .leftJoin(hechos, unirConHechos)
-      .where(eventosSinHecho(filtro, nombres));
+      .where(donde);
     return fila?.total ?? 0;
   }
 
-  private async hechos(filtro: FiltroDeHechosSinPartida, desde: number): Promise<HechoSinPartidaDto[]> {
+  private async hechos(donde: SQL | undefined, limite: number, desde: number): Promise<HechoSinPartidaDto[]> {
     const filas = await transaccionEnCurso()
       .select()
       .from(hechos)
-      .where(hechosPorResolver(filtro))
+      .where(donde)
       .orderBy(asc(eq(hechos.estado, 'sin_partida')), asc(hechos.fechaDelHecho), asc(hechos.eventoId))
-      .limit(filtro.tamano)
+      .limit(limite)
       .offset(desde);
     return filas.map((fila) => ({
       origen: 'hecho',
@@ -91,16 +122,15 @@ export class ConsultasDeHechosSinPartidaDrizzle implements ConsultasDeHechosSinP
   }
 
   private async eventos(
-    filtro: Rango,
-    nombres: readonly string[],
+    donde: SQL | undefined,
     ventana: { desde: number; limite: number },
   ): Promise<HechoSinPartidaDto[]> {
-    if (nombres.length === 0) return [];
+    if (!donde) return [];
     const filas = await transaccionEnCurso()
       .select({ id: registroDeEventos.id, nombre: registroDeEventos.nombre, fecha: sql<string>`${diaDelEvento}::text` })
       .from(registroDeEventos)
       .leftJoin(hechos, unirConHechos)
-      .where(eventosSinHecho(filtro, nombres))
+      .where(donde)
       .orderBy(asc(registroDeEventos.numero))
       .limit(ventana.limite)
       .offset(ventana.desde);

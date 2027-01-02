@@ -272,3 +272,34 @@ Hecho lo de arriba. Texto **decidido por el coordinador**, solo en la ficha: «E
 - Revisar si el dueño quiere que una factura del día que cubre varias ventas pueda respaldar más de una venta de ganado; hoy sirve a una sola.
 - En «Venta con factura» con un producto sin concepto, si se contesta «es otra venta», el servidor rechaza y pide asignar el concepto.
 - La tarjeta de ganado dice una sola factura por venta.
+
+## La factura de varias ventas (2027-01-02): decidida, sin programar
+
+> **Respuesta del representante del usuario (2027-01-02).** Una venta de Ventas y cobros respalda una sola venta de ganado. Una factura que cubre varias de esas ventas, o la del día, puede respaldar varias ventas de ganado, cada una ligada a una venta distinta. La factura ligada directamente desde el Libro de ventas se usa entera: respalda una sola venta de ganado y ocupa todas las ventas que cubre; y con una de sus ventas ligada, la factura ya no se puede ligar. Da lo mismo si la factura se registró antes o después de ligar. Ligar no crea ingreso. No es configurable, porque impide que una venta sin factura parezca facturada. Sustituye en esto a VISTA-96-E. Pendiente: la factura que solo está en el Libro y cubre ganado de dos fincas.
+
+Hoy el código sigue la regla de VISTA-96-E (la factura que cubre varias ventas sirve a una sola venta de ganado) y el
+resultado depende del orden: si se ligan dos de sus ventas antes de registrar la factura, las dos quedan; si la factura
+se registra primero, la segunda se rechaza. No frena la suite s98 ni la demo del 4 de enero; entra en el siguiente grupo
+de arreglos de Ganadería.
+
+Reglas para programarlo:
+
+1. Una venta de Ventas y cobros respalda como máximo una venta de ganado vigente.
+2. Dos ventas distintas cubiertas por la misma factura (de varias ventas o del día) pueden respaldar dos ventas de ganado: se ofrecen y se aceptan.
+3. La factura ligada desde el Libro de ventas respalda una sola venta de ganado y deja ocupadas las ventas que cubre.
+4. Ligada cualquiera de sus ventas, la factura no se ofrece ni se acepta; las demás ventas siguen libres.
+5. Dos respaldos chocan si el documento ligado es el mismo, o uno es la factura o una venta que la factura del otro cubre. Compartir solo la factura no es choque.
+6. El resultado es el mismo si la factura se registra antes o después de ligar.
+7. Desligar, anular la venta de ganado o anular la factura liberan lo mismo que hoy; las ligas hechas no se tocan.
+8. El único `ventas_factura_unica` se quita con una migración nueva y lo sustituye un candado por empresa al ligar, que revisa después de tomarlo (cierra también la carrera de tres personas). El único del documento se conserva. La forma, con `arquitecto-de-datos`.
+9. La tarjeta y la ficha muestran el número y el total de la venta ligada y, aparte, el número de su factura; nunca el total de la factura como si fuera de esa venta.
+10. Rechazo, si se ve la otra venta: «El documento ya respalda la venta de ganado 3/2027. Si cubre las dos y los animales son de la misma finca, desligue y anule las dos ventas de ganado y regístrelas como una sola. Si cada una tiene su venta en Ventas y cobros, ligue esa». Si no se ve, «otra venta de ganado». Ventas y cobros solo se nombra si está activo.
+11. Pruebas: cambiar «ligada una de sus ventas, ni la factura ni la otra» (la otra sí, la factura no); conservar «ligada la factura, ninguna de sus ventas»; agregar ligar antes y después de la factura, dos personas con dos ventas de la misma factura (entran las dos) y una con la factura y otra con una venta (entra una).
+
+Por confirmar: con `experto-ganadero`, si es común una sola factura por reses de dos fincas o arete junto con cabezas (entonces, liga por línea de la factura); si conviene juntar dos ventas de ganado sin anular; y ver en el navegador a 390 px, claro y oscuro.
+
+## VISTA-98: rendimiento de la lista y la ficha de ventas de ganado
+
+El punto de «cada venta con documento ligado hace 4 consultas» quedó resuelto en VISTA-96-B y se volvió a comprobar: los
+documentos se piden juntos (una pregunta, que lee los módulos de la cuenta una vez; una consulta por módulo dueño) y los
+permisos de montos se leen una sola vez (`documento-ligado.prueba.ts`). No se cambió código.

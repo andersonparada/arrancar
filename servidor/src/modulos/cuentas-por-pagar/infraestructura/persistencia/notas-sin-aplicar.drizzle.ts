@@ -1,7 +1,11 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import { sinPagarUnaCompra } from './sin-pagar-una-compra.sql.js';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { anotaEnElLibro } from '../compras-del-libro.js';
+import { esperaEnCuentasPorPagar, sinPagarUnaCompra } from './sin-pagar-una-compra.sql.js';
 import type {
   ConsultasDeNotasSinAplicar,
   FiltroDeNotasSinAplicar,
@@ -34,13 +38,14 @@ const aplicadoAlCorte = (empresaId: string, corte: string): SQL => sql`coalesce(
      and p.fecha <= ${corte}::date and (p.fecha_de_anulacion is null or p.fecha_de_anulacion > ${corte}::date)), 0)`;
 
 /** Una nota de débito suelta, marcada con el concepto de sistema, con fecha hasta el corte y no anulada al corte. */
-const marcadaAlCorte = (empresaId: string, corte: string): SQL => sql`
+const marcadaAlCorte = (empresaId: string, corte: string, enElLibro: boolean): SQL => sql`
   m.empresa_id = ${empresaId}::uuid and m.tipo = 'debito' and not m.saldo_inicial
   and m.transferencia_id is null and m.revierte_a_id is null and m.modulo_de_origen is null
   and m.fecha <= ${corte}::date and m.anulado_en is null
   and not exists (select 1 from bancos.movimientos i where i.revierte_a_id = m.id and i.fecha <= ${corte}::date)
   and exists (select 1 from bancos.conceptos c where c.id = m.concepto_id and c.clave_de_sistema = 'pago_a_proveedor')
-  and ${sinPagarUnaCompra(sql`m.id`)}`;
+  and ${sinPagarUnaCompra(sql`m.id`)}
+  and ${esperaEnCuentasPorPagar(sql`m.id`, enElLibro)}`;
 
 /**
  * R11 y la conciliación de R1: las notas de débito de Bancos marcadas con el concepto de sistema `pago_a_proveedor` (sueltas,
@@ -54,9 +59,11 @@ export class NotasSinAplicarDrizzle implements ConsultasDeNotasSinAplicar {
     corte,
     cuentaBancariaId,
     moneda,
+    enElLibro,
   }: FiltroDeNotasSinAplicar): Promise<NotaSinAplicar[]> {
     const dela = cuentaBancariaId ? sql`and m.cuenta_bancaria_id = ${cuentaBancariaId}::uuid` : sql``;
     const deLaMoneda = moneda ? sql`and m.moneda = ${moneda}` : sql``;
+    const filtrarPorElLibro = enElLibro ?? (await anotaEnElLibro(contextoEnCurso()));
     const { rows } = await transaccionEnCurso().execute(sql`
       select n.movimiento_id, n.cuenta_bancaria_id, n.cuenta, n.moneda, n.fecha, n.numero, n.referencia, n.monto::text as monto,
              n.aplicado::text as aplicado, n.conciliada
@@ -66,7 +73,7 @@ export class NotasSinAplicarDrizzle implements ConsultasDeNotasSinAplicar {
                  ${aplicadoAlCorte(empresaId, corte)} as aplicado
             from bancos.movimientos m
             join bancos.cuentas_bancarias cb on cb.id = m.cuenta_bancaria_id
-           where ${marcadaAlCorte(empresaId, corte)} ${dela} ${deLaMoneda}) n
+           where ${marcadaAlCorte(empresaId, corte, filtrarPorElLibro)} ${dela} ${deLaMoneda}) n
        where n.monto > n.aplicado
        order by n.fecha, n.numero, n.movimiento_id`);
     return (rows as Fila[]).map(aNota);

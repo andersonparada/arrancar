@@ -72,7 +72,7 @@ describe('Hechos sin partida', () => {
   };
 
   it('sin fallas la lista está vacía', async () => {
-    expect(await pedir('hechos-sin-partida')).toEqual({ elementos: [], total: 0 });
+    expect(await pedir('hechos-sin-partida')).toMatchObject({ elementos: [], total: 0, esperanLaApertura: 0 });
   });
 
   it('muestra con su motivo el hecho que no lleva partida, y no el que no lo tiene', async () => {

@@ -1478,3 +1478,37 @@ Pendientes de LC-DP-11:
 - En el worktree quedó un enlace `.env` al del repositorio principal (ignorado por git), creado para generar migraciones y correr pruebas.
 - La suite completa la corre el coordinador al integrar.
 - La base de pruebas con prefijo t_lcdp11 queda para que la borre el coordinador.
+
+## VISTA-98 (2027-01-02): los pendientes contables de LC-DP-11, según el contador
+
+Reemplaza a los tres pendientes de LC-DP-11 (salvo el del navegador).
+
+- **Enlaces.** Las plantillas traen «Pago a proveedores» en 1.1.19 (no en 2.1.01), «Propuesta 10». La propuesta de
+  «Enlaces contables» ofrece la cuenta de «Pagos por aplicar» si la empresa ya eligió otra, con su advertencia. No se
+  cambia ningún enlace existente ni hay migración. La guía dice cómo reenlazar (partida del contador primero).
+- **Saldo de bodega.** Sin apertura armada no cuenta en el total de «Hechos sin partida»: va aparte
+  (`esperanLaApertura`). Armada sin Inventarios, se dice como faltante, también en la revisión del mes (pide motivo), y
+  «Volver a procesar al armar» no lo da por resuelto.
+- **Nota sin ligar.** La opción no se apaga con notas de débito «Pago a proveedores» sin ligar
+  (`notas_de_pago_sin_ligar`). Con la opción encendida la nota nunca se marca, ni con Cuentas por pagar (que no la
+  ofrece ni la liga, salvo la que ya tiene un pago suyo); el Libro de compras la ofrece salvo esa.
+
+Decisiones al programar:
+
+- Con Bancos apagado no se revisan las notas al apagar la opción (no habría dónde ligarlas ni reclasificarlas, y el
+  mensaje nombraría un módulo apagado).
+- «Restablecer» la opción pasa por la misma revisión (`restablecer-valor.ts` usa el mismo rastro).
+- El aviso del faltante dice «Enciéndalo» aunque Inventarios siga apagado: es la forma de corregirlo.
+- `esperanLaApertura` cuenta registros del saldo (también el de quitarlo).
+
+Pendientes:
+
+- El representante del usuario aprueba los textos de las reglas 2.4, 2.5, 2.7 y 3.2, y que apagar se bloquee en lugar de
+  avisar (se programó como recomienda el contador).
+- Antes de publicar: consultar si hay notas «Pago a proveedores» sin ligar en empresas con Cuentas por pagar activo cuya
+  partida no usó el rol `pagos_por_aplicar`.
+- No se programó: enlazar «Pago a proveedores de activo fijo» (sigue en 1.1.24, regla 1.3); bloquear por el cheque sin
+  ligar (no se marca, queda en 1.1.19); la nota que queda libre al quitar su pago con la opción ya apagada.
+- Sin prueba por API del recorrido completo hasta aplicar en Cuentas por pagar la nota reclasificada (regla 3.8 d), ni
+  de un saldo con fecha del inicio o posterior, o con error, en «Hechos sin partida».
+- Sin ver en el navegador.

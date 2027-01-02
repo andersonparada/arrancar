@@ -1,3 +1,4 @@
+import type { SaldosDeBodegaDelReporte } from '../composables/reportes/saldos-de-bodega';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { BalanceDeComprobacion } from './balance-de-comprobacion';
 import type { TipoDePartida } from './partidas.api';
@@ -169,6 +170,9 @@ export interface PaginaDeReporte<T> {
   total: number;
 }
 
+/** «Hechos sin partida», con lo que dice aparte de los saldos iniciales de bodega. */
+export type ReporteDeHechosSinPartida = PaginaDeReporte<HechoSinPartida> & SaldosDeBodegaDelReporte;
+
 /** Lo que se manda al servidor: solo los filtros con valor. */
 export type ConsultaDeReporte = Record<string, string | number | boolean | undefined>;
 
@@ -204,7 +208,7 @@ export class ApiReportes {
   }
 
   hechosSinPartida(consulta: ConsultaDeReporte) {
-    return this.http.obtener<PaginaDeReporte<HechoSinPartida>>(`${RUTA}/hechos-sin-partida`, consulta);
+    return this.http.obtener<ReporteDeHechosSinPartida>(`${RUTA}/hechos-sin-partida`, consulta);
   }
 
   partidasPorOrigen(consulta: ConsultaDeReporte) {

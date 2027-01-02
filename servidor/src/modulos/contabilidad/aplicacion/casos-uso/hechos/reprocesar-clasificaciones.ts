@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { EVENTOS_DE_ANULACION } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
 import { EVENTOS_DE_CLASIFICACION } from '../../../dominio/hechos/movimientos-de-la-linea.js';
 import { EVENTOS_DE_SALDO_INICIAL_DE_BODEGA } from '../../../dominio/hechos/reglas/inventarios-saldos-iniciales.js';
+import { seArmoSinInventarios } from '../../../dominio/hechos/saldos-de-bodega-en-la-apertura.js';
 import { cargarContextoDeReglas } from './contexto-de-reglas.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import { ProcesadorDeEvento } from './procesador-de-evento.js';
@@ -30,6 +31,7 @@ export class ReprocesarClasificaciones {
     const cargado = await cargarContextoDeReglas(this.dependencias, operador, carga);
     if (!cargado) return;
     const { contexto } = cargado;
+    const conSaldos = await this.laAperturaTraeLaBodega();
     let despuesDe = 0;
     for (;;) {
       const pagina = { limite: PAGINA, despuesDe };
@@ -37,14 +39,23 @@ export class ReprocesarClasificaciones {
       if (eventos.length === 0) return;
       for (const evento of eventos) {
         const hecho = await this.dependencias.hechos.buscarBloqueando(evento.id);
-        if (!leToca(evento.nombre, hecho?.estado)) continue;
+        if (!leToca(evento.nombre, hecho?.estado, conSaldos)) continue;
         await this.procesador.procesar(operador, evento, { reproceso: true, contexto });
       }
       despuesDe = eventos.at(-1)!.numero ?? Number.MAX_SAFE_INTEGER;
     }
   }
+
+  /** Armada sin Inventarios, los saldos de bodega no están en la apertura: no se dan por resueltos. */
+  private async laAperturaTraeLaBodega(): Promise<boolean> {
+    const inicio = await this.dependencias.inicios.obtener('compartido');
+    return !inicio || !seArmoSinInventarios(inicio);
+  }
 }
 
-/** Solo lo pendiente; y lo que nunca llegó a hecho, si es un saldo inicial de bodega. */
-const leToca = (nombre: string, estado: string | undefined): boolean =>
-  estado === undefined ? EVENTOS_DE_SALDO_INICIAL_DE_BODEGA.includes(nombre) : estado === 'pendiente';
+/** Solo lo pendiente; y lo que nunca llegó a hecho, si es un saldo inicial de bodega que la apertura trae. */
+function leToca(nombre: string, estado: string | undefined, conSaldos: boolean): boolean {
+  const esSaldo = EVENTOS_DE_SALDO_INICIAL_DE_BODEGA.includes(nombre);
+  if (esSaldo && !conSaldos) return false;
+  return estado === undefined ? esSaldo : estado === 'pendiente';
+}

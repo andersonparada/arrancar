@@ -59,7 +59,10 @@ export interface MovimientosParaPagar {
   ligadoFuera(operador: Operador, movimientoId: string): Promise<boolean>;
 }
 
-/** Los módulos activos de la cuenta que cambian cómo se anota un pago. */
+/**
+ * Los módulos activos de la cuenta que cambian cómo se anota un pago. `cuentasPorPagar` solo es cierto si además la
+ * empresa no anota sus compras como pagadas: entonces «Pago a proveedores» espera allí.
+ */
 export interface ModulosDelPago {
   activos(operador: Operador): Promise<{ bancos: boolean; ventas: boolean; cuentasPorPagar: boolean }>;
 }
@@ -131,8 +134,10 @@ export interface ListaDeMovimientosDisponibles {
 export interface BusquedaDeDisponibles {
   sentido: 'pago' | 'devolucion';
   buscar?: string | undefined;
-  /** Si la cuenta usa Cuentas por pagar: «Pago a proveedores» no se ofrece. */
+  /** Con Cuentas por pagar y sin la opción de compras pagadas: «Pago a proveedores» no se ofrece. */
   conCuentasPorPagar: boolean;
+  /** Para preguntar qué movimientos ya están pagando en otro módulo. */
+  operador: Operador;
   /** El proveedor de la compra que se paga: sus cheques a otro nombre llevan aviso. */
   proveedorId?: string | undefined;
 }

@@ -12,6 +12,29 @@ import { cargarSaldoInicial, datosDeSaldoInicial, METODO } from './soporte/escen
 const entorno = usarEntornoApi();
 
 describe('saldo inicial de bodega anotado antes de iniciar la contabilidad', () => {
+  it('armada la apertura sin Inventarios, se dice como faltante y no se da por resuelto', async () => {
+    const h = await prepararHechosDeInventarios(entorno, 'saldosininventarios', {
+      antesDeIniciar: async (e) => {
+        expect((await e.cuenta.propietario.post(METODO, { metodo: 'promedio_ponderado' })).estado).toBe(200);
+        await cargarSaldoInicial(e.cuenta.propietario, datosDeSaldoInicial(e, '10', '500.00'));
+      },
+    });
+    const puente = await crearCuentaDeDetalle(h.propietario, { codigo: '1.8', nombre: 'Puente de apertura' });
+    expect((await enlazar(h.propietario, 'puente_de_apertura', { cuentaId: puente })).estado).toBe(200);
+    const { cuentaId, empresaId } = h.e.cuenta;
+    const modulo = `/api/plataforma/cuentas/${cuentaId}/modulos/inventarios`;
+    expect((await entorno.soporte.delete(modulo)).estado).toBeLessThan(300);
+
+    await cerrarLaCarga(h.e);
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId });
+    expect((await entorno.soporte.put(modulo)).estado).toBeLessThan(300);
+
+    const informe = await h.propietario.get('/api/contabilidad/reportes/hechos-sin-partida');
+    expect(informe.cuerpo, JSON.stringify(informe.cuerpo)).toMatchObject({
+      ...{ esperanLaApertura: 0, saldosFueraDeLaApertura: 1 },
+    });
+  });
+
   it('al cerrar la carga se da por resuelto y no cuenta como pendiente', async () => {
     const h = await prepararHechosDeInventarios(entorno, 'saldoantesdecontar', {
       antesDeIniciar: async (e) => {
@@ -22,14 +45,17 @@ describe('saldo inicial de bodega anotado antes de iniciar la contabilidad', () 
     const sinPartida = async () => {
       const informe = await h.propietario.get('/api/contabilidad/reportes/hechos-sin-partida');
       expect(informe.estado, JSON.stringify(informe.cuerpo)).toBe(200);
-      return informe.cuerpo.total as number;
+      return informe.cuerpo;
     };
-    expect(await sinPartida()).toBe(1);
+    expect(await sinPartida()).toMatchObject({
+      ...{ total: 0, elementos: [], esperanLaApertura: 1 },
+      ...{ cargaCerrada: false, saldosFueraDeLaApertura: 0 },
+    });
 
     const puente = await crearCuentaDeDetalle(h.propietario, { codigo: '1.8', nombre: 'Puente de apertura' });
     expect((await enlazar(h.propietario, 'puente_de_apertura', { cuentaId: puente })).estado).toBe(200);
     await cerrarLaCarga(h.e);
 
-    expect(await sinPartida()).toBe(0);
+    expect(await sinPartida()).toMatchObject({ total: 0, esperanLaApertura: 0, saldosFueraDeLaApertura: 0 });
   });
 });

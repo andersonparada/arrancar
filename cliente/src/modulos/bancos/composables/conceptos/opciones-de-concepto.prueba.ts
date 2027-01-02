@@ -1,4 +1,4 @@
-import { pagaComprasSinCuentasPorPagar } from './compras-pagadas-sin-cuentas-por-pagar';
+import { pagaComprasEnElLibro, proveedoresEnCuentasPorPagar } from './compras-pagadas-en-el-libro';
 import { describe, expect, it } from 'vitest';
 import type { Concepto } from '../../servicios/conceptos.api';
 import {
@@ -160,7 +160,7 @@ describe('liberarReservados', () => {
   });
   const pago = { ...fondo, id: 'pago', nombre: 'Pago a proveedores', claveDeSistema: 'pago_a_proveedor' };
 
-  it('«Pago a proveedores» se ofrece en la nota de débito solo con las compras pagadas sin Cuentas por pagar', () => {
+  it('«Pago a proveedores» se ofrece en la nota de débito solo con las compras pagadas, use o no Cuentas por pagar', () => {
     const sesion = (activas: boolean, modulos: string[]) => ({
       config: <T>() => activas as T,
       moduloActivo: (modulo: string) => modulos.includes(modulo),
@@ -173,9 +173,12 @@ describe('liberarReservados', () => {
         ),
       );
 
-    expect(pagaComprasSinCuentasPorPagar(sesion(true, ['libro-de-compras']))).toBe(true);
-    expect(pagaComprasSinCuentasPorPagar(sesion(true, ['libro-de-compras', 'cuentas-por-pagar']))).toBe(false);
-    expect(pagaComprasSinCuentasPorPagar(sesion(false, ['libro-de-compras']))).toBe(false);
+    const conPagar = ['libro-de-compras', 'cuentas-por-pagar'];
+    expect(pagaComprasEnElLibro(sesion(true, ['libro-de-compras']))).toBe(true);
+    expect(pagaComprasEnElLibro(sesion(true, conPagar))).toBe(true);
+    expect(pagaComprasEnElLibro(sesion(false, ['libro-de-compras']))).toBe(false);
+    expect(proveedoresEnCuentasPorPagar(sesion(true, conPagar))).toBe(false);
+    expect(proveedoresEnCuentasPorPagar(sesion(false, conPagar))).toBe(true);
     expect(ofrecidos(true, 'debito')).toContain('Pago a proveedores');
     expect(ofrecidos(true, 'credito')).not.toContain('Pago a proveedores');
     expect(ofrecidos(false, 'debito')).not.toContain('Pago a proveedores');

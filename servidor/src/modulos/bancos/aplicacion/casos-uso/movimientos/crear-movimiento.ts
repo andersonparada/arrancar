@@ -2,9 +2,9 @@ import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CuentaBancariaInactiva } from '../../../dominio/errores.js';
-import { CuentasPorPagarInactivo, NotaNoMarcable } from '../../../dominio/errores-de-origen.js';
+import { NotaNoMarcable } from '../../../dominio/errores-de-origen.js';
 import { CLAVE_DE_PAGO_A_PROVEEDORES } from '../../../dominio/asignacion-de-concepto.js';
-import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/conceptos-reservados.js';
+import { exigirMarcaPosible } from '../../exigir-marca-posible.js';
 import { exigirInteresesCoherentes } from '../../../dominio/intereses.js';
 import { exigirParteAdmitida } from '../../../dominio/partes-en-tarjeta.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
@@ -183,7 +183,7 @@ export class CrearMovimiento {
       return conceptos.elegido(solicitud.conceptoId, solicitud.tipo, { modulosActivos, esTarjeta });
     }
     if (solicitud.tipo !== 'debito') throw new NotaNoMarcable();
-    if (!(await modulosDeOrigen.estaActivo(operador, MODULO_CUENTAS_POR_PAGAR))) throw new CuentasPorPagarInactivo();
+    await exigirMarcaPosible(modulosDeOrigen, operador);
     return conceptos.deSistema(operador, CLAVE_DE_PAGO_A_PROVEEDORES);
   }
 }

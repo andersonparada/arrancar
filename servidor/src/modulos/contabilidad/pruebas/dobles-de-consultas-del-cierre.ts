@@ -42,6 +42,12 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
     return this.sinHecho;
   }
 
+  saldosDeBodega = 0;
+
+  async saldosDeBodegaAntesDe(): Promise<number> {
+    return this.saldosDeBodega;
+  }
+
   async partidasSinContabilizar(): Promise<number> {
     return this.sinContabilizar;
   }

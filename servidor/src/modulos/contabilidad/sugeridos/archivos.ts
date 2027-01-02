@@ -21,7 +21,7 @@ const PUNTOS_POR_REVISAR = [
   '7. Las cuentas unidas (1.1.17, 1.1.19 y 5.1.02); si quiere detalle, se separan antes de importar.',
   '8. La categoría de cada artículo y el concepto de ingreso de cada producto.',
   '9. La apertura: la puente a Capital, y los sueldos y cuotas por pagar.',
-  '10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06.',
+  '10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.19, 1.1.24 a 1.1.28 y 3.1.06.',
   '11. Con animales: el precio fijo por clase y cabezas por ese precio contra 1.1.29 y 1.2.11.',
   '12. Renta de tierra cobrada (4.2.08): si es renta de capital o de su giro, y cómo se declara su ISR.',
   '13. Si es sociedad, no importe estos enlaces sin cambiarlos: el aporte de un socio es 2.1.28 (no 3.1.02) y el retiro 1.1.30 (no 3.1.04).',
@@ -50,7 +50,7 @@ export const HOJA_DE_FIRMA = [
   'NIT:',
   'Fecha:',
   'Firma:',
-  'Versión: Propuesta 9, 2027-01-01',
+  'Versión: Propuesta 10, 2027-01-02',
 ];
 
 const cuentas = (): string[][] => {

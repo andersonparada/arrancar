@@ -1,8 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { sinTercero } from '../../../dominio/asignacion-de-tercero.js';
 import { CLAVE_DE_PAGO_A_PROVEEDORES } from '../../../dominio/asignacion-de-concepto.js';
-import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/conceptos-reservados.js';
-import { CuentasPorPagarInactivo, NotaNoMarcable, NotaYaMarcada } from '../../../dominio/errores-de-origen.js';
+import { exigirMarcaPosible } from '../../exigir-marca-posible.js';
+import { NotaNoMarcable, NotaYaMarcada } from '../../../dominio/errores-de-origen.js';
 import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import { movimientoExistente, type DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
 
@@ -18,7 +18,7 @@ export class MarcarNota {
   constructor(private readonly dependencias: DependenciasDeMovimientos) {}
 
   /**
-   * @throws CuentasPorPagarInactivo si el módulo no está activo.
+   * @throws CuentasPorPagarInactivo si el módulo no está activo; NotaNoSeMarcaConComprasPagadas con la opción encendida.
    * @throws NoEsUnaNota si es el saldo inicial; NotaNoMarcable si no es una nota de débito suelta y vigente;
    *   NotaYaMarcada si ya lo está; y lo que rechace quien escucha `bancos.movimiento_por_cambiar`.
    */
@@ -28,7 +28,7 @@ export class MarcarNota {
       const movimiento = await movimientoExistente(repositorio, movimientoId);
       movimiento.exigirClase(false);
       movimiento.exigirNotaDeDebitoMarcable();
-      if (!(await modulosDeOrigen.estaActivo(operador, MODULO_CUENTAS_POR_PAGAR))) throw new CuentasPorPagarInactivo();
+      await exigirMarcaPosible(modulosDeOrigen, operador);
       const anterior = await consultas.obtener(movimientoId);
       if (anterior.marcadaParaModulo) throw new NotaYaMarcada();
       if (anterior.interesBruto !== null) throw new NotaNoMarcable();

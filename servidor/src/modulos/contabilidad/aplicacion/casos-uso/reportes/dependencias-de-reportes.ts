@@ -1,4 +1,6 @@
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { CargaInicial } from '../../puertos/carga-inicial.js';
+import type { DependenciasDePartidas } from '../partidas/dependencias-de-partidas.js';
 import type { SaldosDeLosModulos } from '../../puertos/puertos-de-apertura.js';
 import type { ResolutorDeEnlaces } from '../../puertos/puertos-de-hechos.js';
 import type {
@@ -17,6 +19,8 @@ export interface DependenciasDeReportes {
   auxiliar: ConsultasDelAuxiliar;
   hechosSinPartida: ConsultasDeHechosSinPartida;
   origenes: ConsultasDePartidasPorOrigen;
+  inicios: DependenciasDePartidas['inicios'];
+  cargaInicial: CargaInicial;
   /** Lo que dicen los demás módulos de sus saldos (cuadraturas). */
   modulos: SaldosDeLosModulos;
   enlaces: ResolutorDeEnlaces;

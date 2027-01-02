@@ -1,7 +1,10 @@
 import { and, desc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { TipoDeCambio } from '../../../core/compartido/dominio/tipo-de-cambio.js';
-import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import {
+  contextoEnCurso,
+  transaccionEnCurso,
+} from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { conceptos } from '../../../bancos/infraestructura/persistencia/conceptos.tablas.js';
 import { cuentasBancarias } from '../../../bancos/infraestructura/persistencia/cuentas-bancarias.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
@@ -12,13 +15,14 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-notas-para-ligar.js';
 import type { NotaParaLigar } from '../../dominio/nota-para-ligar.js';
 import { pagos } from './pagos.tablas.js';
-import { sinPagarUnaCompra } from './sin-pagar-una-compra.sql.js';
+import { anotaEnElLibro } from '../compras-del-libro.js';
+import { esperaEnCuentasPorPagar, sinPagarUnaCompra } from './sin-pagar-una-compra.sql.js';
 
 /** La clave del concepto de sistema que Bancos usa como marca de «nota para Cuentas por pagar». */
 const CLAVE_DE_LA_MARCA = 'pago_a_proveedor';
 
 /** Una nota de débito suelta (sin transferencia, sin origen, que no es saldo inicial ni inverso), vigente y marcada. */
-const esLigable = sql<boolean>`(
+const esLigable = (enElLibro: boolean) => sql<boolean>`(
   ${movimientos.tipo} = 'debito' and not ${movimientos.saldoInicial}
   and ${movimientos.transferenciaId} is null and ${movimientos.revierteAId} is null
   and ${movimientos.moduloDeOrigen} is null
@@ -28,6 +32,7 @@ const esLigable = sql<boolean>`(
     where ${conceptos.id} = ${movimientos.conceptoId} and ${conceptos.claveDeSistema} = ${CLAVE_DE_LA_MARCA}
   )
   and ${sinPagarUnaCompra(movimientos.id)}
+  and ${esperaEnCuentasPorPagar(movimientos.id, enElLibro)}
 )`;
 
 /** Lo que suman los pagos vigentes que ligan la nota. */
@@ -36,7 +41,7 @@ const aplicado = sql<string>`coalesce((
   where ${pagos.movimientoId} = ${movimientos.id} and ${pagos.forma} = 'nota_ligada' and ${pagos.estado} = 'vigente'
 ), 0)`;
 
-const columnas = {
+const columnas = (enElLibro: boolean) => ({
   movimientoId: movimientos.id,
   cuentaBancariaId: movimientos.cuentaBancariaId,
   fecha: movimientos.fecha,
@@ -46,8 +51,8 @@ const columnas = {
   numero: movimientos.numero,
   beneficiario: movimientos.beneficiario,
   creadoPor: movimientos.creadoPor,
-  ligable: esLigable,
-};
+  ligable: esLigable(enElLibro),
+});
 
 type FilaDeNota = {
   movimientoId: string;
@@ -75,7 +80,7 @@ const aNota = ({ monto, tipoDeCambio, ...resto }: FilaDeNota): NotaParaLigar => 
 export class NotasParaLigarDrizzle implements NotasParaLigar {
   async bloquear(movimientoId: string): Promise<NotaParaLigar | null> {
     const [fila] = await transaccionEnCurso()
-      .select(columnas)
+      .select(columnas(await anotaEnElLibro(contextoEnCurso())))
       .from(movimientos)
       .where(eq(movimientos.id, movimientoId))
       .for('update');
@@ -83,16 +88,17 @@ export class NotasParaLigarDrizzle implements NotasParaLigar {
   }
 
   async listar(filtro: FiltroDeNotasParaLigar): Promise<NotaConDisponible[]> {
+    const enElLibro = await anotaEnElLibro(contextoEnCurso());
     const filas = await transaccionEnCurso()
       .select({
-        ...columnas,
+        ...columnas(enElLibro),
         cuentaBancariaNombre: cuentasBancarias.nombre,
         referencia: movimientos.referencia,
         aplicado,
       })
       .from(movimientos)
       .innerJoin(cuentasBancarias, eq(cuentasBancarias.id, movimientos.cuentaBancariaId))
-      .where(and(esLigable, ...condicionesDe(filtro)))
+      .where(and(esLigable(enElLibro), ...condicionesDe(filtro)))
       .orderBy(desc(movimientos.fecha), desc(movimientos.id))
       .limit(filtro.limite);
     return filas.map(({ aplicado: aplicadoTexto, cuentaBancariaNombre, referencia, ...nota }) => ({

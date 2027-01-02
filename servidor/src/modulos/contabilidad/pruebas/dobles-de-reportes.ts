@@ -132,6 +132,16 @@ export class ModulosQueResponden {
   }
 }
 
+/** Sin hechos, sin inicio y con la carga abierta. */
+const hechosSinPartidaVacios = (): Pick<DependenciasDeReportes, 'hechosSinPartida' | 'inicios' | 'cargaInicial'> => ({
+  hechosSinPartida: {
+    listar: async () => ({ elementos: [], total: 0, esperanLaApertura: 0 }),
+    saldosDeBodegaAntesDe: async () => 0,
+  },
+  inicios: { obtener: async () => null } as unknown as DependenciasDeReportes['inicios'],
+  cargaInicial: { obtener: async () => ({ fechaDeInicio: null, cerrada: false }) },
+});
+
 /** Las dependencias de los reportes con dobles en memoria; lo que no se usa en la prueba queda vacío. */
 export function armarDependenciasDeReportes() {
   const saldos = new SaldosFijos();
@@ -146,7 +156,7 @@ export function armarDependenciasDeReportes() {
     },
     saldos,
     auxiliar,
-    hechosSinPartida: { listar: async () => ({ elementos: [], total: 0 }) },
+    ...hechosSinPartidaVacios(),
     origenes: { listar: async () => ({ elementos: [], total: 0 }) },
     modulos,
     enlaces,

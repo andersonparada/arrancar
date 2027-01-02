@@ -124,6 +124,8 @@ export interface ConsultasDelCierre {
   hechosConError(fechas: { hasta: string }): Promise<HechosConError>;
   /** Eventos contables del registro que aún no tienen hecho. */
   eventosSinHecho(nombres: readonly string[]): Promise<number>;
+  /** Los saldos iniciales de bodega vigentes con fecha anterior a esa. */
+  saldosDeBodegaAntesDe(fecha: string): Promise<number>;
   /** Partidas en borrador o por aprobar con fecha dentro del mes. */
   partidasSinContabilizar(fechas: { desde: string; hasta: string }): Promise<number>;
   /** Partidas automáticas del mes con el hecho en un ejercicio anterior al de su fecha. */

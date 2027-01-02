@@ -9555,3 +9555,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pago sigue en la lista al corregirlo, «Venta con factura» sin concepto llega a preguntar si es de una venta anotada y
   enlaza la venta, y los conceptos inactivos se pueden reactivar. Migraciones `0099` de Ventas y cobros y `0040` de
   Ganadería; sin permisos ni rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-E).
+- **2027-01-02 · VISTA-98 (pendientes contables de LC-DP-11).** «Pago a proveedores» se enlaza a 1.1.19 en las
+  plantillas; el saldo de bodega que espera la apertura se avisa aparte en «Hechos sin partida» y lo que quedó fuera de
+  una apertura sin Inventarios se dice como faltante; «Compras ya pagadas» no se apaga con notas «Pago a proveedores» sin
+  ligar y, encendida, la nota no se marca para Cuentas por pagar. Anotada sin programar la respuesta del representante
+  sobre la factura que cubre varias ventas de ganado. Sin migraciones, permisos ni rutas. Pendientes en
+  `docs/modulos/planes-2026-12-28/restos/LC-DP.md` (VISTA-98).
