@@ -4,29 +4,29 @@ import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import {
+  avisoDelElegido,
   avisoDeMovimientos,
   dondeAnotar,
   opcionesDeMovimiento,
+  recordarElegido,
   textoDelMovimiento,
+  type MovimientoRecordado,
 } from '../../composables/pagos/opciones-del-pago';
 import type { OpcionesDelPago } from '../../composables/pagos/usar-opciones-de-pago';
-import type { MovimientoDisponible } from '../../servicios/pagos.api';
 import { TEXTOS_DEL_PAGO as textos } from '../../textos-de-compras-pagadas';
 
 /** El cheque, transferencia o crédito de Bancos: se busca en el servidor; sin permiso de verlos, se dice qué hacer. */
 const props = defineProps<{ opciones: OpcionesDelPago; devolucion?: boolean; aclarar?: boolean; error?: string }>();
 const movimientoId = defineModel<string | null>({ required: true });
 
-const elegido = ref<MovimientoDisponible | null>(null);
-// El elegido se recuerda para que buscar otro no lo quite de las opciones.
+const recordado = ref<MovimientoRecordado | null>(null);
 watch(
   () => [movimientoId.value, props.opciones.movimientos] as const,
-  ([id, movimientos]) => {
-    const anterior = [elegido.value, props.opciones.yaTiene].find((m) => m?.id === id) ?? null;
-    elegido.value = movimientos.find((m) => m.id === id) ?? anterior;
-  },
+  ([id]) => (recordado.value = recordarElegido(id, props.opciones, recordado.value)),
   { immediate: true },
 );
+const elegido = computed(() => recordado.value?.movimiento ?? null);
+const avisoDelCheque = computed(() => avisoDelElegido(recordado.value, props.opciones.proveedorDeLaLista));
 const lista = computed(() => opcionesDeMovimiento(props.opciones.movimientos, elegido.value));
 const aviso = computed(() => {
   const { buscado, movimientos, hayMas, falloDeBusqueda } = props.opciones;
@@ -74,11 +74,11 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', alVolver)
       @buscar="opciones.buscar"
     />
     <p
-      v-if="elegido?.aviso && movimientoId"
+      v-if="avisoDelCheque && movimientoId"
       role="status"
       class="rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
     >
-      {{ elegido.aviso }}
+      {{ avisoDelCheque }}
     </p>
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       {{ textos.movimientoVacio }} <template v-if="admiteNoSe">{{ textos.movimientoONoSe }}</template>

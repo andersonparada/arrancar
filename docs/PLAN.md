@@ -9545,3 +9545,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (respuestas del contador y del representante); el documento de la venta se lee entero; la ficha de compra se refresca al
   anotar el pago; un cheque a nombre de otro avisa sin bloquear; y «Cheque 101» se lee una vez. Decisiones y pendientes
   en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-C).
+- **2027-01-01 · VISTA-96-D (puntos bajos de la segunda vista).** «Registrar su factura» avisa al abrir del concepto
+  inactivo con que se vendió y quién lo reactiva, y conserva lo elegido si el servidor rechaza un concepto; el aviso del
+  cheque no queda con el proveedor anterior; y «Venta con factura» solo manda a ventanas que la persona puede abrir. Sin
+  migraciones, permisos ni rutas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md` (VISTA-96-D).

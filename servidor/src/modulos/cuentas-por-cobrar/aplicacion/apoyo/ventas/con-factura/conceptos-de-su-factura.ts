@@ -2,10 +2,12 @@ import type { Auditoria } from '../../../../../core/compartido/aplicacion/audito
 import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
 import {
   conceptoPropuesto,
+  conceptosInactivosDeLaVenta,
   conElConceptoElegido,
   productosSinConcepto,
   type ConceptoDeIngresoPermitido,
   type ConceptoElegido,
+  type ConceptoInactivoDeLaVenta,
   type LineaPorFacturar,
   type ProductoSinConcepto,
 } from '../../../../dominio/conceptos-de-la-factura.js';
@@ -57,6 +59,14 @@ export class ConceptosDeSuFactura {
       otraCuenta: await cuentas.conOtraCuenta(operador, ventaId, ids),
     };
     return productos.map((producto) => porElegir(producto, datos));
+  }
+
+  /** Los conceptos de la venta que hoy están inactivos, para avisarlo al abrir (VISTA-96-D). */
+  async inactivos(ventaId: string): Promise<ConceptoInactivoDeLaVenta[]> {
+    const { lecturas } = this.dependencias;
+    const lineas = await lecturas.lineasDeLaVenta(ventaId);
+    const ids = lineas.flatMap(({ conceptoDeIngresoId }) => (conceptoDeIngresoId ? [conceptoDeIngresoId] : []));
+    return conceptosInactivosDeLaVenta(lineas, await lecturas.conceptosInactivos([...new Set(ids)]));
   }
 
   /**

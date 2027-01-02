@@ -32,6 +32,8 @@ export interface OpcionesDelPago extends Omit<OpcionesDePago, 'tipoDePersona' | 
   falloDeBusqueda: boolean;
   /** Lo que se buscó para la lista de movimientos que se ve. */
   buscado: string;
+  /** El proveedor con que se trajo la lista: los avisos de sus cheques son respecto de él. */
+  proveedorDeLaLista?: string | undefined;
   buscar: (texto: string) => void;
   reintentar: () => void;
   /** El movimiento que el pago que se corrige ya tiene: no sale entre los disponibles. */
@@ -52,7 +54,8 @@ export interface ConsultaDeLasOpciones {
 function usarPeticionDeOpciones({ sentido, fecha, proveedorId }: ConsultaDeLasOpciones) {
   const datos = ref<OpcionesDePago | null>(null);
   const fallo = ref(false);
-  const buscado = ref('');
+  /** Con qué se pidió lo que se ve. */
+  const deLaLista = ref<{ buscado: string; proveedorId?: string | undefined }>({ buscado: '' });
   let texto = '';
   let ultima = 0;
 
@@ -65,15 +68,15 @@ function usarPeticionDeOpciones({ sentido, fecha, proveedorId }: ConsultaDeLasOp
     fallo.value = !respuesta;
     if (!respuesta) return;
     datos.value = respuesta;
-    buscado.value = nuevo;
+    deLaLista.value = { buscado: nuevo, proveedorId: de.proveedorId };
   }
   const olvidar = (): void => {
     datos.value = null;
     fallo.value = false;
-    buscado.value = '';
+    deLaLista.value = { buscado: '' };
     texto = '';
   };
-  return { datos, fallo, buscado, pedir, olvidar };
+  return { datos, fallo, deLaLista, pedir, olvidar };
 }
 
 /** Busca cuando se deja de escribir, no con cada tecla. */
@@ -88,7 +91,7 @@ function usarBusquedaConEspera(pedir: (texto: string) => Promise<void>) {
 
 /** Solo se pide cuando `activas` es verdadero. */
 export function usarOpcionesDePago(activas: MaybeRefOrGetter<boolean>, consulta: ConsultaDeLasOpciones) {
-  const { datos, fallo, buscado, pedir, olvidar } = usarPeticionDeOpciones(consulta);
+  const { datos, fallo, deLaLista, pedir, olvidar } = usarPeticionDeOpciones(consulta);
   watch(
     () => {
       const { sentido, fecha, proveedorId } = consulta;
@@ -105,6 +108,6 @@ export function usarOpcionesDePago(activas: MaybeRefOrGetter<boolean>, consulta:
   return computed<OpcionesDelPago>(() => ({
     ...(datos.value ?? SIN_DATOS),
     ...{ fallo: fallo.value && !datos.value, falloDeBusqueda: fallo.value && !!datos.value },
-    ...{ buscado: buscado.value, buscar, reintentar },
+    ...{ buscado: deLaLista.value.buscado, proveedorDeLaLista: deLaLista.value.proveedorId, buscar, reintentar },
   }));
 }

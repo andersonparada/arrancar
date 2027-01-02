@@ -1,4 +1,4 @@
-import type { ProductoSinConcepto } from '../../dominio/conceptos-de-la-factura.js';
+import type { ConceptoInactivoDeLaVenta, ProductoSinConcepto } from '../../dominio/conceptos-de-la-factura.js';
 
 /** Solo id y nombre: quien registra puede no tener permiso de ver los conceptos del Libro. */
 export interface OpcionDeConcepto {
@@ -17,4 +17,6 @@ export interface ProductoPorElegirDto extends ProductoSinConcepto {
 
 export interface ConceptosDeSuFacturaDto {
   productos: ProductoPorElegirDto[];
+  /** Con los que se vendió y hoy están inactivos: hay que reactivarlos antes de registrar la factura. */
+  inactivos: ConceptoInactivoDeLaVenta[];
 }

@@ -14,7 +14,7 @@ interface Dependencias {
   permisosDeUsuario: PermisosDeUsuario;
   moduloDeFacturas: ModuloDeFacturas;
   consultas: Pick<ConsultasDeVentas, 'obtener'>;
-  conceptos: Pick<ConceptosDeSuFactura, 'porElegir'>;
+  conceptos: Pick<ConceptosDeSuFactura, 'porElegir' | 'inactivos'>;
 }
 
 /** Los productos vendidos sin concepto de ingreso y los conceptos que se pueden elegir para cada uno. */
@@ -42,6 +42,8 @@ export class ConsultarConceptosDeSuFactura extends CasoDeUsoConFuncion<
     if (!tienePermiso(asignaciones, 'cuentas-por-cobrar.ventas.ver')) throw new AccesoDenegado();
     await this.dependencias.moduloDeFacturas.exigirActivo(operador);
     await this.dependencias.consultas.obtener(ventaId);
-    return { productos: await this.dependencias.conceptos.porElegir(operador, ventaId) };
+    const { conceptos } = this.dependencias;
+    const productos = await conceptos.porElegir(operador, ventaId);
+    return { productos, inactivos: await conceptos.inactivos(ventaId) };
   }
 }

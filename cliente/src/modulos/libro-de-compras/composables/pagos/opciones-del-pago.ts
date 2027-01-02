@@ -87,6 +87,36 @@ export function opcionesDeMovimiento(
   ];
 }
 
+/** El movimiento elegido y el proveedor con que se trajo la lista donde se vio. */
+export interface MovimientoRecordado {
+  movimiento: MovimientoDisponible;
+  proveedorId: string | undefined;
+}
+
+/** Lo que se ve al recordar: la lista, su proveedor y el movimiento que el pago que se corrige ya tiene. */
+export interface ListaALaVista {
+  movimientos: readonly MovimientoDisponible[];
+  proveedorDeLaLista?: string | undefined;
+  yaTiene?: MovimientoDisponible | undefined;
+}
+
+/**
+ * El de la lista que se ve; si buscar otro lo quitó, el que ya se recordaba. El que el pago ya tiene se pudo recordar
+ * antes de que llegara la lista, sin proveedor: ese se toma de nuevo, o se avisaría de un cambio que no hubo.
+ */
+export function recordarElegido(
+  id: string | null,
+  vista: ListaALaVista,
+  anterior: MovimientoRecordado | null,
+): MovimientoRecordado | null {
+  const { movimientos, proveedorDeLaLista: proveedorId, yaTiene } = vista;
+  const enLaLista = movimientos.find((m) => m.id === id);
+  if (enLaLista) return { movimiento: enLaLista, proveedorId };
+  const elQueTiene = yaTiene && yaTiene.id === id ? { movimiento: yaTiene, proveedorId } : null;
+  const sirve = anterior?.movimiento.id === id && (anterior.proveedorId !== undefined || !elQueTiene);
+  return sirve ? anterior : elQueTiene;
+}
+
 /** Lo que se dice al pie de la lista: que está cortada o que la búsqueda no encontró nada. */
 export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; hayMas: boolean }): string | null {
   const { buscado, cantidad, hayMas } = lista;
@@ -95,6 +125,24 @@ export function avisoDeMovimientos(lista: { buscado: string; cantidad: number; h
     return `Se muestran solo los ${cantidad} más recientes. Escriba el número, el beneficiario o el monto para buscar los demás.`;
   }
   return buscado && !cantidad ? 'Ningún movimiento disponible coincide.' : null;
+}
+
+/**
+ * Lo que se dice del cheque elegido. Si cambió el proveedor y el cheque ya no vino en la lista, su aviso era del
+ * anterior: solo se pide revisar a nombre de quién está.
+ */
+export function avisoDelElegido(
+  recordado: MovimientoRecordado | null,
+  proveedorDeLaLista: string | undefined,
+): string | undefined {
+  if (!recordado) return undefined;
+  const { movimiento, proveedorId } = recordado;
+  if (proveedorId === proveedorDeLaLista) return movimiento.aviso;
+  if (movimiento.tipo !== 'cheque') return undefined;
+  const aNombre = movimiento.beneficiario?.trim()
+    ? `está a nombre de ${movimiento.beneficiario}`
+    : 'no tiene beneficiario anotado';
+  return `Cambió el proveedor y este cheque ${aNombre}. Revise que sea el de esta compra; si lo es, puede guardar.`;
 }
 
 // Los dos permisos: sin el de ver no se entra a la pantalla, y sin el otro no se puede anotar en ella.

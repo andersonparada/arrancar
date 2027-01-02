@@ -102,7 +102,7 @@ export function usarSuFactura(venta: () => Venta, alGuardar: () => void) {
     tipo.reiniciar();
     errores.value = {};
     abierta.value = true;
-    void conceptos.cargar();
+    conceptos.abrir();
   }
   const cerrar = () => void (enviando.value || (abierta.value = false));
 

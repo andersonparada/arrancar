@@ -48,6 +48,26 @@ export function productosSinConcepto(lineas: readonly LineaPorFacturar[]): Produ
   return [...productos.values()];
 }
 
+export interface ConceptoInactivoDeLaVenta {
+  conceptoId: string;
+  nombre: string;
+  /** Los productos que se vendieron con él. */
+  productos: string[];
+}
+
+/** Los conceptos con que se vendió algo y que hoy no se pueden usar: el Libro no admite la factura con ellos. */
+export function conceptosInactivosDeLaVenta(
+  lineas: readonly LineaPorFacturar[],
+  inactivos: readonly { id: string; nombre: string }[],
+): ConceptoInactivoDeLaVenta[] {
+  const vendidas = lineas.filter(vaEnLaFactura);
+  return inactivos.flatMap(({ id, nombre }) => {
+    const conEl = vendidas.filter((linea) => linea.conceptoDeIngresoId === id);
+    const productos = [...new Set(conEl.map(({ descripcion }) => descripcion))];
+    return productos.length > 0 ? [{ conceptoId: id, nombre, productos }] : [];
+  });
+}
+
 /**
  * El que se propone, que la persona confirma: el de la factura anterior si no hay duda de cuál fue (uno solo de ese
  * tipo que la venta no decía); si no, el que el producto tiene hoy. Solo si se puede usar.

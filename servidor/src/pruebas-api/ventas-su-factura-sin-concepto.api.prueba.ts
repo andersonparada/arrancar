@@ -17,6 +17,7 @@ const entorno = usarEntornoApi();
 let e: EscenarioConFactura;
 let oficina: ClienteApi;
 const conceptos = {} as Record<'maiz' | 'sacos' | 'fletes', string>;
+let iva: { pendiente: string; debito: string };
 
 const crearConcepto = async (nombre: string, tipo: string) =>
   (await e.cuenta.propietario.post('/api/libro-de-ventas/conceptos-de-ingreso', { nombre, tipo, activo: true })).cuerpo
@@ -38,6 +39,7 @@ beforeAll(async () => {
     ...{ codigo: '6.9', nombre: 'Ventas de sacos', resultados: true, naturaleza: 'acreedora' },
   });
   expect(cuentas.ingresos_por_ventas).not.toBe(deSacos);
+  iva = { pendiente: cuentas.iva_pendiente_de_documentar, debito: cuentas.iva_debito_fiscal };
   await e.cuenta.propietario.put('/api/contabilidad/enlaces/ingresos_por_ventas', {
     llave: conceptos.sacos,
     cuentaId: deSacos,
@@ -75,6 +77,15 @@ const ponerAlProducto = (productoId: string, conceptoId: string) =>
     productoId,
     conceptoId,
   ]);
+
+const lineasContables = () =>
+  comoPropietario<{ id: string; cuenta: string; debe: string; haber: string }>(
+    `select l.id, l.cuenta_id as cuenta, l.debe::text as debe, l.haber::text as haber
+     from contabilidad.lineas_de_partida l
+     join contabilidad.partidas p on p.id = l.partida_id and p.empresa_id = l.empresa_id
+     where p.empresa_id = $1 and p.estado = 'contabilizada' order by l.debe desc`,
+    [e.cuenta.empresaId],
+  );
 
 const ruta = (ventaId: string, final: string) => `/api/${P}/ventas/${ventaId}/${final}`;
 
@@ -141,6 +152,40 @@ describe('«Registrar su factura» de lo vendido sin concepto de ingreso', () =>
         expect.objectContaining({ id: conceptos.maiz, otraCuenta: false }),
       ]),
     );
+  });
+
+  it('con un concepto de otra cuenta la partida solo pasa el IVA pendiente a débito: no hay ingreso nuevo', async () => {
+    const { ventaId, productoId } = await ventaSinConcepto();
+    const antes = new Set((await lineasContables()).map(({ id }) => id));
+
+    const con = await registrar(ventaId, [{ productoId, conceptoDeIngresoId: conceptos.sacos }]);
+    await e.cuenta.propietario.post(`${RUTA_DE_HECHOS}/reprocesar`, {});
+
+    expect(con.estado, JSON.stringify(con.cuerpo)).toBe(201);
+    const nuevas = (await lineasContables()).filter(({ id }) => !antes.has(id));
+    expect(nuevas.map(({ cuenta, debe, haber }) => [cuenta, debe, haber])).toEqual([
+      [iva.pendiente, '12.00', '0.00'],
+      [iva.debito, '0.00', '12.00'],
+    ]);
+  });
+
+  it('avisa al abrir del concepto con que se vendió y hoy está inactivo', async () => {
+    const venta = await unQuintal(e);
+    const inactivar = (activo: boolean) =>
+      comoPropietario('update libro_de_ventas.conceptos_de_ingreso set activo = $2 where id = $1', [
+        conceptos.maiz,
+        activo,
+      ]);
+    await inactivar(false);
+
+    const abierta = await oficina.get(ruta(venta.id, 'conceptos-de-la-factura'));
+    await inactivar(true);
+
+    expect(abierta.cuerpo).toMatchObject({
+      productos: [],
+      inactivos: [{ conceptoId: conceptos.maiz, nombre: 'Venta de granos' }],
+    });
+    expect(abierta.cuerpo.inactivos[0].productos).toHaveLength(1);
   });
 
   it('al anular y volver a ligar propone el de la factura anterior', async () => {

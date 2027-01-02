@@ -31,6 +31,15 @@ export class ConceptosDeLaFacturaDrizzle implements LecturasDeConceptosDeLaFactu
       .orderBy(asc(conceptosDeIngreso.nombre));
   }
 
+  async conceptosInactivos(conceptoIds: readonly string[]) {
+    if (conceptoIds.length === 0) return [];
+    return transaccionEnCurso()
+      .select({ id: conceptosDeIngreso.id, nombre: conceptosDeIngreso.nombre })
+      .from(conceptosDeIngreso)
+      .where(and(inArray(conceptosDeIngreso.id, [...conceptoIds]), eq(conceptosDeIngreso.activo, false)))
+      .orderBy(asc(conceptosDeIngreso.nombre));
+  }
+
   async conceptosDeHoy(productoIds: readonly string[]) {
     const filas = await transaccionEnCurso()
       .select({ id: productos.id, conceptoId: productos.conceptoDeIngresoId })
