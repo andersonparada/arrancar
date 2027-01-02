@@ -6,6 +6,11 @@ export interface FiltroDeNotasSinAplicar {
   cuentaBancariaId?: string;
   /** Solo las notas de cuentas de esta moneda; sin ella, todas (la conciliación de R1 pide `GTQ`). */
   moneda?: string;
+  /**
+   * Si la empresa anota sus compras como pagadas, para dejar fuera las notas que entonces no esperan aquí. Sin él se lee
+   * la opción; quien decide si puede cambiarse pasa `false`, porque en esa transacción ya está guardado el valor nuevo.
+   */
+  enElLibro?: boolean;
 }
 
 /** Una nota de débito marcada para Cuentas por pagar a la que, al corte, todavía le queda algo por aplicar. */

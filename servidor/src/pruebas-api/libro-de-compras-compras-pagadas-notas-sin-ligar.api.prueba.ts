@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { bien, ComprasConLoGuardado } from './soporte/escenario-de-compras-con-lo-guardado.js';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
-import { conceptoDeSistema, crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
+import { conceptoDeSistema, conceptoGeneral, crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
 import { enlazarRol } from './soporte/escenario-de-hechos-api.js';
 
 const NOTAS = '/api/bancos/notas';
@@ -98,5 +98,22 @@ describe('una nota «Pago a proveedores» sin ligar', () => {
     expect((await apagar()).estado).toBe(204);
     const paraLigar = await bien(c.g.dueno.get('/api/cuentas-por-pagar/pagos/notas-para-ligar'));
     expect(JSON.stringify(paraLigar)).not.toContain(notaId);
+  });
+
+  it('marcada para Cuentas por pagar y sin aplicar, impide volver a encender la opción', async () => {
+    const { id } = await bien(
+      c.g.dueno.post(NOTAS, {
+        ...{ cuentaBancariaId, tipo: 'debito', fecha: c.hoy, monto: '1120.00' },
+        conceptoId: await conceptoGeneral(c.g.dueno),
+        ...{ referencia: 'TR-2', beneficiario: 'Agroservicio', observaciones: null },
+      }),
+    );
+    await bien(c.g.dueno.post(`${NOTAS}/${id}/marcar`, {}));
+
+    const respuesta = await entorno.soporte.put(OPCION, { nivel: 'empresa', valor: true, motivo: 'Prueba' });
+
+    expect(respuesta.cuerpo.error, JSON.stringify(respuesta.cuerpo)).toMatchObject({
+      codigo: 'cuentas_por_pagar_con_pendientes',
+    });
   });
 });

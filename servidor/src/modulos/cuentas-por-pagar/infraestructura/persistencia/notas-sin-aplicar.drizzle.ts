@@ -59,10 +59,11 @@ export class NotasSinAplicarDrizzle implements ConsultasDeNotasSinAplicar {
     corte,
     cuentaBancariaId,
     moneda,
+    enElLibro,
   }: FiltroDeNotasSinAplicar): Promise<NotaSinAplicar[]> {
     const dela = cuentaBancariaId ? sql`and m.cuenta_bancaria_id = ${cuentaBancariaId}::uuid` : sql``;
     const deLaMoneda = moneda ? sql`and m.moneda = ${moneda}` : sql``;
-    const enElLibro = await anotaEnElLibro(contextoEnCurso());
+    const filtrarPorElLibro = enElLibro ?? (await anotaEnElLibro(contextoEnCurso()));
     const { rows } = await transaccionEnCurso().execute(sql`
       select n.movimiento_id, n.cuenta_bancaria_id, n.cuenta, n.moneda, n.fecha, n.numero, n.referencia, n.monto::text as monto,
              n.aplicado::text as aplicado, n.conciliada
@@ -72,7 +73,7 @@ export class NotasSinAplicarDrizzle implements ConsultasDeNotasSinAplicar {
                  ${aplicadoAlCorte(empresaId, corte)} as aplicado
             from bancos.movimientos m
             join bancos.cuentas_bancarias cb on cb.id = m.cuenta_bancaria_id
-           where ${marcadaAlCorte(empresaId, corte, enElLibro)} ${dela} ${deLaMoneda}) n
+           where ${marcadaAlCorte(empresaId, corte, filtrarPorElLibro)} ${dela} ${deLaMoneda}) n
        where n.monto > n.aplicado
        order by n.fecha, n.numero, n.movimiento_id`);
     return (rows as Fila[]).map(aNota);
